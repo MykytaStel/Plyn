@@ -5,6 +5,7 @@ import type {
   ThemeMode
 } from '../../../core/models/types';
 import { useI18n } from '../../../i18n';
+import { useRadioGroup } from '../../shared/useRadioGroup';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 
 const THEME_VALUES: ThemeMode[] = ['dark', 'paper', 'gray', 'mint'];
@@ -21,6 +22,16 @@ export function AppearanceSection() {
   const WIDTHS = WIDTH_VALUES.map((value) => ({ value, label: t.widths[value] }));
   const { theme, fontFamily, letterSpacing, columnWidth, fontSize, lineHeight, updateSettings } =
     useSettingsStore();
+  const themeGroup = useRadioGroup(THEME_VALUES, theme, (value) => updateSettings({ theme: value }));
+  const fontGroup = useRadioGroup(FONT_VALUES, fontFamily, (value) =>
+    updateSettings({ fontFamily: value })
+  );
+  const spacingGroup = useRadioGroup(SPACING_VALUES, letterSpacing, (value) =>
+    updateSettings({ letterSpacing: value })
+  );
+  const widthGroup = useRadioGroup(WIDTH_VALUES, columnWidth, (value) =>
+    updateSettings({ columnWidth: value })
+  );
 
   return (
     <>
@@ -30,13 +41,13 @@ export function AppearanceSection() {
           className="segmented segmented-4"
           role="radiogroup"
           aria-label={t.themeChoice}
+          {...themeGroup.groupProps}
         >
           {THEMES.map((item) => (
             <button
               key={item.value}
               type="button"
-              role="radio"
-              aria-checked={theme === item.value}
+              {...themeGroup.itemProps(item.value)}
               className={`seg-btn ${theme === item.value ? 'is-active' : ''}`}
               onClick={() => updateSettings({ theme: item.value })}
             >
@@ -52,13 +63,13 @@ export function AppearanceSection() {
           className="segmented segmented-4 segmented-wrap"
           role="radiogroup"
           aria-label={t.fontChoice}
+          {...fontGroup.groupProps}
         >
           {FONTS.map((item) => (
             <button
               key={item.value}
               type="button"
-              role="radio"
-              aria-checked={fontFamily === item.value}
+              {...fontGroup.itemProps(item.value)}
               className={`seg-btn ${fontFamily === item.value ? 'is-active' : ''}`}
               onClick={() => updateSettings({ fontFamily: item.value })}
             >
@@ -112,13 +123,13 @@ export function AppearanceSection() {
           className="segmented"
           role="radiogroup"
           aria-label={t.spacing}
+          {...spacingGroup.groupProps}
         >
           {SPACINGS.map((item) => (
             <button
               key={item.value}
               type="button"
-              role="radio"
-              aria-checked={letterSpacing === item.value}
+              {...spacingGroup.itemProps(item.value)}
               className={`seg-btn ${letterSpacing === item.value ? 'is-active' : ''}`}
               onClick={() => updateSettings({ letterSpacing: item.value })}
             >
@@ -134,13 +145,13 @@ export function AppearanceSection() {
           className="segmented segmented-2"
           role="radiogroup"
           aria-label={t.width}
+          {...widthGroup.groupProps}
         >
           {WIDTHS.map((item) => (
             <button
               key={item.value}
               type="button"
-              role="radio"
-              aria-checked={columnWidth === item.value}
+              {...widthGroup.itemProps(item.value)}
               className={`seg-btn ${columnWidth === item.value ? 'is-active' : ''}`}
               onClick={() => updateSettings({ columnWidth: item.value })}
             >
