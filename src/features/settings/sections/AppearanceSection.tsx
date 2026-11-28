@@ -22,16 +22,14 @@ export function AppearanceSection() {
   const WIDTHS = WIDTH_VALUES.map((value) => ({ value, label: t.widths[value] }));
   const { theme, fontFamily, letterSpacing, columnWidth, fontSize, lineHeight, updateSettings } =
     useSettingsStore();
-  const themeGroup = useRadioGroup(THEME_VALUES, theme, (value) => updateSettings({ theme: value }));
-  const fontGroup = useRadioGroup(FONT_VALUES, fontFamily, (value) =>
-    updateSettings({ fontFamily: value })
-  );
-  const spacingGroup = useRadioGroup(SPACING_VALUES, letterSpacing, (value) =>
-    updateSettings({ letterSpacing: value })
-  );
-  const widthGroup = useRadioGroup(WIDTH_VALUES, columnWidth, (value) =>
-    updateSettings({ columnWidth: value })
-  );
+  const selectTheme = (value: ThemeMode) => updateSettings({ theme: value });
+  const themeGroup = useRadioGroup(THEME_VALUES, theme, selectTheme);
+  const selectFontFamily = (value: FontFamilyPreset) => updateSettings({ fontFamily: value });
+  const fontGroup = useRadioGroup(FONT_VALUES, fontFamily, selectFontFamily);
+  const selectLetterSpacing = (value: LetterSpacingPreset) => updateSettings({ letterSpacing: value });
+  const spacingGroup = useRadioGroup(SPACING_VALUES, letterSpacing, selectLetterSpacing);
+  const selectColumnWidth = (value: ColumnWidthPreset) => updateSettings({ columnWidth: value });
+  const widthGroup = useRadioGroup(WIDTH_VALUES, columnWidth, selectColumnWidth);
 
   return (
     <>
@@ -49,7 +47,7 @@ export function AppearanceSection() {
               type="button"
               {...themeGroup.itemProps(item.value)}
               className={`seg-btn ${theme === item.value ? 'is-active' : ''}`}
-              onClick={() => updateSettings({ theme: item.value })}
+              onClick={() => selectTheme(item.value)}
             >
               {item.label}
             </button>
@@ -71,7 +69,7 @@ export function AppearanceSection() {
               type="button"
               {...fontGroup.itemProps(item.value)}
               className={`seg-btn ${fontFamily === item.value ? 'is-active' : ''}`}
-              onClick={() => updateSettings({ fontFamily: item.value })}
+              onClick={() => selectFontFamily(item.value)}
             >
               {item.label}
             </button>
@@ -131,7 +129,7 @@ export function AppearanceSection() {
               type="button"
               {...spacingGroup.itemProps(item.value)}
               className={`seg-btn ${letterSpacing === item.value ? 'is-active' : ''}`}
-              onClick={() => updateSettings({ letterSpacing: item.value })}
+              onClick={() => selectLetterSpacing(item.value)}
             >
               {item.label}
             </button>
@@ -153,7 +151,7 @@ export function AppearanceSection() {
               type="button"
               {...widthGroup.itemProps(item.value)}
               className={`seg-btn ${columnWidth === item.value ? 'is-active' : ''}`}
-              onClick={() => updateSettings({ columnWidth: item.value })}
+              onClick={() => selectColumnWidth(item.value)}
             >
               {item.label}
             </button>

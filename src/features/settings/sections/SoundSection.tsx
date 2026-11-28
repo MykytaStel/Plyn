@@ -25,9 +25,8 @@ export function SoundSection({ isReader, brownNoiseOn, onToggleBrownNoise }: Sou
   const t = i18n.m.settings;
   const { ttsRate, ttsAutoAdvance, ttsWordHighlight, ttsVoices, updateSettings } =
     useSettingsStore();
-  const rateGroup = useRadioGroup(TTS_RATES.map((r) => r.value), ttsRate, (ttsRate) =>
-    updateSettings({ ttsRate })
-  );
+  const selectRate = (value: TtsRatePreset) => updateSettings({ ttsRate: value });
+  const rateGroup = useRadioGroup(TTS_RATES.map((r) => r.value), ttsRate, selectRate);
   const speechSupported = isTtsSupported();
   const ukVoices = useVoices('uk');
   const enVoices = useVoices('en');
@@ -103,7 +102,7 @@ export function SoundSection({ isReader, brownNoiseOn, onToggleBrownNoise }: Sou
               type="button"
               {...rateGroup.itemProps(item.value)}
               className={`seg-btn ${ttsRate === item.value ? 'is-active' : ''}`}
-              onClick={() => updateSettings({ ttsRate: item.value })}
+              onClick={() => selectRate(item.value)}
             >
               {item.label}
             </button>

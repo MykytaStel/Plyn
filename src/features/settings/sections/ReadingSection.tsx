@@ -27,10 +27,11 @@ export function ReadingSection({ isReader, onCardLengthChange, onTimerSelect }: 
     useSettingsStore();
   const timerMinutes = useReaderStore((s) => s.timerMinutes);
   const wakeLockSupported = screenWakeLock().supported;
-  const lengthGroup = useRadioGroup(LENGTH_VALUES, cardLength, (value) =>
-    onCardLengthChange ? onCardLengthChange(value) : updateSettings({ cardLength: value })
-  );
-  const timerGroup = useRadioGroup(TIMER_VALUES, timerMinutes, (value) => onTimerSelect?.(value));
+  const selectLength = (value: CardLengthPreset) =>
+    onCardLengthChange ? onCardLengthChange(value) : updateSettings({ cardLength: value });
+  const lengthGroup = useRadioGroup(LENGTH_VALUES, cardLength, selectLength);
+  const selectTimer = (value: number) => onTimerSelect?.(value);
+  const timerGroup = useRadioGroup(TIMER_VALUES, timerMinutes, selectTimer);
 
   return (
     <>
@@ -48,11 +49,7 @@ export function ReadingSection({ isReader, onCardLengthChange, onTimerSelect }: 
               type="button"
               {...lengthGroup.itemProps(item.value)}
               className={`seg-btn ${cardLength === item.value ? 'is-active' : ''}`}
-              onClick={() =>
-                onCardLengthChange
-                  ? onCardLengthChange(item.value)
-                  : updateSettings({ cardLength: item.value })
-              }
+              onClick={() => selectLength(item.value)}
             >
               {item.label}
             </button>
@@ -78,7 +75,7 @@ export function ReadingSection({ isReader, onCardLengthChange, onTimerSelect }: 
                 type="button"
                 {...timerGroup.itemProps(item.value)}
                 className={`seg-btn ${timerMinutes === item.value ? 'is-active' : ''}`}
-                onClick={() => onTimerSelect?.(item.value)}
+                onClick={() => selectTimer(item.value)}
               >
                 {item.label}
               </button>
