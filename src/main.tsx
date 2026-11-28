@@ -14,8 +14,10 @@ import { AppErrorBoundary } from './features/errors/AppErrorBoundary';
 import './styles/fonts.css';
 import './styles/index.css';
 import { registerAppServiceWorker } from './services/pwa/registerApp';
+import { startSystemTextSize } from './services/screen/systemTextSize';
 
 registerAppServiceWorker();
+startSystemTextSize();
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

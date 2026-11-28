@@ -32,7 +32,7 @@ function syncDom(settings: UserSettings): void {
   document.documentElement.dataset.width = settings.columnWidth;
   document.documentElement.style.setProperty(
     '--reader-font-size',
-    `${settings.fontSize}px`
+    `${settings.fontSize / 16}rem`
   );
   document.documentElement.style.setProperty(
     '--reader-line-height',

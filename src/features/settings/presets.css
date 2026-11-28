@@ -11,7 +11,7 @@
   border: 1px solid var(--border);
   background-color: var(--bg);
   color: var(--text);
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 600;
   cursor: pointer;
   transition: border-color 0.15s ease, background-color 0.15s ease;

@@ -23,13 +23,13 @@
 }
 
 .bookmark-item-num {
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--accent);
 }
 
 .bookmark-item-text {
-  font-size: 14.5px;
+  font-size: 0.9063rem;
   line-height: 1.45;
   color: var(--text);
   display: -webkit-box;
@@ -40,7 +40,7 @@
 
 .bookmarks-empty {
   margin: 8px 0;
-  font-size: 14px;
+  font-size: 0.875rem;
   color: var(--text-muted);
   text-align: center;
 }
@@ -53,7 +53,7 @@ input[type="range"] {
 
 .shortcuts-hint {
   margin: 4px 0 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
   text-align: center;
 }
@@ -81,7 +81,7 @@ input[type="range"] {
 
 .error-screen h1 {
   margin: 0;
-  font-size: 22px;
+  font-size: 1.375rem;
 }
 
 .error-screen p {
@@ -100,12 +100,12 @@ input[type="range"] {
 
 .error-screen-note {
   min-height: 20px;
-  font-size: 13px;
+  font-size: 0.8125rem;
 }
 
 .app-version {
   margin: 12px 0 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   color: var(--text-muted);
   text-align: center;
 }
@@ -116,5 +116,5 @@ input[type="range"] {
   background-color: var(--bg);
   border: 1px solid var(--border);
   font-family: inherit;
-  font-size: 11px;
+  font-size: 0.6875rem;
 }

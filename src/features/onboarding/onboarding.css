@@ -50,7 +50,7 @@
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--accent);
   text-transform: uppercase;
@@ -59,13 +59,13 @@
 
 .onboarding-body h2 {
   margin: 0;
-  font-size: 21px;
+  font-size: 1.3125rem;
   letter-spacing: -0.02em;
 }
 
 .onboarding-copy {
   margin: 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.55;
   color: var(--text-soft);
 }
@@ -79,7 +79,7 @@
 
 .onboarding-preview p {
   margin: 0;
-  font-size: 17px;
+  font-size: 1.0625rem;
   line-height: 1.55;
 }
 

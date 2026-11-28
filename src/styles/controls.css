@@ -52,13 +52,13 @@
 
 .btn-sm {
   padding: 8px 12px;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
 }
 
 .btn-lg {
   width: 100%;
   padding: 15px 20px;
-  font-size: 16px;
+  font-size: 1rem;
   border-radius: var(--radius-md);
 }
 
@@ -91,7 +91,7 @@
 }
 
 .icon-btn-text {
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 500;
   padding: 0 10px 0 6px;
 }
@@ -102,11 +102,11 @@
   background-color: var(--surface-elevated);
   border-color: var(--border);
   color: var(--accent);
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 700;
 }
 
 .anchor-icon-glyph {
-  font-size: 14.5px;
+  font-size: 0.9063rem;
   letter-spacing: -0.02em;
 }
