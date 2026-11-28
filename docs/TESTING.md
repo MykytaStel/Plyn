@@ -1,10 +1,10 @@
 # Plyn test plan
 
-Status: draft · updated for 0.22.0 · part of the [roadmap](ROADMAP.md)
+Status: draft · updated for 0.28.0 · part of the [roadmap](ROADMAP.md)
 
 **Goal for 0.30:** every layer below exists, runs automatically where it can, and blocks a broken release. Readers trust Plyn with their texts and their progress, so the tests protect those first.
 
-## Where we are (0.22.0)
+## Where we are (0.28.0)
 
 - New in 0.20: L7 and L8. Playwright runs CUJ-1…5, an axe scan of every screen and sheet in all four themes (and the English UI), and a keyboard-only journey, against the production build with its service worker. Projects: Desktop Chromium, Desktop WebKit, Pixel 7 (Chromium), iPhone 14 (WebKit); 56 runs, about 1.5 min locally. Every PR also gets a preview URL ([IMP-13](IMPROVEMENTS.md#imp-13-preview-deployments)).
 - Findings fixed in 0.20: muted text, the paper accent, the first-card hint and achievement toasts were below 4.5:1 contrast in some themes; four buttons had a name that did not contain their visible text; the library card was a `role="button"` with buttons inside it; offline URL import blamed the site; a reload within 250 ms of a swipe lost that card (now journaled in `plyn_progress_journal_v1`).
@@ -14,9 +14,11 @@ Status: draft · updated for 0.22.0 · part of the [roadmap](ROADMAP.md)
 - New in 0.21: L5 backup fixtures (`spec/backups/`), CUJ-6 (backup → wipe → restore, download on desktop and share sheet on phones), CUJ-7 (thought parking), CUJ-8 (bookmark note → Markdown) and CUJ-11 (delete → Undo), axe on the Undo toast. Vitest: 33 files, 172 tests; Playwright: 76 runs.
 - New in 0.22: L9 visual regression (`e2e/visual.spec.ts`, 48 snapshots on Chromium desktop and Pixel 7), CUJ-9 (back button), CUJ-10 (share target), Screen Wake Lock, a service worker update arriving mid-text, and the manifest icons. Unit tests for the back stack, wake lock and lazy-chunk retry; a component test for sheet focus. Vitest: 38 files, 197 tests; Playwright: 236 runs (visual and some PWA checks on Chromium only).
 - New in 0.26: `tts.ts` contract tests against a fake `speechSynthesis` (`test/fakeSpeech.ts`), CUJ-15 with a stubbed voice (`e2e/support/speech.ts`), a spoken-word visual per theme.
+- New in 0.28: the accessibility audit. L8 now fails at every impact and checks WCAG 2.2 AA with `best-practice` and `target-size` (`e2e/wcag.spec.ts`: reflow, 200 % zoom, text spacing, forced colors, reduced motion, 24 px targets); `e2e/keyboard.spec.ts` has 19 keyboard journeys (desktop projects), `cuj-zen-header.spec.ts` is new, and a guard test keeps every font size in `rem`. Unit tests for the card announcer, `useRadioGroup`, the card fit and the system text size. Vitest: 78 files, 576 tests. The manual L13 runs have a kit: [a11y/manual-runs.md](a11y/manual-runs.md).
 - Not covered yet: real voices (checked by ear on the PR preview), the audio (brown noise) service, the error screen in a browser (component test only), Firefox.
+- Known issue: CUJ-9 (focus after the back button closes a sheet) fails on WebKit and the iPhone project. It was already failing before 0.28; the back button itself works.
 - CI: `ci.yml` runs `checks` (lint, typecheck, tests with coverage, build) and then `e2e` (Playwright) on every pull request; `deploy.yml` reuses it, so production deploys only after both. `preview.yml` uploads a Worker version per PR and comments its URL.
-- Known lint warnings (not blocking): 7 `jsx-a11y` warnings for pointer-only click targets (progress bar, card feed, words), left for the 0.28 audit.
+- Lint has no warnings since 0.28: the pointer-only targets (progress bar, card feed, words) are real buttons or have keyboard equivalents.
 
 ### Coverage baseline (0.19.0, v8, lines / branches)
 
@@ -44,14 +46,14 @@ Status: draft · updated for 0.22.0 · part of the [roadmap](ROADMAP.md)
 | L5 | Contract and compatibility | shared behaviour, old backups, old schemas | Vitest + `spec/` fixtures | every PR | splitter exists; backups 0.21 | 0.21 |
 | L6 | Worker runtime | `/api/extract` in the real Workers runtime | `@cloudflare/vitest-pool-workers` | every PR | 0.24 | 0.24 |
 | L7 | End-to-end and PWA | real journeys in real browsers, offline | Playwright | every PR | 0.20 ✓ | 0.20 ✓ |
-| L8 | Automated accessibility | no detectable a11y violations | `@axe-core/playwright` | every PR | 0.20 ✓ | 0.20 ✓ (serious+), 0.28 (all) |
+| L8 | Automated accessibility | no detectable a11y violations | `@axe-core/playwright` | every PR | 0.20 ✓ | 0.28 ✓ (all impacts) |
 | L9 | Visual regression | themes and fonts don't break by accident | Playwright screenshots (Linux CI) | every PR | 0.22 | 0.22 |
 | L10 | Performance budgets | size and speed stay in budget | bundle-size script, Lighthouse CI | every PR / weekly | 0.25 | 0.25 |
 | L11 | Security checks | SSRF blocked, headers and CSP present, no known-vulnerable deps | Vitest, Playwright, `npm audit` | every PR / weekly | 0.24 | 0.29 |
 | L12 | Mutation testing | the tests actually catch bugs | Stryker (`src/core/`) | weekly | 0.30 ([EXP-09](experiments/EXP-09-mutation-testing.md)) | 0.30 (score floor) |
-| L13 | Manual assistive-tech runs | works with real screen readers | VoiceOver, TalkBack, NVDA | 0.28, then before each minor release | 0.28 | release checklist |
+| L13 | Manual assistive-tech runs | works with real screen readers | VoiceOver, TalkBack, NVDA | 0.28, then before each minor release | 0.28 (kit: [manual-runs.md](a11y/manual-runs.md)) | release checklist |
 | L14 | Release checklist on devices | installed PWA works on real phones | people, ~20 min | every release | 0.20 ✓ | every release |
-| L15 | Reader sessions | the product actually helps | moderated sessions ([EXP-08](experiments/EXP-08-reader-sessions.md)) | 0.28, then twice a year | 0.28 | – |
+| L15 | Reader sessions | the product actually helps | moderated sessions ([EXP-08](experiments/EXP-08-reader-sessions.md)) | 0.30, then twice a year | 0.30 | – |
 
 "Enforced" means the CI job fails, or for manual layers, the release does not ship until it is done.
 
@@ -178,16 +180,16 @@ Stryker with the Vitest runner on `src/core/` and `src/services/storage/backup.t
 
 ### L13 Manual assistive-technology runs
 
-Run with VoiceOver on iPhone, VoiceOver on macOS, TalkBack on Android and NVDA with Firefox or Chrome on Windows. Each run: about 30 minutes. Record results in the release PR.
+Run with VoiceOver on iPhone, VoiceOver on macOS, TalkBack on Android and NVDA with Firefox or Chrome on Windows. Each run: about 30 minutes. How to switch each one on, what a pass sounds like and the results table to paste into the release PR are in [a11y/manual-runs.md](a11y/manual-runs.md).
 
 1. Open the app. The library title and each document's name and progress are announced.
 2. Open a document. The first card's text is read once; the toolbar is not re-read on every card.
-3. Move to the next card (swipe gesture or keyboard). The new card is announced politely.
+3. Move to the next card (swipe gesture or keyboard). The new card text is read once, and the toolbar is not.
 4. Add a bookmark with a note. The state change is announced.
 5. Park a thought and return to the same card.
 6. Open Settings, change the font and theme, close. Focus returns to the Settings button.
-7. Start read-aloud. The screen reader and TTS do not talk over each other in a way that blocks use.
-8. At 200 % zoom and with system "larger text": no clipped controls, no horizontal scroll in the reader.
+7. Start read-aloud. Plyn's voice and the screen reader don't talk at once.
+8. At 200 % zoom and with system "larger text": no clipped controls, no horizontal scroll in the reader; with large system text the cards shorten and nothing is clipped.
 
 ### L14 Release checklist on devices
 
