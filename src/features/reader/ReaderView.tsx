@@ -37,7 +37,7 @@ import { currentI18n, useI18n } from '../../i18n';
 import type { ReaderToggle } from './shortcuts';
 import { CardSlide } from './CardSlide';
 import { DoneSlide } from './DoneSlide';
-import { lastNavSource, markNextNavSource, useCardNavigation } from './hooks/useCardNavigation';
+import { lastNavSource, quietResplit, useCardNavigation } from './hooks/useCardNavigation';
 import { CardAnnouncer } from './CardAnnouncer';
 import { detectContentLanguage } from '../../core/language/detectContentLanguage';
 import { chapterStartingIn } from '../../core/reading/chapterBoundary';
@@ -147,7 +147,9 @@ export function ReaderView() {
     if (!docId || !card) return;
     const previous = announceRef.current;
     announceRef.current = { docId, index: currentIndex };
-    const source: AnnounceSource = previous.docId !== docId ? 'open' : lastNavSource();
+    // Read the mark on every change: it uses up a settled re-split's hold.
+    const nav = lastNavSource(currentIndex);
+    const source: AnnounceSource = previous.docId !== docId ? 'open' : nav;
     const now = announceState.current;
     const announce = shouldAnnounceCard({
       index: currentIndex,
@@ -287,11 +289,7 @@ export function ReaderView() {
 
   const handleCardLengthChange = (preset: CardLengthPreset) => {
     updateSettings({ cardLength: preset });
-    markNextNavSource('refit');
-    void recalculateCards(preset).then((nextIdx) => {
-      markNextNavSource('refit');
-      requestAnimationFrame(() => scrollToCard(nextIdx, 'instant'));
-    });
+    void quietResplit(() => recalculateCards(preset), scrollToCard);
   };
 
   const handleTimerSelect = (minutes: number) => {

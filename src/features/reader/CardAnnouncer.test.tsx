@@ -7,7 +7,7 @@ import { uk } from '../../i18n/locales/uk';
 import { DEFAULT_SETTINGS } from '../../services/storage/settingsStorage';
 import { useReaderStore } from '../../store/useReaderStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { markNextNavSource, resetNavSource } from './hooks/useCardNavigation';
+import { markNextNavSource, resetNavSource, settleRefit } from './hooks/useCardNavigation';
 import { ReaderView } from './ReaderView';
 
 function makeCards(texts: string[]): ReadingCard[] {
@@ -142,6 +142,47 @@ describe('card announcer', () => {
     act(() => useReaderStore.setState({ currentIndex: 2 }));
     await frames();
     expect(announcer().textContent).toBe(UK_TEXTS[0]);
+  });
+
+  it('a re-split stays silent however long it takes', async () => {
+    open('a', UK_TEXTS);
+    render(<ReaderView />);
+    await frames();
+    const start = Date.now();
+    const now = vi.spyOn(Date, 'now').mockReturnValue(start);
+    markNextNavSource('refit');
+    // A big book: the split settles long after the mark.
+    now.mockReturnValue(start + 10_000);
+    act(() => useReaderStore.setState({ currentIndex: 2 }));
+    settleRefit(2);
+    await frames();
+    now.mockRestore();
+    expect(announcer().textContent).toBe(UK_TEXTS[0]);
+  });
+
+  it('a key right after a re-split is announced', async () => {
+    open('a', UK_TEXTS);
+    render(<ReaderView />);
+    await frames();
+    markNextNavSource('refit');
+    act(() => useReaderStore.setState({ currentIndex: 2 }));
+    settleRefit(2);
+    await frames();
+    fireEvent.keyDown(document, { key: 'ArrowUp', code: 'ArrowUp' });
+    act(() => useReaderStore.setState({ currentIndex: 1 }));
+    await frames();
+    expect(announcer().textContent).toBe(UK_TEXTS[1]);
+  });
+
+  it('a re-split that keeps the card leaves the next change announced', async () => {
+    open('a', UK_TEXTS);
+    render(<ReaderView />);
+    await frames();
+    markNextNavSource('refit');
+    settleRefit(0);
+    act(() => useReaderStore.setState({ currentIndex: 1 }));
+    await frames();
+    expect(announcer().textContent).toBe(UK_TEXTS[1]);
   });
 
   it('lang follows the card content, card name follows the UI', async () => {
