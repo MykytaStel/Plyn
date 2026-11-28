@@ -71,3 +71,12 @@ describe('LibraryView session thoughts toast (0.27)', () => {
     );
   });
 });
+
+describe('LibraryView share target', () => {
+  it('shows the shared-text notice once', async () => {
+    window.history.replaceState({}, '', '/?text=hello%20there&title=Shared');
+    render(<LibraryView />);
+    expect(await screen.findAllByText(uk.library.feedback.sharedText)).toHaveLength(1);
+    expect(window.location.search).toBe('');
+  });
+});
