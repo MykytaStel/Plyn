@@ -3,6 +3,9 @@ import { rootFontSizePx } from '../../core/text/rootFontSize';
 /** Computed px size of the iOS body text style, or null where it does not exist. */
 function appleBodyPx(): number | null {
   if (typeof CSS === 'undefined' || !CSS.supports('font', '-apple-system-body')) return null;
+  // The 17px baseline holds on iOS and iPadOS only; desktop Safari reports 13px.
+  // maxTouchPoints also covers iPadOS reporting itself as a Mac.
+  if (!(navigator.maxTouchPoints > 0)) return null;
   const probe = document.createElement('span');
   probe.setAttribute('aria-hidden', 'true');
   probe.style.cssText =
