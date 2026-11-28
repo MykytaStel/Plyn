@@ -22,3 +22,15 @@ describe('DoneSlide thoughts line (0.27)', () => {
     expect(screen.getByRole('button', { name: uk.reader.doneSlide.viewThoughts })).toBeTruthy();
   });
 });
+
+describe('DoneSlide focus', () => {
+  it('keeps its buttons out of the Tab order until it is on screen', () => {
+    const props = { total: 5, sessionThoughts: 1, onViewThoughts: noop, onRestart: noop, onBackToLibrary: noop };
+    const { rerender } = render(<DoneSlide {...props} active={false} />);
+    const buttons = () => screen.getAllByRole('button');
+    expect(buttons().length).toBe(3);
+    expect(buttons().every((b) => b.getAttribute('tabindex') === '-1')).toBe(true);
+    rerender(<DoneSlide {...props} active />);
+    expect(buttons().some((b) => b.hasAttribute('tabindex'))).toBe(false);
+  });
+});

@@ -3,6 +3,11 @@ import { useI18n } from '../../i18n';
 
 interface DoneSlideProps {
   total: number;
+  /**
+   * The slide is on screen. Until then its buttons are out of the Tab order:
+   * landing on one would make the browser scroll the feed to the end.
+   */
+  active?: boolean;
   sessionThoughts: number;
   onViewThoughts: () => void;
   onRestart: () => void;
@@ -11,6 +16,7 @@ interface DoneSlideProps {
 
 export function DoneSlide({
   total,
+  active = true,
   sessionThoughts,
   onViewThoughts,
   onRestart,
@@ -18,6 +24,7 @@ export function DoneSlide({
 }: DoneSlideProps) {
   const i18n = useI18n();
   const t = i18n.m.reader.doneSlide;
+  const tabIndex = active ? undefined : -1;
   return (
     <article className="card-slide" data-index={total}>
       <div className="card-body card-done">
@@ -29,7 +36,7 @@ export function DoneSlide({
         {sessionThoughts > 0 && (
           <p className="done-thoughts">
             <span>{i18n.plural(t.thoughts, sessionThoughts)}</span>{' '}
-            <button type="button" className="btn btn-ghost btn-sm" onClick={onViewThoughts}>
+            <button type="button" className="btn btn-ghost btn-sm" tabIndex={tabIndex} onClick={onViewThoughts}>
               {t.viewThoughts}
             </button>
           </p>
@@ -38,6 +45,7 @@ export function DoneSlide({
           <button
             type="button"
             className="btn btn-secondary btn-sm"
+            tabIndex={tabIndex}
             onClick={onRestart}
           >
             {t.restart}
@@ -45,6 +53,7 @@ export function DoneSlide({
           <button
             type="button"
             className="btn btn-primary btn-sm"
+            tabIndex={tabIndex}
             onClick={onBackToLibrary}
           >
             {t.backToLibrary}
