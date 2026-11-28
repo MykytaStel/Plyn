@@ -8,23 +8,97 @@ import { feedWindow, isOutsideFeedWindow } from '../../../core/reading/feedWindo
 /** What moved the feed last: the keys and buttons, a swipe or scroll, or a re-split. */
 export type NavSource = 'keys' | 'scroll' | 'refit';
 
-/** A mark counts for this long: a smooth scroll lands inside it. */
+/** A keys mark counts for this long: a smooth scroll lands inside it. */
 const NAV_MARK_MS = 1000;
-let navMark: { source: Exclude<NavSource, 'scroll'>; at: number } | null = null;
+let keysMarkAt: number | null = null;
+/** Re-splits started and not yet settled. */
+let refitsInFlight = 0;
+/** A settled re-split whose card change the announcer has not read yet. */
+let refitUnread = false;
+/** The card the announcer read last. */
+let lastReadIndex: number | null = null;
+/** True while a re-split jumps to its card, so the jump is not taken for keys. */
+let refitScroll = false;
 
-/** Marks the next card change as coming from `source` (set before it happens). */
+/**
+ * Marks the next card change as coming from `source` (set before it happens).
+ * A `'refit'` mark has no clock: it holds until `settleRefit` and the card
+ * change it causes has been read, so a slow re-split of a big book stays
+ * silent. A `'keys'` mark ends any refit hold: the reader moved on.
+ */
 export function markNextNavSource(source: Exclude<NavSource, 'scroll'>): void {
-  navMark = { source, at: Date.now() };
+  if (source === 'refit') {
+    refitsInFlight += 1;
+    return;
+  }
+  keysMarkAt = Date.now();
+  refitsInFlight = 0;
+  refitUnread = false;
 }
 
-/** Forgets the mark (tests). */
+/**
+ * A re-split has settled on card `index` (after its scroll). If the announcer
+ * already read that card, the hold ends now; otherwise its next read ends it.
+ */
+export function settleRefit(index: number): void {
+  if (refitsInFlight === 0) return;
+  refitsInFlight -= 1;
+  if (refitsInFlight === 0) refitUnread = lastReadIndex !== index;
+}
+
+/** Forgets every mark (tests). */
 export function resetNavSource(): void {
-  navMark = null;
+  keysMarkAt = null;
+  refitsInFlight = 0;
+  refitUnread = false;
+  lastReadIndex = null;
+  refitScroll = false;
 }
 
-/** Where the latest card change came from; a swipe leaves no mark. */
-export function lastNavSource(): NavSource {
-  return navMark && Date.now() - navMark.at < NAV_MARK_MS ? navMark.source : 'scroll';
+/**
+ * Where the latest card change came from; a swipe leaves no mark. The
+ * announcer passes the card it is about to read (`index`), which uses up a
+ * settled re-split's hold; other callers only peek.
+ */
+export function lastNavSource(index?: number): NavSource {
+  if (index !== undefined) lastReadIndex = index;
+  if (refitsInFlight > 0) return 'refit';
+  if (refitUnread) {
+    if (index !== undefined) refitUnread = false;
+    return 'refit';
+  }
+  return keysMarkAt !== null && Date.now() - keysMarkAt < NAV_MARK_MS ? 'keys' : 'scroll';
+}
+
+/**
+ * Re-splits the open text without a word from the announcer, however long it
+ * takes, then jumps (`instant`) to the card that holds the place. Resolves to
+ * that card once the jump is done.
+ */
+export function quietResplit(
+  resplit: () => Promise<number>,
+  scrollToCard: (index: number, behavior?: ScrollBehavior) => void
+): Promise<number> {
+  markNextNavSource('refit');
+  return resplit().then(
+    (index) =>
+      new Promise<number>((resolve) => {
+        requestAnimationFrame(() => {
+          refitScroll = true;
+          try {
+            scrollToCard(index, 'instant');
+          } finally {
+            refitScroll = false;
+          }
+          settleRefit(index);
+          resolve(index);
+        });
+      }),
+    (error: unknown) => {
+      settleRefit(useReaderStore.getState().currentIndex);
+      throw error;
+    }
+  );
 }
 
 interface Options {
@@ -74,7 +148,7 @@ export function useCardNavigation({
     (index: number, behavior: ScrollBehavior = prefersReducedMotion() ? 'instant' : 'smooth') => {
       const feed = feedRef.current;
       if (!feed) return;
-      if (lastNavSource() !== 'refit') markNextNavSource('keys');
+      if (!refitScroll) markNextNavSource('keys');
       const state = useReaderStore.getState();
       const total = state.cards.length;
       // `total` is the done slide after the last card.
