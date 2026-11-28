@@ -41,7 +41,7 @@ You need one text to open. The built-in sample is fine. For step 8, paste a long
 - **Keys:** the NVDA key is Insert (or Caps Lock). Down / Up arrow = next / previous line in browse mode; Tab = next control; Enter or Space = activate; NVDA+Space = switch between browse and focus mode; Ctrl = stop speech; NVDA+Down = read from here; Escape = close a sheet.
 - **200 % zoom:** Ctrl and + in the browser until it reads 200 %. For 320 px reflow, use 400 %.
 - **Larger text:** Windows Settings → Accessibility → Text size (100 % to 225 %). Chrome and Firefox follow the browser text size, not this slider, so also raise the browser's minimum or default font size.
-- **High contrast:** Windows Settings → Accessibility → Contrast themes (try Aquatic and Night sky). Firefox honours it by default; in Chrome it is applied automatically.
+- **High contrast:** Windows Settings → Accessibility → Contrast themes (try Aquatic and Night sky). Firefox honours it by default; Chrome follows the Windows contrast theme.
 - **Reduced motion:** Windows Settings → Accessibility → Visual effects → Animation effects off.
 
 ## 2. The eight steps
@@ -53,10 +53,10 @@ Do all eight on each platform. Write down what you heard in the notes column, no
 | 1 | Open the app. | The library heading, then each text's title and progress. Nothing is read twice. |
 | 2 | Open a text. | The first card's text is read once. The toolbar is not read. |
 | 3 | Move to the next card (swipe, or arrow or Space on a keyboard). | The new card text is read once, and the toolbar is not. |
-| 4 | Add a bookmark with a note. | The change is announced ("Bookmark added" or the like). The note field has a name. |
+| 4 | Add a bookmark with a note. | The change is announced: "Card bookmarked" (English) or "Картку додано в закладки" (Ukrainian). The note field has a name. |
 | 5 | Park a thought, then return to the same card. | The thought is saved and announced. You come back to the same card, and its text is read once. |
 | 6 | Open Settings, change the font and the theme, close it. | Each group says its name and which option is selected ("selected, 2 of 4"). Arrow keys move between options where there is a keyboard. After closing, focus is back on the Settings button. |
-| 7 | Start read-aloud (the speaker button). | Plyn's voice and the screen reader don't talk at once. The screen reader is silent while Plyn reads, and Plyn does not read over the screen reader's own announcements. |
+| 7 | Start read-aloud (the speaker button). | Plyn's voice and the screen reader don't talk at once. The card announcer stays quiet while Plyn reads aloud, so the screen reader doesn't read each card on top of the voice. |
 | 8 | Turn on 200 % zoom and the largest system text. Open a long text. | Nothing is clipped, no horizontal scroll in the reader. With large system text, the cards shorten, nothing is clipped. Every control is still reachable and has a name. |
 
 Also look at these while you are there:
