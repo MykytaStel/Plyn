@@ -183,6 +183,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     scrubberLabel: 'Jump through the text',
     scrubberTitle: 'Quick jump',
     cardOf: 'Card {current} of {total}',
+    cardRole: 'card',
     cardsLabel: 'Text cards',
     navLabel: 'Card navigation',
     prev: 'Previous card',

@@ -130,6 +130,11 @@ export const CardSlide = memo(function CardSlide({
       className="card-slide"
       data-index={card.index}
       lang={lang}
+      aria-roledescription={i18n.m.reader.cardRole}
+      aria-label={i18n.format(i18n.m.reader.cardOf, {
+        current: i18n.number(card.index + 1),
+        total: i18n.number(total)
+      })}
     >
       <div className="card-body">
         {previousSnippet && (

@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   Bookmark,
   ChevronDown,
@@ -37,7 +37,16 @@ import { currentI18n, useI18n } from '../../i18n';
 import type { ReaderToggle } from './shortcuts';
 import { CardSlide } from './CardSlide';
 import { DoneSlide } from './DoneSlide';
-import { useCardNavigation } from './hooks/useCardNavigation';
+import { lastNavSource, markNextNavSource, useCardNavigation } from './hooks/useCardNavigation';
+import { CardAnnouncer } from './CardAnnouncer';
+import { detectContentLanguage } from '../../core/language/detectContentLanguage';
+import { chapterStartingIn } from '../../core/reading/chapterBoundary';
+import {
+  ANNOUNCE_SCROLL_CHANGES,
+  announcementText,
+  shouldAnnounceCard,
+  type AnnounceSource
+} from '../../core/reading/announce';
 import { feedWindow as getFeedWindow } from '../../core/reading/feedWindow';
 import { useFocusTimer } from './hooks/useFocusTimer';
 import { useReaderKeyboard } from './hooks/useReaderKeyboard';
@@ -123,6 +132,41 @@ export function ReaderView() {
     () => chapterStartIndices(cards, docChapters ?? []),
     [cards, docChapters]
   );
+
+  // What a screen reader hears when the card changes (0.28).
+  const [announcement, setAnnouncement] = useState({ text: '', lang: 'uk' });
+  const announceRef = useRef<{ docId: string | null; index: number | null }>({
+    docId: null,
+    index: null
+  });
+  const announceState = useRef({ isSpeaking, sheet, toast, docChapters });
+  announceState.current = { isSpeaking, sheet, toast, docChapters };
+  const docId = activeDoc?.id ?? null;
+  useEffect(() => {
+    const card = useReaderStore.getState().cards[currentIndex];
+    if (!docId || !card) return;
+    const previous = announceRef.current;
+    announceRef.current = { docId, index: currentIndex };
+    const source: AnnounceSource = previous.docId !== docId ? 'open' : lastNavSource();
+    const now = announceState.current;
+    const announce = shouldAnnounceCard({
+      index: currentIndex,
+      previousIndex: previous.index,
+      docId,
+      previousDocId: previous.docId,
+      speaking: now.isSpeaking,
+      sheetOpen: now.sheet !== 'none',
+      toastShowing: now.toast !== null,
+      focusInCard: document.activeElement?.closest('.card-slide') != null,
+      announceScroll: ANNOUNCE_SCROLL_CHANGES,
+      source
+    });
+    if (!announce) return;
+    setAnnouncement({
+      text: announcementText(card.text, chapterStartingIn(now.docChapters, card)?.title ?? null),
+      lang: detectContentLanguage(card.text)
+    });
+  }, [docId, currentIndex]);
 
   const leaveReader = useCallback(() => {
     stopBrownNoise();
@@ -242,9 +286,11 @@ export function ReaderView() {
 
   const handleCardLengthChange = (preset: CardLengthPreset) => {
     updateSettings({ cardLength: preset });
-    void recalculateCards(preset).then((nextIdx) =>
-      requestAnimationFrame(() => scrollToCard(nextIdx, 'instant'))
-    );
+    markNextNavSource('refit');
+    void recalculateCards(preset).then((nextIdx) => {
+      markNextNavSource('refit');
+      requestAnimationFrame(() => scrollToCard(nextIdx, 'instant'));
+    });
   };
 
   const handleTimerSelect = (minutes: number) => {
@@ -524,6 +570,8 @@ export function ReaderView() {
           {toast.text}
         </div>
       )}
+
+      <CardAnnouncer text={announcement.text} lang={announcement.lang} />
 
       <div className="desktop-nav" aria-label={t.navLabel}>
         <button
