@@ -24,7 +24,7 @@
   border: 1px solid transparent;
   background: none;
   color: var(--text);
-  font-size: 15px;
+  font-size: 0.9375rem;
   line-height: 1.4;
   cursor: pointer;
 }
@@ -40,13 +40,13 @@
 
 .contents-item-here {
   flex-shrink: 0;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--accent);
 }
 
 .library-card-author {
   margin: -2px 0 8px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
