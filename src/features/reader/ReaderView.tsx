@@ -301,6 +301,17 @@ export function ReaderView() {
     }
   };
 
+  // Tap or Enter on the feed: leave zen, or take the next sentence.
+  const activateFeed = () => {
+    if (zenMode) {
+      setZenMode(false);
+      return;
+    }
+    if (sentenceFocus && !isDoneVisible) {
+      advanceStep();
+    }
+  };
+
   return (
     <section
       className={`view view-reader ${zenMode ? 'is-zen' : ''}`}
@@ -309,20 +320,27 @@ export function ReaderView() {
       <div
         className="progress-track"
         role="progressbar"
+        aria-label={t.progressHint}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progressPercent}
-        onClick={() => {
-          setZenMode(false);
-          setShowScrubber((v) => !v);
-        }}
-        title={t.progressHint}
       >
         <div
           className="progress-fill"
           style={{ width: `${progressPercent}%` }}
         />
       </div>
+      {/* The pointer and keyboard target for the track: 24 px tall, the 4 px track stays the visual. */}
+      <button
+        type="button"
+        className="progress-track-button"
+        aria-label={t.progressHint}
+        aria-expanded={showScrubber}
+        onClick={() => {
+          setZenMode(false);
+          setShowScrubber((v) => !v);
+        }}
+      />
 
       <header className="reader-header">
         <button
@@ -498,21 +516,24 @@ export function ReaderView() {
         </div>
       )}
 
+      {/* A focusable scroll region: keys scroll and turn cards, Enter acts like a tap. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keyboard-scrollable region (WCAG 2.1.1) */}
       <div
         ref={feedRef}
         className={`cards-feed ${anchorMode ? 'anchor-active' : ''}`}
+        role="region"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard-scrollable region (WCAG 2.1.1)
         tabIndex={0}
         aria-label={t.cardsLabel}
         onClick={(e) => {
           const target = e.target as HTMLElement;
           if (target.closest('button')) return;
-          if (zenMode) {
-            setZenMode(false);
-            return;
-          }
-          if (sentenceFocus && !isDoneVisible) {
-            advanceStep();
-          }
+          activateFeed();
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' || e.target !== e.currentTarget) return;
+          e.preventDefault();
+          activateFeed();
         }}
       >
         {feedWindow.start > 0 && (

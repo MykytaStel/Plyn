@@ -31,7 +31,7 @@ import { SettingsSheet } from '../settings/SettingsSheet';
 import { useBackLayer } from '../shared/useBackLayer';
 import { importWithRetry } from '../../services/pwa/lazyImport';
 import { ThoughtsSheet } from '../thoughts/ThoughtsSheet';
-import { useI18n } from '../../i18n';
+import { currentI18n, useI18n } from '../../i18n';
 import { errorMessage } from '../../i18n/errorMessage';
 import { effectiveWordsPerMinute } from '../../core/reading/pace';
 import { LibraryCard } from './LibraryCard';
@@ -168,6 +168,10 @@ export function LibraryView() {
     const sharedTitle = params.get('title')?.trim() || '';
 
     if (!sharedUrl && !sharedText) return;
+
+    // Read once at mount: a language switch must not re-run the share import.
+    const i18n = currentI18n();
+    const t = i18n.m.library;
 
     window.history.replaceState({}, '', window.location.pathname);
     setShowEditor(true);

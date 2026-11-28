@@ -48,6 +48,7 @@ function renderInteractiveWords(
       pos += fullWord.length;
       const isSpoken = overlaps(from, pos, spoken);
       return (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- double-click to hear a word is a pointer extra; the keyboard reads the whole card (S).
         <span
           key={i}
           className={isSpoken ? 'readable-word is-spoken' : 'readable-word'}
