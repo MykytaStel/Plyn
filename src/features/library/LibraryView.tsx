@@ -302,12 +302,18 @@ export function LibraryView() {
     if (!doc) return;
     setDeletedDoc(null);
     await restoreDocument(doc);
-    // Give focus back to the restored card once it is rendered again.
-    window.requestAnimationFrame(() => {
-      document
-        .querySelector<HTMLButtonElement>(`[data-doc-id="${CSS.escape(doc.id)}"] .library-card-open`)
-        ?.focus();
-    });
+    // Give focus back to the restored card once it is rendered again. The
+    // list can render a frame or two after the restore resolves (WebKit), so
+    // look for the card for a few frames instead of once.
+    let framesLeft = 10;
+    const focusCard = () => {
+      const card = document.querySelector<HTMLButtonElement>(
+        `[data-doc-id="${CSS.escape(doc.id)}"] .library-card-open`
+      );
+      if (card) card.focus();
+      else if ((framesLeft -= 1) > 0) window.requestAnimationFrame(focusCard);
+    };
+    window.requestAnimationFrame(focusCard);
   };
 
   const handleUrlExtract = async () => {
