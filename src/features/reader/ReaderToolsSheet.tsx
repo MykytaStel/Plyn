@@ -65,7 +65,7 @@ export function ReaderToolsSheet({
         <button
           className="icon-btn"
           type="button"
-          aria-label={i18n.m.settings.close}
+          aria-label={t.close}
           onClick={onClose}
         >
           <X size={20} />
