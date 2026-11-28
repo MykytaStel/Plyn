@@ -2,6 +2,38 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.28.0] — 2026-11-29
+
+Works with screen readers, large text and system contrast settings.
+
+### Added
+
+- Screen readers read each new card as you move through the text, once, without repeating the toolbar. It stays quiet while Plyn reads aloud, while a sheet is open, and when the cards are re-split.
+- Text follows your system text size: on iPhone and iPad with Dynamic Type, on Android and desktop with the browser's font size. If a card doesn't fit the screen, it gets shorter by itself so nothing is cut off. Your card length in Settings stays as you set it.
+- High contrast, forced colors and reduced motion are respected. With reduced motion, cards change without sliding.
+
+### Changed
+
+- Arrow keys move between the options in every choice (theme, font, spacing, width, card length, timer, voice speed, language).
+- Tap areas that were small are at least 24 px, including the progress bar, which is easier to hit.
+- The reader header and the font choices make room when the text is large.
+- The first screen of onboarding scrolls if it doesn't fit.
+
+### Fixed
+
+- Tab no longer jumps the reader to the end of the text.
+- Switching the anchor on or off keeps focus where you were.
+- The close button of the tools sheet is named after the sheet.
+- "Undo" after deleting a text always finds the restored text.
+
+### Under the hood
+
+- Announcer: `features/reader/CardAnnouncer.tsx` with its rule in `core/reading/announce.ts`. Choice groups share `features/shared/useRadioGroup.ts`. Card fit: `core/reading/cardFit.ts` and `useCardFit`. System text size: `services/screen/systemTextSize.ts`. Reduced motion, forced colors and contrast: `styles/a11y-media.css`.
+- Every font size is in `rem`; a guard test keeps it that way.
+- Gates: axe fails at every impact (WCAG 2.2 AA, best-practice, target size) except three documented exceptions; `e2e/wcag.spec.ts` checks reflow, 200 % zoom, text spacing, forced colors, reduced motion and target size; `e2e/keyboard.spec.ts` covers every feature by keyboard; lint has no warnings.
+- Run kit for VoiceOver, TalkBack and NVDA: `docs/a11y/manual-runs.md`. The four manual runs are still to do before this release ships.
+- EXP-08 (sessions with real readers) moves to 0.30.
+
 ## [0.27.0] — 2026-11-27
 
 Reading comfort, calmer settings.
