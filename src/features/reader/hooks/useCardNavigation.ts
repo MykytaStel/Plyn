@@ -4,6 +4,23 @@ import { splitCardIntoSentences } from '../../../core/splitter/sentences';
 import { useReaderStore } from '../../../store/useReaderStore';
 import { feedWindow, isOutsideFeedWindow } from '../../../core/reading/feedWindow';
 
+/** What moved the feed last: the keys and buttons, a swipe or scroll, or a re-split. */
+export type NavSource = 'keys' | 'scroll' | 'refit';
+
+/** A mark counts for this long: a smooth scroll lands inside it. */
+const NAV_MARK_MS = 1000;
+let navMark: { source: Exclude<NavSource, 'scroll'>; at: number } | null = null;
+
+/** Marks the next card change as coming from `source` (set before it happens). */
+export function markNextNavSource(source: Exclude<NavSource, 'scroll'>): void {
+  navMark = { source, at: Date.now() };
+}
+
+/** Where the latest card change came from; a swipe leaves no mark. */
+export function lastNavSource(): NavSource {
+  return navMark && Date.now() - navMark.at < NAV_MARK_MS ? navMark.source : 'scroll';
+}
+
 interface Options {
   feedRef: RefObject<HTMLDivElement | null>;
   sentenceFocus: boolean;
@@ -51,6 +68,7 @@ export function useCardNavigation({
     (index: number, behavior: ScrollBehavior = 'smooth') => {
       const feed = feedRef.current;
       if (!feed) return;
+      if (lastNavSource() !== 'refit') markNextNavSource('keys');
       const state = useReaderStore.getState();
       const total = state.cards.length;
       // `total` is the done slide after the last card.

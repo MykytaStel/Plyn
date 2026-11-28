@@ -195,6 +195,7 @@ Plyn прибирає це перевантаження. Замість неск
     scrubberLabel: 'Швидкий перехід по тексту',
     scrubberTitle: 'Швидкий перехід',
     cardOf: 'Картка {current} з {total}',
+    cardRole: 'картка',
     cardsLabel: 'Картки тексту',
     navLabel: 'Навігація по картках',
     prev: 'Попередня картка',
