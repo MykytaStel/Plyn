@@ -356,7 +356,7 @@ export function LibraryView() {
       <header className="input-header">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-name">Plyn</span>
+          <h1 className="brand-name">Plyn</h1>
         </div>
         <div className="header-actions">
           {thoughtsCount > 0 && (
@@ -411,7 +411,7 @@ export function LibraryView() {
       <section className="input-container">
         {!hasLibrary && (
           <div className="hero-copy">
-            <h1>{t.heroTitle}</h1>
+            <h2>{t.heroTitle}</h2>
             <p>{t.heroText}</p>
           </div>
         )}

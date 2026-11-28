@@ -39,7 +39,7 @@ export function OnboardingModal({
   const i18n = useI18n();
   const t = i18n.m.onboarding;
   const [step, setStep] = useState(0);
-  const dialogRef = useDialogFocus<HTMLElement>();
+  const dialogRef = useDialogFocus<HTMLDivElement>();
   const { theme, anchorMode, updateSettings } = useSettingsStore();
   const selectTheme = (value: ThemeMode) => updateSettings({ theme: value });
   const themeGroup = useRadioGroup(QUICK_THEMES, theme, selectTheme);
@@ -70,7 +70,7 @@ export function OnboardingModal({
         onClick={() => finish(false)}
         aria-hidden="true"
       />
-      <aside
+      <div
         ref={dialogRef}
         className="onboarding-modal"
         role="dialog"
@@ -206,7 +206,7 @@ export function OnboardingModal({
             </>
           )}
         </div>
-      </aside>
+      </div>
     </>
   );
 }
