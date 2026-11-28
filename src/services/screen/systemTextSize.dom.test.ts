@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { applySystemTextSize, startSystemTextSize } from './systemTextSize';
 
-function stubApple(supported: boolean, bodyPx: string) {
+function stubApple(supported: boolean, bodyPx: string, touchPoints = 5) {
+  vi.stubGlobal('navigator', { maxTouchPoints: touchPoints });
   vi.stubGlobal('CSS', { supports: vi.fn(() => supported) });
   vi.spyOn(window, 'getComputedStyle').mockReturnValue({ fontSize: bodyPx } as CSSStyleDeclaration);
 }
@@ -14,6 +15,12 @@ afterEach(() => {
 });
 
 describe('applySystemTextSize', () => {
+  it('does nothing on desktop Safari (13px body, no touch)', () => {
+    stubApple(true, '13px', 0);
+    applySystemTextSize();
+    expect(document.documentElement.style.fontSize).toBe('');
+  });
+
   it('scales the root with the iOS body size', () => {
     stubApple(true, '23.8px');
     applySystemTextSize();
