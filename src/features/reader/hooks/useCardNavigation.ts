@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
 import type { ReadingCard } from '../../../core/models/types';
 import { splitCardIntoSentences } from '../../../core/splitter/sentences';
+import { prefersReducedMotion } from '../../../services/screen/motion';
 import { useReaderStore } from '../../../store/useReaderStore';
 import { feedWindow, isOutsideFeedWindow } from '../../../core/reading/feedWindow';
 
@@ -70,7 +71,7 @@ export function useCardNavigation({
   }, [cards, currentIndex, sentenceFocus]);
 
   const scrollToCard = useCallback(
-    (index: number, behavior: ScrollBehavior = 'smooth') => {
+    (index: number, behavior: ScrollBehavior = prefersReducedMotion() ? 'instant' : 'smooth') => {
       const feed = feedRef.current;
       if (!feed) return;
       if (lastNavSource() !== 'refit') markNextNavSource('keys');

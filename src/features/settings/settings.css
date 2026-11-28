@@ -147,10 +147,3 @@
     transform: translateX(-16px);
   }
 }
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-screen-section,
-  .settings-screen-list.is-returning {
-    animation: none;
-  }
-}
