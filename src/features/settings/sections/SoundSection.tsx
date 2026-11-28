@@ -1,6 +1,7 @@
 import type { TtsRatePreset } from '../../../core/models/types';
 import type { ContentLanguage } from '../../../core/language/detectContentLanguage';
 import { useI18n } from '../../../i18n';
+import { useRadioGroup } from '../../shared/useRadioGroup';
 import { isTtsSupported, speakPreview } from '../../../services/speech/tts';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useVoices } from '../useVoices';
@@ -24,6 +25,9 @@ export function SoundSection({ isReader, brownNoiseOn, onToggleBrownNoise }: Sou
   const t = i18n.m.settings;
   const { ttsRate, ttsAutoAdvance, ttsWordHighlight, ttsVoices, updateSettings } =
     useSettingsStore();
+  const rateGroup = useRadioGroup(TTS_RATES.map((r) => r.value), ttsRate, (ttsRate) =>
+    updateSettings({ ttsRate })
+  );
   const speechSupported = isTtsSupported();
   const ukVoices = useVoices('uk');
   const enVoices = useVoices('en');
@@ -91,13 +95,13 @@ export function SoundSection({ isReader, brownNoiseOn, onToggleBrownNoise }: Sou
           className="segmented segmented-4"
           role="radiogroup"
           aria-label={t.ttsRate}
+          {...rateGroup.groupProps}
         >
           {TTS_RATES.map((item) => (
             <button
               key={item.value}
               type="button"
-              role="radio"
-              aria-checked={ttsRate === item.value}
+              {...rateGroup.itemProps(item.value)}
               className={`seg-btn ${ttsRate === item.value ? 'is-active' : ''}`}
               onClick={() => updateSettings({ ttsRate: item.value })}
             >
