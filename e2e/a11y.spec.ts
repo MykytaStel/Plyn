@@ -11,7 +11,7 @@ import {
   test,
   uk
 } from './support/app';
-import { expectNoSeriousA11yIssues } from './support/axe';
+import { expectNoA11yIssues } from './support/axe';
 import { numberedText, specBook } from './support/fixtures';
 
 const THEMES = ['dark', 'paper', 'gray', 'mint'] as const;
@@ -29,14 +29,14 @@ for (const theme of THEMES) {
       await page.getByRole('button', { name: uk.library.helpLabel }).click();
       await expect(page.getByRole('dialog')).toBeVisible();
       for (let step = 1; step <= 3; step += 1) {
-        await expectNoSeriousA11yIssues(page, `onboarding step ${step} (${theme})`);
+        await expectNoA11yIssues(page, `onboarding step ${step} (${theme})`);
         if (step < 3) await page.getByRole('button', { name: uk.onboarding.next }).click();
       }
     });
 
     test('library and its sheets', async ({ page }) => {
       await page.goto('/');
-      await expectNoSeriousA11yIssues(page, `empty library (${theme})`);
+      await expectNoA11yIssues(page, `empty library (${theme})`);
 
       await startReading(page, 'Доступність', numberedText(30));
       await page.keyboard.press('KeyN');
@@ -48,7 +48,7 @@ for (const theme of THEMES) {
 
       const library = page.getByRole('main', { name: uk.library.mainLabel });
       await expect(library).toBeVisible();
-      await expectNoSeriousA11yIssues(page, `library with a text (${theme})`);
+      await expectNoA11yIssues(page, `library with a text (${theme})`);
 
       const sheets = [
         { open: uk.reader.settings, exact: true, title: uk.settings.title },
@@ -58,7 +58,7 @@ for (const theme of THEMES) {
       for (const sheet of sheets) {
         await library.getByRole('button', { name: sheet.open, exact: sheet.exact }).click();
         await expect(page.getByRole('dialog', { name: sheet.title })).toBeVisible();
-        await expectNoSeriousA11yIssues(page, `library sheet "${sheet.title}" (${theme})`);
+        await expectNoA11yIssues(page, `library sheet "${sheet.title}" (${theme})`);
         await page.keyboard.press('Escape');
         await expect(page.getByRole('dialog')).toHaveCount(0);
       }
@@ -68,16 +68,16 @@ for (const theme of THEMES) {
         .getByRole('button', { name: uk.libraryCard.delete.replace('{title}', 'Доступність') })
         .click();
       await expect(page.getByRole('button', { name: uk.library.feedback.undo })).toBeFocused();
-      await expectNoSeriousA11yIssues(page, `undo toast (${theme})`);
+      await expectNoA11yIssues(page, `undo toast (${theme})`);
     });
 
     test('settings first screen and every section (0.27)', async ({ page }) => {
       await page.goto('/');
       await openLibrarySettingsSheet(page);
-      await expectNoSeriousA11yIssues(page, `settings first screen (${theme})`);
+      await expectNoA11yIssues(page, `settings first screen (${theme})`);
       for (const section of SECTIONS) {
         await openSettingsSection(page, section);
-        await expectNoSeriousA11yIssues(page, `settings section ${section} (${theme})`);
+        await expectNoA11yIssues(page, `settings section ${section} (${theme})`);
         await page.getByRole('button', { name: uk.settings.back }).click();
         await expect(page.getByRole('dialog', { name: uk.settings.title })).toBeVisible();
       }
@@ -89,26 +89,26 @@ for (const theme of THEMES) {
       await nextCard(page);
       await page.keyboard.press('KeyB');
       await expect(page.getByRole('button', { name: uk.reader.bookmarkRemove })).toBeVisible();
-      await expectNoSeriousA11yIssues(page, `reader card (${theme})`);
+      await expectNoA11yIssues(page, `reader card (${theme})`);
 
       await openReaderSettings(page);
-      await expectNoSeriousA11yIssues(page, `reader settings (${theme})`);
+      await expectNoA11yIssues(page, `reader settings (${theme})`);
       await openSettingsSection(page, 'sound');
-      await expectNoSeriousA11yIssues(page, `reader settings, sound (${theme})`);
+      await expectNoA11yIssues(page, `reader settings, sound (${theme})`);
       await page.keyboard.press('Escape');
       await page.keyboard.press('Escape');
       await expect(page.getByRole('dialog')).toHaveCount(0);
 
       await page.keyboard.press('KeyN');
       await expect(page.getByRole('dialog', { name: uk.thoughts.title })).toBeVisible();
-      await expectNoSeriousA11yIssues(page, `thought parking (${theme})`);
+      await expectNoA11yIssues(page, `thought parking (${theme})`);
       await page.keyboard.press('Escape');
 
       const more = page.getByRole('button', { name: uk.reader.tools.more });
       if (await more.isVisible()) {
         await more.click();
         await expect(page.getByRole('dialog', { name: uk.reader.tools.title })).toBeVisible();
-        await expectNoSeriousA11yIssues(page, `reader tools (${theme})`);
+        await expectNoA11yIssues(page, `reader tools (${theme})`);
         await page
           .getByRole('dialog', { name: uk.reader.tools.title })
           .getByRole('button', { name: new RegExp(uk.reader.tools.bookmarks) })
@@ -117,11 +117,11 @@ for (const theme of THEMES) {
         await page.getByRole('button', { name: uk.reader.bookmarksList }).click();
       }
       await expect(page.getByRole('dialog', { name: uk.bookmarks.title })).toBeVisible();
-      await expectNoSeriousA11yIssues(page, `bookmarks (${theme})`);
+      await expectNoA11yIssues(page, `bookmarks (${theme})`);
       await page.keyboard.press('Escape');
 
       await page.keyboard.press('KeyZ');
-      await expectNoSeriousA11yIssues(page, `zen mode (${theme})`);
+      await expectNoA11yIssues(page, `zen mode (${theme})`);
       await expect(reader(page)).toBeVisible();
     });
   });
@@ -142,7 +142,7 @@ test('book contents (0.23)', async ({ page }) => {
     await page.getByRole('button', { name: uk.reader.contentsList, exact: true }).click();
   }
   await expect(page.getByRole('dialog', { name: uk.bookmarks.titleWithContents })).toBeVisible();
-  await expectNoSeriousA11yIssues(page, 'book contents');
+  await expectNoA11yIssues(page, 'book contents');
 });
 
 test.describe('English interface', () => {
@@ -151,15 +151,15 @@ test.describe('English interface', () => {
   test('onboarding, library and settings', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('html')).toHaveAttribute('lang', 'en');
-    await expectNoSeriousA11yIssues(page, 'empty library (en)');
+    await expectNoA11yIssues(page, 'empty library (en)');
 
     await page.getByRole('button', { name: en.reader.settings, exact: true }).click();
     await expect(page.getByRole('dialog', { name: en.settings.title })).toBeVisible();
-    await expectNoSeriousA11yIssues(page, 'settings (en)');
+    await expectNoA11yIssues(page, 'settings (en)');
     await page.keyboard.press('Escape');
 
     await page.getByRole('button', { name: en.library.helpLabel }).click();
     await expect(page.getByRole('dialog')).toBeVisible();
-    await expectNoSeriousA11yIssues(page, 'onboarding (en)');
+    await expectNoA11yIssues(page, 'onboarding (en)');
   });
 });

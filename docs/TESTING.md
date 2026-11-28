@@ -140,7 +140,8 @@ Status: draft · updated for 0.22.0 · part of the [roadmap](ROADMAP.md)
 ### L8 Automated accessibility
 
 - `@axe-core/playwright` (WCAG 2.2 A/AA tags) scans onboarding (all steps), the library (empty and with a text), the reader, zen mode and every sheet (settings, awards, Thought Parking, tools, bookmarks), in all four themes, plus the English UI. Chromium projects only: the DOM is the same in every engine.
-- 0.20: fail on `serious` and `critical`. 0.28: fail on any violation not listed in `e2e/a11y-exceptions.ts` with a reason. Today the list has one entry: the faded previous-card echo (`.card-context`, decorative and `aria-hidden`).
+- 0.20: fail on `serious` and `critical`. Since 0.28: fail at every impact (WCAG 2.2 A/AA plus `best-practice`, with `target-size` on) on any violation not listed in `e2e/a11y-exceptions.ts` with a reason. The list has three entries: the faded previous-card echo (`.card-context`, decorative and `aria-hidden`, full contrast under `prefers-contrast: more` and forced colors), the counter's target size (axe subtracts the progress hit area that sits behind it), and a card that scrolls inside itself with very large text (`.card-body`, scrolled by the reader keys from the focused card feed).
+- Since 0.28, `e2e/wcag.spec.ts` checks what axe can't on every screen and sheet: reflow at 320 px, 200 % zoom with larger text (with an axe pass), the 1.4.12 text-spacing override, the focus outline under forced colors (Chromium only), reduced motion after turning a card, and 24 px targets (helpers in `e2e/support/wcag.ts`).
 - Keyboard journey (desktop projects): add a text with Tab only, read with Space / Shift+Space / arrows / j / k, toggle bookmark, anchor, sentence focus and Thought Parking by physical key in Latin and Ukrainian layouts, open bookmarks and settings with Enter, close with Escape, reopen the text from the library.
 
 ### L9 Visual regression

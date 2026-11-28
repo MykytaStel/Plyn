@@ -2,16 +2,18 @@ import AxeBuilder from '@axe-core/playwright';
 import { expect, type Page } from '@playwright/test';
 import { A11Y_EXCEPTIONS } from '../a11y-exceptions';
 
-/** 0.20 gate: fail on serious and critical only. 0.28 tightens it (TESTING.md § L8). */
-const BLOCKING = new Set(['serious', 'critical']);
+/** 0.28 gate (TESTING.md § L8): every impact blocks; kept findings live in a11y-exceptions.ts. */
+const BLOCKING = new Set(['minor', 'moderate', 'serious', 'critical']);
 
-export async function expectNoSeriousA11yIssues(page: Page, where: string): Promise<void> {
+export async function expectNoA11yIssues(page: Page, where: string): Promise<void> {
   // Let sheet and card transitions settle, so contrast is measured on final colours.
   await page.evaluate(
     () => new Promise((resolve) => requestAnimationFrame(() => setTimeout(resolve, 350)))
   );
   const results = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa'])
+    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'])
+    // Off by default in axe; WCAG 2.5.8 Target Size (Minimum) is part of 2.2 AA.
+    .options({ rules: { 'target-size': { enabled: true } } })
     .analyze();
   if (process.env.AXE_DUMP) {
     const fs = await import('node:fs');
@@ -33,5 +35,5 @@ export async function expectNoSeriousA11yIssues(page: Page, where: string): Prom
       help: v.help,
       targets: v.nodes.slice(0, 5).map((n) => n.target.join(' '))
     }));
-  expect(blocking, `serious/critical axe violations in ${where}`).toEqual([]);
+  expect(blocking, `axe violations in ${where}`).toEqual([]);
 }
