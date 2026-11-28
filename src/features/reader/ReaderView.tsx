@@ -582,6 +582,7 @@ export function ReaderView() {
         )}
         <DoneSlide
           total={total}
+          active={isDoneVisible}
           onRestart={() => scrollToCard(0)}
           sessionThoughts={sessionThoughts}
           onViewThoughts={() => {
