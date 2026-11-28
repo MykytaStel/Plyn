@@ -190,10 +190,34 @@
   grid-template-columns: repeat(4, 1fr);
 }
 
-/* Long labels (fonts) go 2×2 on narrow phones instead of being cut off. */
-@media (max-width: 400px) {
-  .segmented-wrap {
-    grid-template-columns: repeat(2, 1fr);
+/* Long labels (fonts): one row while every label fits whole, two by two on a
+   narrow row, one per line when the text is large too; never cut off. The
+   breaks are in em of the group, so they follow the text size: 22.4em is the
+   old 400 px phone break. A label wider than its share (letter spacing turned
+   up) wraps the row instead of losing letters. */
+.setting-group:has(> .segmented-wrap) {
+  container-type: inline-size;
+}
+
+.segmented-wrap {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.segmented-wrap .seg-btn {
+  flex: 1 1 0;
+  min-width: fit-content;
+}
+
+@container (max-width: 22.4em) {
+  .segmented-wrap .seg-btn {
+    flex-basis: 40%;
+  }
+}
+
+@container (max-width: 10em) {
+  .segmented-wrap .seg-btn {
+    flex-basis: 100%;
   }
 }
 
