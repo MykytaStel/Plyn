@@ -177,21 +177,53 @@ export function useCardNavigation({
     return Math.round(feed.scrollTop / height);
   }, [feedRef, currentIndex]);
 
+  /**
+   * A card too tall for the screen even at the shortest length (useCardFit)
+   * scrolls inside first, so the keys reach all of its text before turning it.
+   */
+  const scrollInsideCard = useCallback(
+    (direction: 1 | -1): boolean => {
+      const body = feedRef.current?.querySelector<HTMLElement>(
+        `.card-slide.is-overflowing[data-index="${useReaderStore.getState().currentIndex}"] .card-body`
+      );
+      if (!body) return false;
+      const room =
+        direction > 0 ? body.scrollHeight - body.clientHeight - body.scrollTop : body.scrollTop;
+      if (room <= 1) return false;
+      body.scrollBy({
+        top: direction * body.clientHeight * 0.8,
+        behavior: prefersReducedMotion() ? 'instant' : 'smooth'
+      });
+      return true;
+    },
+    [feedRef]
+  );
+
   const advanceStep = useCallback(() => {
+    if (scrollInsideCard(1)) return;
     if (sentenceFocus && !isDoneVisible && activeSentenceIndex < currentSentenceCount - 1) {
       setActiveSentenceIndex((prev) => prev + 1);
       return;
     }
     scrollToCard(getVisibleSlideIndex() + 1);
-  }, [sentenceFocus, isDoneVisible, activeSentenceIndex, currentSentenceCount, scrollToCard, getVisibleSlideIndex]);
+  }, [
+    scrollInsideCard,
+    sentenceFocus,
+    isDoneVisible,
+    activeSentenceIndex,
+    currentSentenceCount,
+    scrollToCard,
+    getVisibleSlideIndex
+  ]);
 
   const retreatStep = useCallback(() => {
+    if (scrollInsideCard(-1)) return;
     if (sentenceFocus && !isDoneVisible && activeSentenceIndex > 0) {
       setActiveSentenceIndex((prev) => prev - 1);
       return;
     }
     scrollToCard(getVisibleSlideIndex() - 1);
-  }, [sentenceFocus, isDoneVisible, activeSentenceIndex, scrollToCard, getVisibleSlideIndex]);
+  }, [scrollInsideCard, sentenceFocus, isDoneVisible, activeSentenceIndex, scrollToCard, getVisibleSlideIndex]);
 
   // A newly opened text starts at its saved card, with the keyboard on the feed.
   useEffect(() => {

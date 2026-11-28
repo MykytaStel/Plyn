@@ -1,0 +1,198 @@
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import type { CardLengthPreset, ReadingCard } from '../../../core/models/types';
+import { effectiveCardLength, shorterPreset } from '../../../core/reading/cardFit';
+import { useReaderStore } from '../../../store/useReaderStore';
+import { useSettingsStore } from '../../../store/useSettingsStore';
+import { quietResplit } from './useCardNavigation';
+
+interface Options {
+  feedRef: RefObject<HTMLDivElement | null>;
+  /** Card length from Settings: the fit never goes above it, and never writes it. */
+  setting: CardLengthPreset;
+  cards: ReadingCard[];
+  currentIndex: number;
+  scrollToCard: (index: number, behavior?: ScrollBehavior) => void;
+}
+
+export interface CardFit {
+  /** The length the cards are split at now. */
+  effective: CardLengthPreset;
+  /** The active card overflows even at the shortest length: it scrolls inside. */
+  overflowingLast: boolean;
+  /** A new length was chosen in Settings: forget the fit and split at `preset`. */
+  resetTo: (preset: CardLengthPreset) => void;
+}
+
+/** The conditions a fit holds for: viewport and type. The same key never re-splits twice. */
+function conditionsKey(): string {
+  const s = useSettingsStore.getState();
+  return `${window.innerWidth}x${window.innerHeight}@${s.fontSize}/${s.fontFamily}/${s.letterSpacing}/${s.lineHeight}/${s.columnWidth}`;
+}
+
+/** After layout and any font that layout asked for. */
+function whenLaidOut(run: () => void): void {
+  requestAnimationFrame(() => {
+    const fonts = (document as { fonts?: FontFaceSet }).fonts;
+    const ready = fonts ? fonts.ready : Promise.resolve();
+    void ready.then(() => requestAnimationFrame(run));
+  });
+}
+
+/**
+ * Cards that fit the screen (0.28). When zoom, a large font or wide spacing
+ * makes the active card's text taller than its slide, the cards are re-split
+ * one length shorter, down to `short`; a sentence that still does not fit
+ * scrolls inside its card. The place is a char offset, so re-splitting keeps
+ * it. On resize or a type change the Settings length is tried again first.
+ */
+export function useCardFit({
+  feedRef,
+  setting,
+  cards,
+  currentIndex,
+  scrollToCard
+}: Options): CardFit {
+  const docId = useReaderStore((s) => s.activeDoc?.id ?? null);
+  const fontSize = useSettingsStore((s) => s.fontSize);
+  const fontFamily = useSettingsStore((s) => s.fontFamily);
+  const letterSpacing = useSettingsStore((s) => s.letterSpacing);
+  const lineHeight = useSettingsStore((s) => s.lineHeight);
+  const columnWidth = useSettingsStore((s) => s.columnWidth);
+
+  const [fitted, setFitted] = useState<CardLengthPreset | null>(null);
+  const [measured, setMeasured] = useState<{ index: number; overflowing: boolean } | null>(
+    null
+  );
+
+  const live = useRef({ feedRef, setting, scrollToCard });
+  live.current = { feedRef, setting, scrollToCard };
+  const fit = useRef<CardLengthPreset | null>(null);
+  /** Re-splits started here and not settled yet. */
+  const busy = useRef(0);
+  /** Conditions changed while a re-split ran: try again once it settles. */
+  const refitPending = useRef(false);
+  const lastKey = useRef<string | null>(null);
+  const alive = useRef(true);
+
+  const setFit = useCallback((preset: CardLengthPreset | null) => {
+    fit.current = preset;
+    setFitted(preset);
+  }, []);
+
+  // Measuring and re-splitting read refs only, so the engine is made once.
+  const engine = useMemo(() => {
+    const split = (nextFit: CardLengthPreset | null, preset: CardLengthPreset) => {
+      setFit(nextFit);
+      busy.current += 1;
+      void quietResplit(
+        () => useReaderStore.getState().recalculateCards(preset),
+        (index, behavior) => live.current.scrollToCard(index, behavior)
+      )
+        .catch(() => undefined)
+        .then(() => {
+          busy.current -= 1;
+          if (!alive.current || busy.current > 0) return;
+          if (refitPending.current) {
+            refitPending.current = false;
+            refit();
+          } else {
+            whenLaidOut(measure);
+          }
+        });
+    };
+
+    /** Steps down while the active card overflows; never grows. */
+    const measure = () => {
+      if (!alive.current || busy.current > 0) return;
+      const index = useReaderStore.getState().currentIndex;
+      const body = live.current.feedRef.current?.querySelector<HTMLElement>(
+        `.card-slide[data-index="${index}"] .card-body`
+      );
+      if (!body) return;
+      const overflowing = body.scrollHeight > body.clientHeight + 1;
+      const shorter = overflowing
+        ? shorterPreset(effectiveCardLength(live.current.setting, fit.current))
+        : null;
+      if (shorter) {
+        split(shorter, shorter);
+        return;
+      }
+      setMeasured((prev) =>
+        prev && prev.index === index && prev.overflowing === overflowing
+          ? prev
+          : { index, overflowing }
+      );
+    };
+
+    /** New conditions: the Settings length first (grow back), then step down. */
+    const refit = () => {
+      if (!alive.current) return;
+      if (busy.current > 0) {
+        refitPending.current = true;
+        return;
+      }
+      const current = live.current.setting;
+      if (effectiveCardLength(current, fit.current) !== current) {
+        split(null, current);
+      } else {
+        if (fit.current !== null) setFit(null);
+        measure();
+      }
+    };
+
+    const onConditions = () => {
+      const key = conditionsKey();
+      if (key === lastKey.current) return;
+      lastKey.current = key;
+      whenLaidOut(refit);
+    };
+
+    return { split, measure, onConditions };
+  }, [setFit]);
+
+  useEffect(() => {
+    alive.current = true;
+    lastKey.current ??= conditionsKey();
+    const viewport = window.visualViewport;
+    window.addEventListener('resize', engine.onConditions);
+    viewport?.addEventListener('resize', engine.onConditions);
+    return () => {
+      alive.current = false;
+      window.removeEventListener('resize', engine.onConditions);
+      viewport?.removeEventListener('resize', engine.onConditions);
+    };
+  }, [engine]);
+
+  // Type settings change the fit like a resize does.
+  useEffect(() => {
+    engine.onConditions();
+  }, [engine, fontSize, fontFamily, letterSpacing, lineHeight, columnWidth]);
+
+  // A newly opened text is split at the Settings length.
+  useEffect(() => {
+    setFit(null);
+  }, [docId, setFit]);
+
+  // New cards, or a card that comes into view, are measured once laid out.
+  // This only steps down; growing back waits for new conditions.
+  useEffect(() => {
+    if (cards.length === 0) return;
+    whenLaidOut(engine.measure);
+  }, [engine, cards, currentIndex]);
+
+  // A new length from Settings: forget the fit and split at it, through the
+  // same queue, so a fit in flight and the reader's choice never cross.
+  const resetTo = useCallback(
+    (preset: CardLengthPreset) => engine.split(null, preset),
+    [engine]
+  );
+
+  const effective = effectiveCardLength(setting, fitted);
+  const overflowingLast =
+    measured !== null &&
+    measured.index === currentIndex &&
+    measured.overflowing &&
+    shorterPreset(effective) === null;
+
+  return { effective, overflowingLast, resetTo };
+}

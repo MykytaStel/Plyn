@@ -18,6 +18,8 @@ interface CardSlideProps {
   activeSentenceIndex: number;
   /** The word being read aloud, on the active card only (0.26). */
   spokenRange?: WordRange | null;
+  /** Too long for the screen even at the shortest length: scrolls inside. */
+  isOverflowing?: boolean;
 }
 
 function speakWord(word: string) {
@@ -107,7 +109,8 @@ export const CardSlide = memo(function CardSlide({
   sentenceFocus,
   isActiveCard,
   activeSentenceIndex,
-  spokenRange = null
+  spokenRange = null,
+  isOverflowing = false
 }: CardSlideProps) {
   const i18n = useI18n();
   const sentences = useMemo(
@@ -128,7 +131,7 @@ export const CardSlide = memo(function CardSlide({
 
   return (
     <article
-      className="card-slide"
+      className={isOverflowing ? 'card-slide is-overflowing' : 'card-slide'}
       data-index={card.index}
       lang={lang}
       aria-roledescription={i18n.m.reader.cardRole}

@@ -1,0 +1,188 @@
+import { act, renderHook } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import type { CardLengthPreset, ReadingCard } from '../../../core/models/types';
+import { DEFAULT_SETTINGS } from '../../../services/storage/settingsStorage';
+import { useReaderStore } from '../../../store/useReaderStore';
+import { useSettingsStore } from '../../../store/useSettingsStore';
+import { lastNavSource, resetNavSource } from './useCardNavigation';
+import { useCardFit } from './useCardFit';
+
+const cards: ReadingCard[] = [0, 1, 2].map((index) => ({
+  index,
+  text: `Card ${index}.`,
+  startOffset: index * 10,
+  endOffset: index * 10 + 7
+}));
+
+/** Whether the active card's text is taller than its slide, by split length. */
+let overflowsAt: (preset: CardLengthPreset) => boolean;
+let splitAt: CardLengthPreset;
+let recalc: ReturnType<typeof vi.fn>;
+let feed: HTMLDivElement;
+const scrollToCard = vi.fn();
+
+function buildFeed() {
+  feed = document.createElement('div');
+  for (const card of cards) {
+    const slide = document.createElement('article');
+    slide.className = 'card-slide';
+    slide.dataset.index = String(card.index);
+    const body = document.createElement('div');
+    body.className = 'card-body';
+    slide.append(body);
+    feed.append(slide);
+  }
+  document.body.append(feed);
+}
+
+async function frames(n = 8) {
+  for (let i = 0; i < n; i += 1) {
+    await act(async () => {
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+    });
+  }
+}
+
+function renderFit(setting: CardLengthPreset) {
+  splitAt = setting;
+  return renderHook(
+    ({ setting: s }: { setting: CardLengthPreset }) =>
+      useCardFit({
+        feedRef: { current: feed },
+        setting: s,
+        cards: useReaderStore.getState().cards,
+        currentIndex: 0,
+        scrollToCard
+      }),
+    { initialProps: { setting } }
+  );
+}
+
+function setViewport(width: number, height: number) {
+  Object.defineProperty(window, 'innerWidth', { configurable: true, value: width });
+  Object.defineProperty(window, 'innerHeight', { configurable: true, value: height });
+}
+
+function calls(): CardLengthPreset[] {
+  return recalc.mock.calls.map((c) => c[0] as CardLengthPreset);
+}
+
+beforeEach(() => {
+  resetNavSource();
+  setViewport(400, 800);
+  buildFeed();
+  overflowsAt = () => true;
+  scrollToCard.mockClear();
+  recalc = vi.fn(async (preset: CardLengthPreset) => {
+    splitAt = preset;
+    return 0;
+  });
+  Object.defineProperty(HTMLElement.prototype, 'scrollHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.classList.contains('card-body') && overflowsAt(splitAt) ? 900 : 300;
+    }
+  });
+  Object.defineProperty(HTMLElement.prototype, 'clientHeight', {
+    configurable: true,
+    get(this: HTMLElement) {
+      return this.classList.contains('card-body') ? 300 : 0;
+    }
+  });
+  useSettingsStore.setState({ ...DEFAULT_SETTINGS });
+  useReaderStore.setState({
+    activeDoc: { id: 'a', text: 'x', charOffset: 0, bookmarkOffsets: [] } as never,
+    cards,
+    currentIndex: 0,
+    recalculateCards: recalc as never
+  });
+});
+
+afterEach(() => {
+  feed.remove();
+  delete (HTMLElement.prototype as { scrollHeight?: number }).scrollHeight;
+  delete (HTMLElement.prototype as { clientHeight?: number }).clientHeight;
+});
+
+describe('useCardFit', () => {
+  it('steps down once when the active card overflows', async () => {
+    overflowsAt = (p) => p === 'long';
+    const { result } = renderFit('long');
+    await frames();
+    expect(calls()).toEqual(['medium']);
+    expect(result.current.effective).toBe('medium');
+    expect(result.current.overflowingLast).toBe(false);
+    // The jump to the card is instant, and the re-split stayed quiet.
+    expect(scrollToCard).toHaveBeenCalledWith(0, 'instant');
+    expect(lastNavSource()).toBe('refit');
+    // The Settings value is never written.
+    expect(useSettingsStore.getState().cardLength).toBe(DEFAULT_SETTINGS.cardLength);
+  });
+
+  it('stops at short and marks the card overflowing', async () => {
+    const { result } = renderFit('medium');
+    await frames();
+    expect(calls()).toEqual(['short']);
+    expect(result.current.effective).toBe('short');
+    expect(result.current.overflowingLast).toBe(true);
+  });
+
+  it('leaves a card that fits alone', async () => {
+    overflowsAt = () => false;
+    const { result } = renderFit('long');
+    await frames();
+    expect(calls()).toEqual([]);
+    expect(result.current.effective).toBe('long');
+    expect(result.current.overflowingLast).toBe(false);
+  });
+
+  it('grows back after resize', async () => {
+    overflowsAt = (p) => p === 'long';
+    const { result } = renderFit('long');
+    await frames();
+    expect(calls()).toEqual(['medium']);
+    overflowsAt = () => false;
+    setViewport(800, 900);
+    act(() => void window.dispatchEvent(new Event('resize')));
+    await frames();
+    expect(calls()).toEqual(['medium', 'long']);
+    expect(result.current.effective).toBe('long');
+  });
+
+  it('grows back after a font size change', async () => {
+    overflowsAt = (p) => p === 'long';
+    const { result } = renderFit('long');
+    await frames();
+    overflowsAt = () => false;
+    act(() => useSettingsStore.setState({ fontSize: DEFAULT_SETTINGS.fontSize - 4 }));
+    await frames();
+    expect(calls()).toEqual(['medium', 'long']);
+    expect(result.current.effective).toBe('long');
+  });
+
+  it('never re-splits twice for the same size', async () => {
+    renderFit('long');
+    await frames();
+    expect(calls()).toEqual(['medium', 'short']);
+    act(() => {
+      window.dispatchEvent(new Event('resize'));
+      window.dispatchEvent(new Event('resize'));
+    });
+    await frames();
+    expect(calls()).toEqual(['medium', 'short']);
+  });
+
+  it('a new length in Settings forgets the fit', async () => {
+    const { result, rerender } = renderFit('long');
+    await frames();
+    expect(calls()).toEqual(['medium', 'short']);
+    overflowsAt = () => false;
+    act(() => {
+      result.current.resetTo('medium');
+      rerender({ setting: 'medium' });
+    });
+    await frames();
+    expect(calls()).toEqual(['medium', 'short', 'medium']);
+    expect(result.current.effective).toBe('medium');
+  });
+});
