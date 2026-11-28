@@ -102,3 +102,28 @@ for (const theme of THEMES) {
     });
   });
 }
+
+// 0.28: Windows high contrast. Chromium emulates it; the card shows the anchor
+// bold and the sentence-focus outline, Settings shows segmented options and switches.
+test.describe('forced colors', () => {
+  test.use({ settings: { theme: 'dark', anchorMode: true, sentenceFocus: true } });
+
+  test('reader card, anchor and sentence focus', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/');
+    await startReading(page, 'Візуальна перевірка', MIXED_TEXT);
+    await settle(page);
+    await expect(reader(page)).toHaveScreenshot('reader-forced-colors.png');
+  });
+
+  test('settings appearance', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/');
+    await openLibrarySettingsSheet(page);
+    await openSettingsSection(page, 'appearance');
+    await settle(page);
+    await expect(page.getByRole('dialog', { name: uk.settings.sections.appearance })).toHaveScreenshot(
+      'settings-appearance-forced-colors.png'
+    );
+  });
+});
