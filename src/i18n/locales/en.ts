@@ -133,6 +133,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
   reader: {
     tools: {
       title: 'Reading tools',
+      close: 'Close tools',
       more: 'More tools',
       speak: 'Read aloud',
       stopSpeech: 'Stop reading aloud',
