@@ -173,6 +173,20 @@
   border-radius: var(--radius-lg);
 }
 
+/* A card is one screen tall: its text is measured against the slide, and the
+   cards are split shorter when it overflows (useCardFit, 0.28). Text that is
+   too tall scrolls inside its card and never spills onto the next one. */
+.card-body:not(.card-done) {
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+/* The last resort: one sentence too long even for short cards. The keys
+   scroll inside it before they turn the card. */
+.card-slide.is-overflowing .card-body {
+  overflow-y: auto;
+}
+
 .card-text {
   margin: 0;
   font-family: var(--reader-font-family);

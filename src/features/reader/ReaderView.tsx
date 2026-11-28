@@ -37,7 +37,8 @@ import { currentI18n, useI18n } from '../../i18n';
 import type { ReaderToggle } from './shortcuts';
 import { CardSlide } from './CardSlide';
 import { DoneSlide } from './DoneSlide';
-import { lastNavSource, quietResplit, useCardNavigation } from './hooks/useCardNavigation';
+import { lastNavSource, useCardNavigation } from './hooks/useCardNavigation';
+import { useCardFit } from './hooks/useCardFit';
 import { CardAnnouncer } from './CardAnnouncer';
 import { detectContentLanguage } from '../../core/language/detectContentLanguage';
 import { chapterStartingIn } from '../../core/reading/chapterBoundary';
@@ -82,7 +83,6 @@ export function ReaderView() {
   const microGoalCompleted = useReaderStore((s) => s.microGoalCompleted);
   const closeReader = useReaderStore((s) => s.closeReader);
   const sessionStartedAt = useReaderStore((s) => s.sessionStartedAt);
-  const recalculateCards = useReaderStore((s) => s.recalculateCards);
   const toggleBookmarkAtCurrent = useReaderStore((s) => s.toggleBookmarkAtCurrent);
   const setBookmarkNote = useReaderStore((s) => s.setBookmarkNote);
   const setFocusTimer = useReaderStore((s) => s.setFocusTimer);
@@ -91,6 +91,7 @@ export function ReaderView() {
   const anchorMode = useSettingsStore((s) => s.anchorMode);
   const sentenceFocus = useSettingsStore((s) => s.sentenceFocus);
   const showTimeLeft = useSettingsStore((s) => s.showTimeLeft);
+  const cardLength = useSettingsStore((s) => s.cardLength);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   const sessionThoughts =
@@ -118,6 +119,14 @@ export function ReaderView() {
     toggleSpeech: handleToggleSpeech,
     spokenRange
   } = useSpeech({ scrollToCard, chapters: activeDoc?.chapters, showToast });
+  // Cards shorten themselves when the text doesn't fit the screen (0.28).
+  const { overflowingLast, resetTo: resetCardFit } = useCardFit({
+    feedRef,
+    setting: cardLength,
+    cards,
+    currentIndex,
+    scrollToCard
+  });
   useKeepScreenOn(isSpeaking);
   const docChapters = activeDoc?.chapters;
   // Per-document work, so a card change does not redo O(n) (0.27).
@@ -289,7 +298,8 @@ export function ReaderView() {
 
   const handleCardLengthChange = (preset: CardLengthPreset) => {
     updateSettings({ cardLength: preset });
-    void quietResplit(() => recalculateCards(preset), scrollToCard);
+    // A new length forgets the fit; the cards are measured again after it.
+    resetCardFit(preset);
   };
 
   const handleTimerSelect = (minutes: number) => {
@@ -555,6 +565,7 @@ export function ReaderView() {
               anchorMode={anchorMode}
               sentenceFocus={sentenceFocus}
               isActiveCard={isActiveCard}
+              isOverflowing={isActiveCard && overflowingLast}
               activeSentenceIndex={isActiveCard ? activeSentenceIndex : 0}
               spokenRange={
                 isActiveCard && spokenRange?.cardIndex === idx ? spokenRange : null
