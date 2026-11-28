@@ -7,7 +7,7 @@ import { uk } from '../../i18n/locales/uk';
 import { DEFAULT_SETTINGS } from '../../services/storage/settingsStorage';
 import { useReaderStore } from '../../store/useReaderStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { markNextNavSource } from './hooks/useCardNavigation';
+import { markNextNavSource, resetNavSource } from './hooks/useCardNavigation';
 import { ReaderView } from './ReaderView';
 
 function makeCards(texts: string[]): ReadingCard[] {
@@ -57,6 +57,7 @@ async function frames(n = 3) {
 let fake: FakeSpeech;
 
 beforeEach(() => {
+  resetNavSource();
   vi.stubGlobal(
     'IntersectionObserver',
     class {
@@ -93,9 +94,22 @@ describe('card announcer', () => {
     open('a', UK_TEXTS);
     render(<ReaderView />);
     await frames();
+    markNextNavSource('keys');
     act(() => useReaderStore.setState({ currentIndex: 1 }));
     await frames();
     expect(announcer().textContent).toBe(UK_TEXTS[1]);
+  });
+
+  it('reads identical consecutive cards again', async () => {
+    open('a', ['Те саме тут.', 'Те саме тут.']);
+    render(<ReaderView />);
+    await frames();
+    expect(announcer().textContent).toBe('Те саме тут.');
+    act(() => useReaderStore.setState({ currentIndex: 1 }));
+    // Cleared first, so the region changes and is read again.
+    expect(announcer().textContent).toBe('');
+    await frames();
+    expect(announcer().textContent).toBe('Те саме тут.');
   });
 
   it('silent while speaking', async () => {

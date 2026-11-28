@@ -16,6 +16,11 @@ export function markNextNavSource(source: Exclude<NavSource, 'scroll'>): void {
   navMark = { source, at: Date.now() };
 }
 
+/** Forgets the mark (tests). */
+export function resetNavSource(): void {
+  navMark = null;
+}
+
 /** Where the latest card change came from; a swipe leaves no mark. */
 export function lastNavSource(): NavSource {
   return navMark && Date.now() - navMark.at < NAV_MARK_MS ? navMark.source : 'scroll';
