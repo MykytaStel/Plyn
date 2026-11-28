@@ -320,7 +320,7 @@ export function ReaderView() {
       <div
         className="progress-track"
         role="progressbar"
-        aria-label={t.progressHint}
+        aria-label={t.progressLabel}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progressPercent}
@@ -330,19 +330,19 @@ export function ReaderView() {
           style={{ width: `${progressPercent}%` }}
         />
       </div>
-      {/* The pointer and keyboard target for the track: 24 px tall, the 4 px track stays the visual. */}
-      <button
-        type="button"
-        className="progress-track-button"
-        aria-label={t.progressHint}
-        aria-expanded={showScrubber}
-        onClick={() => {
-          setZenMode(false);
-          setShowScrubber((v) => !v);
-        }}
-      />
-
       <header className="reader-header">
+        {/* The pointer and keyboard target for the track: 24 px tall, the 4 px track stays the visual. */}
+        <button
+          type="button"
+          className="progress-track-button"
+          aria-label={t.progressHint}
+          title={t.progressHint}
+          aria-expanded={showScrubber}
+          onClick={() => {
+            setZenMode(false);
+            setShowScrubber((v) => !v);
+          }}
+        />
         <button
           className="icon-btn icon-btn-text"
           type="button"

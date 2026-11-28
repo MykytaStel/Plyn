@@ -147,6 +147,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     hintSwipe: 'Swipe up or press Space · double-tap a word to hear it',
     mainLabel: 'Reading mode',
     progressHint: 'Tap to jump between cards',
+    progressLabel: 'Reading progress',
     back: 'Back to library',
     library: 'Library',
     timeLeft: {
