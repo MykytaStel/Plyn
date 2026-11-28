@@ -9,5 +9,12 @@ export const A11Y_EXCEPTIONS: ReadonlyArray<{ selector: string; rule: string; re
     reason:
       'The faded tail of the previous card is a decorative, aria-hidden echo for re-orientation. ' +
       'Full contrast would compete with the card text, which is what the reader should look at.'
+  },
+  {
+    selector: '.counter-btn',
+    rule: 'target-size',
+    reason:
+      'The 24 px progress hit area sits behind the header (z-index -1), so the counter wins every ' +
+      'pixel where they overlap and stays a 31 px target. axe subtracts the overlap by geometry only.'
   }
 ];
