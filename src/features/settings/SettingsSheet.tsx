@@ -48,7 +48,7 @@ export function SettingsSheet({
   onPresetApplied,
   onClose
 }: SettingsSheetProps) {
-  const dialogRef = useDialogFocus<HTMLElement>();
+  const dialogRef = useDialogFocus<HTMLDivElement>();
   const i18n = useI18n();
   const t = i18n.m.settings;
   const settings = useSettingsStore();
@@ -125,7 +125,7 @@ export function SettingsSheet({
   );
 
   return (
-    <aside
+    <div
       ref={dialogRef}
       className="bottom-sheet settings-sheet"
       role="dialog"
@@ -233,6 +233,6 @@ export function SettingsSheet({
       <p className="input-feedback backup-feedback settings-feedback" role="status" aria-live="polite">
         {backup.feedback}
       </p>
-    </aside>
+    </div>
   );
 }

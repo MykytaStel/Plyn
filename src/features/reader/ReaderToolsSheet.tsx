@@ -47,12 +47,12 @@ export function ReaderToolsSheet({
   onSettings,
   onClose
 }: ReaderToolsSheetProps) {
-  const dialogRef = useDialogFocus<HTMLElement>();
+  const dialogRef = useDialogFocus<HTMLDivElement>();
   const i18n = useI18n();
   const t = i18n.m.reader.tools;
 
   return (
-    <aside
+    <div
       ref={dialogRef}
       className="bottom-sheet"
       role="dialog"
@@ -112,7 +112,7 @@ export function ReaderToolsSheet({
           onClick={onSettings}
         />
       </div>
-    </aside>
+    </div>
   );
 }
 

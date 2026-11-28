@@ -70,6 +70,8 @@
 }
 
 .brand-name {
+  /* The page's one h1 (0.28); it looks like the wordmark it always was. */
+  margin: 0;
   font-size: 1.25rem;
   font-weight: 700;
   letter-spacing: -0.02em;
@@ -82,7 +84,7 @@
   flex: 1;
 }
 
-.hero-copy h1 {
+.hero-copy h2 {
   margin: 0 0 6px;
   font-size: 1.625rem;
   line-height: 1.25;
