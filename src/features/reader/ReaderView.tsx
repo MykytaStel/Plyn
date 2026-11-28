@@ -134,7 +134,7 @@ export function ReaderView() {
   );
 
   // What a screen reader hears when the card changes (0.28).
-  const [announcement, setAnnouncement] = useState({ text: '', lang: 'uk' });
+  const [announcement, setAnnouncement] = useState({ text: '', lang: 'uk', seq: 0 });
   const announceRef = useRef<{ docId: string | null; index: number | null }>({
     docId: null,
     index: null
@@ -162,10 +162,11 @@ export function ReaderView() {
       source
     });
     if (!announce) return;
-    setAnnouncement({
+    setAnnouncement((prev) => ({
+      seq: prev.seq + 1,
       text: announcementText(card.text, chapterStartingIn(now.docChapters, card)?.title ?? null),
       lang: detectContentLanguage(card.text)
-    });
+    }));
   }, [docId, currentIndex]);
 
   const leaveReader = useCallback(() => {
@@ -571,7 +572,7 @@ export function ReaderView() {
         </div>
       )}
 
-      <CardAnnouncer text={announcement.text} lang={announcement.lang} />
+      <CardAnnouncer text={announcement.text} lang={announcement.lang} nonce={announcement.seq} />
 
       <div className="desktop-nav" aria-label={t.navLabel}>
         <button
