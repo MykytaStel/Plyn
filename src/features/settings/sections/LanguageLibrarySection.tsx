@@ -50,9 +50,8 @@ export function LanguageLibrarySection({
   const t = i18n.m.settings;
   const { language, updateSettings } = useSettingsStore();
   const [denied, setDenied] = useState(false);
-  const languageGroup = useRadioGroup(LOCALES, language, (value) =>
-    updateSettings({ language: value })
-  );
+  const selectLanguage = (value: (typeof LOCALES)[number]) => updateSettings({ language: value });
+  const languageGroup = useRadioGroup(LOCALES, language, selectLanguage);
 
   const showStorage = storage && (storage.supported || storage.usageBytes !== null);
 
@@ -65,7 +64,9 @@ export function LanguageLibrarySection({
   return (
     <>
       <div className="setting-group">
-        <div className="segmented segmented-2" role="radiogroup"
+        <div
+          className="segmented segmented-2"
+          role="radiogroup"
           aria-label={LANGUAGE_LABEL}
           {...languageGroup.groupProps}
         >
@@ -76,7 +77,7 @@ export function LanguageLibrarySection({
               {...languageGroup.itemProps(locale)}
               lang={locale}
               className={`seg-btn ${language === locale ? 'is-active' : ''}`}
-              onClick={() => updateSettings({ language: locale })}
+              onClick={() => selectLanguage(locale)}
             >
               {LOCALE_NAMES[locale]}
             </button>

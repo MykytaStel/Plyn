@@ -41,7 +41,8 @@ export function OnboardingModal({
   const [step, setStep] = useState(0);
   const dialogRef = useDialogFocus<HTMLElement>();
   const { theme, anchorMode, updateSettings } = useSettingsStore();
-  const themeGroup = useRadioGroup(QUICK_THEMES, theme, (value) => updateSettings({ theme: value }));
+  const selectTheme = (value: ThemeMode) => updateSettings({ theme: value });
+  const themeGroup = useRadioGroup(QUICK_THEMES, theme, selectTheme);
 
   const finish = (startSample = false) => {
     markOnboardingDone();
@@ -140,7 +141,7 @@ export function OnboardingModal({
                     type="button"
                     {...themeGroup.itemProps(value)}
                     className={`seg-btn ${theme === value ? 'is-active' : ''}`}
-                    onClick={() => updateSettings({ theme: value })}
+                    onClick={() => selectTheme(value)}
                   >
                     {i18n.m.settings.themes[value]}
                   </button>

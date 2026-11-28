@@ -95,9 +95,9 @@ test('keyboard only: add a text, read, bookmark, park a thought, settings, back'
   await pressInUkrainianLayout(page, 'KeyA', 'ф');
   await expect(feed).not.toHaveClass(/anchor-active/);
   await pressInUkrainianLayout(page, 'KeyF', 'а');
-  await expect(page.getByRole('status')).toHaveText(uk.reader.toasts.focusOn);
+  await expect(page.locator('.reader-toast')).toHaveText(uk.reader.toasts.focusOn);
   await page.keyboard.press('KeyF');
-  await expect(page.getByRole('status')).toHaveText(uk.reader.toasts.focusOff);
+  await expect(page.locator('.reader-toast')).toHaveText(uk.reader.toasts.focusOff);
 
   // Park a thought (N / Т): focus lands in the field, Enter saves, Escape closes.
   await pressInUkrainianLayout(page, 'KeyN', 'т');
@@ -127,8 +127,9 @@ test('keyboard only: add a text, read, bookmark, park a thought, settings, back'
   // Inside a section the dialog is named after it.
   const section = page.getByRole('dialog', { name: uk.settings.sections.reading });
   await expect(section).toBeVisible();
-  await tabTo(page, uk.settings.lengths.long);
-  await page.keyboard.press('Enter');
+  // A choice group is one tab stop (the checked option); arrows move inside it.
+  await tabTo(page, uk.settings.lengths.medium);
+  await page.keyboard.press('ArrowRight');
   await expect(section.getByRole('radio', { name: uk.settings.lengths.long })).toHaveAttribute('aria-checked', 'true');
   // Escape steps back to the list of sections, a second one closes the sheet.
   await page.keyboard.press('Escape');
