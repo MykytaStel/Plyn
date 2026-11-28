@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { ReadingCard } from '../../../core/models/types';
 import { splitCardIntoSentences } from '../../../core/splitter/sentences';
 import { prefersReducedMotion } from '../../../services/screen/motion';
@@ -226,13 +226,19 @@ export function useCardNavigation({
   }, [scrollInsideCard, sentenceFocus, isDoneVisible, activeSentenceIndex, scrollToCard, getVisibleSlideIndex]);
 
   // A newly opened text starts at its saved card, with the keyboard on the feed.
+  // Only a new text does this: `scrollToCard` changes with `anchorMode`, and
+  // toggling the anchor must not pull focus off the button that was used.
+  const scrollToCardRef = useRef(scrollToCard);
+  useEffect(() => {
+    scrollToCardRef.current = scrollToCard;
+  });
   useEffect(() => {
     if (!activeDocId) return;
     requestAnimationFrame(() => {
-      scrollToCard(useReaderStore.getState().currentIndex, 'instant');
+      scrollToCardRef.current(useReaderStore.getState().currentIndex, 'instant');
       feedRef.current?.focus({ preventScroll: true });
     });
-  }, [activeDocId, scrollToCard, feedRef]);
+  }, [activeDocId, feedRef]);
 
   // Every new card starts at its first sentence.
   useEffect(() => {
