@@ -1,6 +1,6 @@
 # EXP-08 Sessions with real readers
 
-Status: not started · Feeds: [0.28](../ROADMAP.md#0280--accessibility-audit), [0.30](../ROADMAP.md#0300--quality-gate) · Time box: 2 weeks, 5 sessions
+Status: not started · Feeds: [0.30](../ROADMAP.md#0300--quality-gate) · Time box: 2 weeks, 5 sessions
 
 ## Question
 

@@ -33,7 +33,7 @@ Size is a rough guess in focused working days: **S** ≈ 1 day, **M** ≈ 2–4 
 | [0.25](#0250--light-and-fast) ✓ | Light and fast | faster | performance budgets | M | 0.22 (visual baseline) |
 | [0.26](#0260--listening-upgraded) ✓ | Listening, upgraded | yes | TTS contract tests | M | EXP-02 |
 | [0.27](#0270--reading-comfort-ii) | Reading comfort II | yes | – | M | EXP-03 |
-| [0.28](#0280--accessibility-audit) | Accessibility audit | yes | manual assistive-tech runs | M | EXP-08 |
+| [0.28](#0280--accessibility-audit) | Accessibility audit | yes | manual assistive-tech runs | M | – |
 | [0.29](#0290--trust-privacy-security-about) | Trust: privacy, security, about | a little | security tests | S–M | EXP-10 |
 | [0.30](#0300--quality-gate) | Quality gate | fewer bugs | all layers enforced, mutation | M | everything |
 
@@ -217,7 +217,7 @@ Size is a rough guess in focused working days: **S** ≈ 1 day, **M** ≈ 2–4 
 
 **Goal:** Plyn works with screen readers, zoom and system contrast settings, checked by people and tools.
 
-**Experiment alongside:** [EXP-08 Sessions with real readers](experiments/EXP-08-reader-sessions.md).
+**Status: built, waiting for the four manual runs.** Design: [specs/2026-11-28-v0.28-accessibility-audit-design.md](superpowers/specs/2026-11-28-v0.28-accessibility-audit-design.md). Run kit: [a11y/manual-runs.md](a11y/manual-runs.md). EXP-08 (sessions with real readers) moves to 0.30. Known and not fixed: CUJ-9 focus after back on WebKit and iPhone.
 
 **Work:**
 
@@ -228,7 +228,7 @@ Size is a rough guess in focused working days: **S** ≈ 1 day, **M** ≈ 2–4 
 
 **Tests:** axe gate tightened to zero violations of any level that is not documented as a known exception; keyboard E2E for every feature.
 
-**Done when:** the four assistive-tech runs complete with no blocker, and findings from EXP-08 sessions are triaged.
+**Done when:** the four assistive-tech runs complete with no blocker.
 
 ## 0.29.0 — Trust: privacy, security, about
 
