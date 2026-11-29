@@ -7,10 +7,12 @@
   *::before,
   *::after {
     animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
     animation-iteration-count: 1 !important;
     scroll-behavior: auto !important;
     transition-property: opacity !important;
     transition-duration: 150ms !important;
+    transition-delay: 0s !important;
   }
 }
 
