@@ -1,6 +1,6 @@
 # EXP-10 Localized install name and manifest
 
-Status: not started · Feeds: [0.29](../ROADMAP.md#0290--trust-privacy-security-about) · Time box: 1 day
+Status: decided (desk research; device check pending) · Feeds: [0.29](../ROADMAP.md#0290--trust-privacy-security-about) · Time box: 1 day
 
 ## Question
 
@@ -34,4 +34,16 @@ Today `vite.config.ts` hard-codes a Ukrainian manifest (`name`, `description`, `
 
 ## Result
 
+Desk research on 2026-11-29, without the device runs in the plan (steps 2–3 are still to do on real phones):
+
+| Platform | What it reads | When | After a language change |
+|---|---|---|---|
+| Android Chrome | manifest `name` / `short_name` | at install (WebAPK minted from the manifest) | the WebAPK updates only when Chrome re-checks the manifest it was minted from; a swapped `<link>` points at a different file, which Chrome may treat as a new app |
+| Desktop Chrome / Edge | manifest `name` | at install | same as Android: an update check compares the same manifest URL |
+| iOS / iPadOS Safari | `apple-mobile-web-app-title`, else `document.title` | at "Add to Home Screen" | never; the reader can rename the icon by hand |
+
+So swapping manifests per language would at best fix the name in the language of the day the app was installed, and at worst create a second app identity on Chromium. The manifest-localization proposal (`name_localized` and friends) is not shipped in a stable browser that Plyn targets.
+
 ## Decision
+
+Ship the simplest neutral option (0.29): `name` and `short_name` are "Plyn" in every language, the description carries both languages (`Спокійне читання короткими картками · Calm reading in short cards`), `lang` stays `uk` (the default UI language; vite-plugin-pwa would otherwise write `en`), and `apple-mobile-web-app-title` stays "Plyn". A reader never sees an install name in a language they did not choose. Revisit when manifest localization ships in Chrome and Safari; the device table above should be confirmed on the next real-device bug bash (0.30, release checklist).

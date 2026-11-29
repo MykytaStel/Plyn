@@ -31,16 +31,22 @@ export default defineConfig({
       registerType: 'prompt',
       injectRegister: false,
       manifest: {
-        name: 'Plyn — спокійне читання картками',
+        // 0.29 (EXP-10): a name that reads the same in every UI language, and a
+        // description in both. Browsers read the manifest once, at install, so a
+        // per-language manifest would keep the first language for good.
+        name: 'Plyn',
         short_name: 'Plyn',
-        description: 'Читання тексту короткими картками без втоми очей та перевантаження.',
+        description:
+          'Спокійне читання короткими картками · Calm reading in short cards',
         start_url: './',
         scope: './',
         display: 'standalone',
         orientation: 'portrait-primary',
         background_color: '#16181D',
         theme_color: '#16181D',
+        // The default UI language (the plugin would write 'en' if left out).
         lang: 'uk',
+        dir: 'ltr',
         share_target: {
           action: './',
           method: 'GET',
