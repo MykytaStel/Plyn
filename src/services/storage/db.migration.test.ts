@@ -26,13 +26,15 @@ function legacyDoc(id: string, text: string, extra: Partial<PlynDocument> = {}):
 }
 
 /** Writes rows with an old schema, the way an earlier release left them. */
-async function seedOldVersion(version: 1 | 3, docs: PlynDocument[]): Promise<void> {
+async function seedOldVersion(version: 1 | 2 | 3, docs: PlynDocument[]): Promise<void> {
   db.close();
   await Dexie.delete(NAME);
   const old = new Dexie(NAME);
   old.version(1).stores({ documents: 'id, updatedAt, createdAt' });
-  if (version === 3) {
+  if (version >= 2) {
     old.version(2).stores({ documents: 'id, updatedAt, createdAt', stats: 'id' });
+  }
+  if (version === 3) {
     old.version(3).stores({
       documents: 'id, updatedAt, createdAt',
       stats: 'id',
@@ -41,9 +43,9 @@ async function seedOldVersion(version: 1 | 3, docs: PlynDocument[]): Promise<voi
   }
   await old.open();
   await old.table('documents').bulkPut(docs);
+  if (version >= 2) await old.table('stats').put({ id: 'main', totalCardsRead: 7 });
   if (version === 3) {
     await old.table('thoughts').put({ id: 't1', text: 'Подумати', createdAt: 1 });
-    await old.table('stats').put({ id: 'main', totalCardsRead: 7 });
   }
   old.close();
   await db.open();
@@ -54,7 +56,8 @@ beforeEach(async () => {
   await Dexie.delete(NAME);
 });
 
-describe.each([1, 3] as const)('upgrade from version %i to 4 (IMP-06)', (version) => {
+// 0.30: every version a release shipped (1: ≤0.8, 2: stats, 3: thoughts).
+describe.each([1, 2, 3] as const)('upgrade from version %i to 4 (IMP-06)', (version) => {
   const book = legacyDoc('a', 'Перший абзац тихої книжки.\nДругий абзац.', {
     author: 'Автор',
     chapters: [
@@ -98,8 +101,14 @@ it('keeps thoughts and stats through the upgrade from version 3', async () => {
   expect(await db.stats.get('main')).toMatchObject({ totalCardsRead: 7 });
 });
 
-it('upgrades an empty library', async () => {
-  await seedOldVersion(3, []);
+it('keeps stats through the upgrade from version 2', async () => {
+  await seedOldVersion(2, [legacyDoc('a', 'Text.')]);
+  expect(await db.stats.get('main')).toMatchObject({ totalCardsRead: 7 });
+  expect(await db.thoughts.count()).toBe(0);
+});
+
+it.each([1, 2, 3] as const)('upgrades an empty library from version %i', async (version) => {
+  await seedOldVersion(version, []);
   expect(db.verno).toBe(4);
   expect(await db.documents.count()).toBe(0);
 });

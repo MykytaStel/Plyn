@@ -1,0 +1,15 @@
+{
+  "_note": "plyn_settings_v1 as 0.10: ttsRate, ttsAutoAdvance wrote it (self-written values). Never edit; add a new file for a new shape.",
+  "stored": {
+    "theme": "paper",
+    "fontFamily": "sans",
+    "letterSpacing": "normal",
+    "fontSize": 24,
+    "lineHeight": 1.65,
+    "anchorMode": false,
+    "sentenceFocus": false,
+    "ttsRate": 1.25,
+    "ttsAutoAdvance": true,
+    "cardLength": "medium"
+  }
+}

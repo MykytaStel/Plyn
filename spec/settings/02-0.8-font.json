@@ -1,0 +1,11 @@
+{
+  "_note": "plyn_settings_v1 as 0.8: fontFamily wrote it (self-written values). Never edit; add a new file for a new shape.",
+  "stored": {
+    "theme": "gray",
+    "fontFamily": "dyslexic",
+    "fontSize": 22,
+    "lineHeight": 1.65,
+    "anchorMode": false,
+    "cardLength": "long"
+  }
+}

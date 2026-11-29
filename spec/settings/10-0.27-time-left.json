@@ -1,0 +1,23 @@
+{
+  "_note": "plyn_settings_v1 as 0.27: syllableHints, showTimeLeft (same shape through 0.30) wrote it (self-written values). Never edit; add a new file for a new shape.",
+  "stored": {
+    "theme": "mint",
+    "fontFamily": "dyslexic",
+    "letterSpacing": "extra",
+    "columnWidth": "narrow",
+    "fontSize": 26,
+    "lineHeight": 1.8,
+    "anchorMode": true,
+    "sentenceFocus": true,
+    "eyeBreakReminder": false,
+    "keepScreenOn": true,
+    "ttsRate": 1.25,
+    "ttsAutoAdvance": false,
+    "ttsWordHighlight": false,
+    "ttsVoices": {},
+    "cardLength": "short",
+    "syllableHints": false,
+    "showTimeLeft": false,
+    "language": "en"
+  }
+}
