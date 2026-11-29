@@ -1,5 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { announcementText, shouldAnnounceCard, type AnnounceInput } from './announce';
+import {
+  announcementText,
+  shouldAnnounceCard,
+  shouldAnnounceDone,
+  type AnnounceInput
+} from './announce';
 
 const base: AnnounceInput = {
   index: 5,
@@ -77,5 +82,20 @@ describe('announcementText', () => {
   it('is the card alone without a chapter', () => {
     expect(announcementText('Текст картки', null)).toBe('Текст картки');
     expect(announcementText('Текст картки', '  ')).toBe('Текст картки');
+  });
+});
+
+describe('shouldAnnounceDone', () => {
+  const quiet = { speaking: false, sheetOpen: false, toastShowing: false, focusInCard: false };
+
+  it('announces the done slide', () => {
+    expect(shouldAnnounceDone(quiet)).toBe(true);
+  });
+
+  it('keeps the same silences as a card', () => {
+    expect(shouldAnnounceDone({ ...quiet, speaking: true })).toBe(false);
+    expect(shouldAnnounceDone({ ...quiet, sheetOpen: true })).toBe(false);
+    expect(shouldAnnounceDone({ ...quiet, toastShowing: true })).toBe(false);
+    expect(shouldAnnounceDone({ ...quiet, focusInCard: true })).toBe(false);
   });
 });

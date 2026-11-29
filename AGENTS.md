@@ -99,7 +99,7 @@ OpenDyslexic, Atkinson Hyperlegible and Lexend have **no Cyrillic glyphs**. They
 - Every interactive element is keyboard-reachable and has an accessible name.
 - The reader supports keyboard control (Space / arrows / j / k, plus single-letter toggles that work in both the Latin and Ukrainian layouts). Toggles match `KeyboardEvent.code` (physical key), so they work in any layout. Add new ones in `src/features/reader/shortcuts.ts`.
 - Respect user settings for theme, spacing and column width. Don't hard-code font sizes inside reader cards.
-- Screen readers hear each new card through `features/reader/CardAnnouncer.tsx`; its rule is `core/reading/announce.ts` (silent during read-aloud, behind a sheet or a toast, when focus is in the card, and on a re-split). `ANNOUNCE_SCROLL_CHANGES` is the one switch for swipes.
+- Screen readers hear each new card, and the done slide, through `features/reader/CardAnnouncer.tsx`; its rule is `core/reading/announce.ts` (silent during read-aloud, behind a sheet or a toast, when focus is in the card, and on a re-split). `ANNOUNCE_SCROLL_CHANGES` is the one switch for swipes.
 - Choice groups (`role="radiogroup"`) use `features/shared/useRadioGroup.ts`: arrows move and select, one tab stop.
 - Sizes are in `rem` (`styles/noPxFontSize.test.ts` enforces it), so text follows the reader's setting. On iPhone and iPad the root also follows the system text size (`services/screen/systemTextSize.ts`).
 - Motion respects `prefers-reduced-motion`, forced colors and `prefers-contrast` (`styles/a11y-media.css`); `scrollToCard` is instant under reduced motion.

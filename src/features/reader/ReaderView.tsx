@@ -46,6 +46,7 @@ import {
   ANNOUNCE_SCROLL_CHANGES,
   announcementText,
   shouldAnnounceCard,
+  shouldAnnounceDone,
   type AnnounceSource
 } from '../../core/reading/announce';
 import { feedWindow as getFeedWindow } from '../../core/reading/feedWindow';
@@ -181,6 +182,27 @@ export function ReaderView() {
       lang: detectContentLanguage(card.text)
     }));
   }, [docId, currentIndex]);
+
+  // The done slide is a slide too: it is heard when it comes into view.
+  useEffect(() => {
+    if (!isDoneVisible) return;
+    const now = announceState.current;
+    const announce = shouldAnnounceDone({
+      speaking: now.isSpeaking,
+      sheetOpen: now.sheet !== 'none',
+      toastShowing: now.toast !== null,
+      focusInCard: document.activeElement?.closest('.card-slide') != null
+    });
+    if (!announce) return;
+    const i18n = currentI18n();
+    const done = i18n.m.reader.doneSlide;
+    const total = useReaderStore.getState().cards.length;
+    setAnnouncement((prev) => ({
+      seq: prev.seq + 1,
+      text: announcementText(i18n.plural(done.summary, total), done.title),
+      lang: i18n.locale
+    }));
+  }, [isDoneVisible]);
 
   const leaveReader = useCallback(() => {
     stopBrownNoise();

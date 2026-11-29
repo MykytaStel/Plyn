@@ -14,6 +14,16 @@ export interface AnnounceInput {
   source: AnnounceSource;
 }
 
+/** What silences the announcer, for a card and for the done slide alike. */
+export type AnnounceSilences = Pick<
+  AnnounceInput,
+  'speaking' | 'sheetOpen' | 'toastShowing' | 'focusInCard'
+>;
+
+function isSilenced(input: AnnounceSilences): boolean {
+  return input.speaking || input.sheetOpen || input.toastShowing || input.focusInCard;
+}
+
 /** The one switch: whether a card reached by swiping or scrolling is announced. */
 export const ANNOUNCE_SCROLL_CHANGES = true;
 
@@ -23,11 +33,16 @@ export const ANNOUNCE_SCROLL_CHANGES = true;
  * already follows it), and on a re-split of the same text.
  */
 export function shouldAnnounceCard(input: AnnounceInput): boolean {
-  if (input.speaking || input.sheetOpen || input.toastShowing || input.focusInCard) return false;
+  if (isSilenced(input)) return false;
   if (input.source === 'refit') return false;
   if (input.index === input.previousIndex && input.docId === input.previousDocId) return false;
   if (input.source === 'scroll') return input.announceScroll;
   return true;
+}
+
+/** Whether a screen reader hears that the text is finished (the done slide came into view). */
+export function shouldAnnounceDone(input: AnnounceSilences): boolean {
+  return !isSilenced(input);
 }
 
 /** The chapter title, then the card text; or the card text alone. */
