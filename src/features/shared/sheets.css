@@ -40,7 +40,7 @@
 
 .sheet-header h2 {
   margin: 0;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .sheet-body {
@@ -59,7 +59,7 @@
 
 .settings-section-title {
   margin: 0;
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
@@ -86,23 +86,23 @@
 }
 
 .setting-label {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
 .setting-hint {
   margin: 2px 0 0;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
 }
 
 .setting-hint-inline {
-  font-size: 12.5px;
+  font-size: 0.7813rem;
   color: var(--text-muted);
 }
 
 .setting-value {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
 }
@@ -158,8 +158,8 @@
   min-height: 44px;
   padding: 8px 40px 8px 12px;
   font: inherit;
-  /* 16px: iOS zooms into a focused control with smaller text. */
-  font-size: 16px;
+  /* Never under 16px: iOS zooms into a focused control with smaller text. */
+  font-size: max(1rem, 16px);
   color: var(--text);
   background-color: var(--bg);
   background-image: var(--select-chevron);
@@ -190,10 +190,34 @@
   grid-template-columns: repeat(4, 1fr);
 }
 
-/* Long labels (fonts) go 2×2 on narrow phones instead of being cut off. */
-@media (max-width: 400px) {
-  .segmented-wrap {
-    grid-template-columns: repeat(2, 1fr);
+/* Long labels (fonts): one row while every label fits whole, two by two on a
+   narrow row, one per line when the text is large too; never cut off. The
+   breaks are in em of the group, so they follow the text size: 22.4em is the
+   old 400 px phone break. A label wider than its share (letter spacing turned
+   up) wraps the row instead of losing letters. */
+.setting-group:has(> .segmented-wrap) {
+  container-type: inline-size;
+}
+
+.segmented-wrap {
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.segmented-wrap .seg-btn {
+  flex: 1 1 0;
+  min-width: fit-content;
+}
+
+@container (max-width: 22.4em) {
+  .segmented-wrap .seg-btn {
+    flex-basis: 40%;
+  }
+}
+
+@container (max-width: 10em) {
+  .segmented-wrap .seg-btn {
+    flex-basis: 100%;
   }
 }
 
@@ -202,7 +226,7 @@
   border: none;
   border-radius: 9px;
   background: transparent;
-  font-size: 13px;
+  font-size: 0.8125rem;
   font-weight: 500;
   color: var(--text-muted);
   cursor: pointer;

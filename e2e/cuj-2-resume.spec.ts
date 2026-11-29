@@ -20,6 +20,8 @@ test('CUJ-2: paste → read 10 cards → reload → the same card and charOffset
 
   for (let i = 0; i < 10; i += 1) await nextCard(page);
   await expectCard(page, 10);
+  // A screen reader hears the card that came into view.
+  await expect(page.locator('[aria-live="polite"].sr-only')).toHaveText(await visibleCardText(page));
   const cardText = await visibleCardText(page);
   const offset = await visibleCardOffset(page, TITLE);
   expect(offset).toBeGreaterThan(0);

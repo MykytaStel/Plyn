@@ -5,6 +5,7 @@ import type { ThemeMode } from '../../core/models/types';
 import { useI18n } from '../../i18n';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useDialogFocus } from '../shared/useDialogFocus';
+import { useRadioGroup } from '../shared/useRadioGroup';
 
 const ONBOARDING_KEY = 'plyn_onboarding_done_v1';
 
@@ -38,8 +39,10 @@ export function OnboardingModal({
   const i18n = useI18n();
   const t = i18n.m.onboarding;
   const [step, setStep] = useState(0);
-  const dialogRef = useDialogFocus<HTMLElement>();
+  const dialogRef = useDialogFocus<HTMLDivElement>();
   const { theme, anchorMode, updateSettings } = useSettingsStore();
+  const selectTheme = (value: ThemeMode) => updateSettings({ theme: value });
+  const themeGroup = useRadioGroup(QUICK_THEMES, theme, selectTheme);
 
   const finish = (startSample = false) => {
     markOnboardingDone();
@@ -67,7 +70,7 @@ export function OnboardingModal({
         onClick={() => finish(false)}
         aria-hidden="true"
       />
-      <aside
+      <div
         ref={dialogRef}
         className="onboarding-modal"
         role="dialog"
@@ -130,15 +133,15 @@ export function OnboardingModal({
                 className="segmented"
                 role="radiogroup"
                 aria-label={i18n.m.settings.theme}
+                {...themeGroup.groupProps}
               >
                 {QUICK_THEMES.map((value) => (
                   <button
                     key={value}
                     type="button"
-                    role="radio"
-                    aria-checked={theme === value}
+                    {...themeGroup.itemProps(value)}
                     className={`seg-btn ${theme === value ? 'is-active' : ''}`}
-                    onClick={() => updateSettings({ theme: value })}
+                    onClick={() => selectTheme(value)}
                   >
                     {i18n.m.settings.themes[value]}
                   </button>
@@ -203,7 +206,7 @@ export function OnboardingModal({
             </>
           )}
         </div>
-      </aside>
+      </div>
     </>
   );
 }

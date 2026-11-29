@@ -18,6 +18,8 @@ interface CardSlideProps {
   activeSentenceIndex: number;
   /** The word being read aloud, on the active card only (0.26). */
   spokenRange?: WordRange | null;
+  /** Too long for the screen even at the shortest length: scrolls inside. */
+  isOverflowing?: boolean;
 }
 
 function speakWord(word: string) {
@@ -48,6 +50,7 @@ function renderInteractiveWords(
       pos += fullWord.length;
       const isSpoken = overlaps(from, pos, spoken);
       return (
+        // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- double-click to hear a word is a pointer extra; the keyboard reads the whole card (S).
         <span
           key={i}
           className={isSpoken ? 'readable-word is-spoken' : 'readable-word'}
@@ -106,7 +109,8 @@ export const CardSlide = memo(function CardSlide({
   sentenceFocus,
   isActiveCard,
   activeSentenceIndex,
-  spokenRange = null
+  spokenRange = null,
+  isOverflowing = false
 }: CardSlideProps) {
   const i18n = useI18n();
   const sentences = useMemo(
@@ -127,9 +131,14 @@ export const CardSlide = memo(function CardSlide({
 
   return (
     <article
-      className="card-slide"
+      className={isOverflowing ? 'card-slide is-overflowing' : 'card-slide'}
       data-index={card.index}
       lang={lang}
+      aria-roledescription={i18n.m.reader.cardRole}
+      aria-label={i18n.format(i18n.m.reader.cardOf, {
+        current: i18n.number(card.index + 1),
+        total: i18n.number(total)
+      })}
     >
       <div className="card-body">
         {previousSnippet && (

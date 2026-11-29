@@ -7,6 +7,7 @@ import {
   requestPersistence,
   type StorageStatus
 } from '../../../services/storage/persistence';
+import { useRadioGroup } from '../../shared/useRadioGroup';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import type { BackupActions } from '../useBackupActions';
 
@@ -49,6 +50,8 @@ export function LanguageLibrarySection({
   const t = i18n.m.settings;
   const { language, updateSettings } = useSettingsStore();
   const [denied, setDenied] = useState(false);
+  const selectLanguage = (value: (typeof LOCALES)[number]) => updateSettings({ language: value });
+  const languageGroup = useRadioGroup(LOCALES, language, selectLanguage);
 
   const showStorage = storage && (storage.supported || storage.usageBytes !== null);
 
@@ -61,16 +64,20 @@ export function LanguageLibrarySection({
   return (
     <>
       <div className="setting-group">
-        <div className="segmented segmented-2" role="radiogroup" aria-label={LANGUAGE_LABEL}>
+        <div
+          className="segmented segmented-2"
+          role="radiogroup"
+          aria-label={LANGUAGE_LABEL}
+          {...languageGroup.groupProps}
+        >
           {LOCALES.map((locale) => (
             <button
               key={locale}
               type="button"
-              role="radio"
+              {...languageGroup.itemProps(locale)}
               lang={locale}
               className={`seg-btn ${language === locale ? 'is-active' : ''}`}
-              aria-checked={language === locale}
-              onClick={() => updateSettings({ language: locale })}
+              onClick={() => selectLanguage(locale)}
             >
               {LOCALE_NAMES[locale]}
             </button>

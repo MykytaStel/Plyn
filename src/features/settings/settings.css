@@ -34,13 +34,13 @@
 }
 
 .settings-row-title {
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 600;
 }
 
 /* One line at 320 px; the full text stays in the row's accessible name. */
 .settings-row-summary {
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   white-space: nowrap;
   overflow: hidden;
@@ -68,14 +68,14 @@
   background: transparent;
   color: var(--accent);
   font: inherit;
-  font-size: 14px;
+  font-size: 0.875rem;
   font-weight: 600;
   cursor: pointer;
 }
 
 .settings-section-heading {
   margin: 0 0 14px;
-  font-size: 18px;
+  font-size: 1.125rem;
 }
 
 .settings-section-heading:focus {
@@ -145,12 +145,5 @@
   from {
     opacity: 0;
     transform: translateX(-16px);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .settings-screen-section,
-  .settings-screen-list.is-returning {
-    animation: none;
   }
 }

@@ -1,0 +1,72 @@
+/* System accessibility preferences (0.28). Imported last, so it wins over
+   every component stylesheet at equal specificity. */
+
+/* Reduced motion: nothing moves; a fade of 150 ms at most is allowed. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-delay: 0s !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-property: opacity !important;
+    transition-duration: 150ms !important;
+    transition-delay: 0s !important;
+  }
+}
+
+/* Forced colors (Windows high contrast): the system palette replaces ours, so
+   state that lived in a background colour needs a system colour or an outline. */
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+  }
+
+  .progress-fill,
+  .seg-btn.is-active,
+  [role='radio'][aria-checked='true'] {
+    background: Highlight;
+    color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .switch-slider {
+    border: 1px solid CanvasText;
+  }
+
+  .switch-slider::before {
+    background-color: CanvasText;
+  }
+
+  .switch input:checked + .switch-slider {
+    background-color: Highlight;
+    forced-color-adjust: none;
+  }
+
+  .switch input:checked + .switch-slider::before {
+    background-color: HighlightText;
+    forced-color-adjust: none;
+  }
+
+  .is-spoken,
+  .sentence-segment.is-focused {
+    outline: 2px solid Highlight;
+  }
+
+  .anchor-lead {
+    font-weight: 700;
+  }
+
+  .card-context {
+    color: CanvasText;
+    opacity: 1;
+  }
+}
+
+@media (prefers-contrast: more) {
+  .card-context {
+    color: var(--text);
+    opacity: 1;
+  }
+}

@@ -27,3 +27,4 @@
 @import '../features/reader/reader-responsive.css';
 @import '../features/reader/contents.css';
 @import '../features/reader/feed-window.css';
+@import 'a11y-media.css';

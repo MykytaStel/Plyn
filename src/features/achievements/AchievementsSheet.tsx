@@ -14,7 +14,7 @@ interface AchievementsSheetProps {
 }
 
 export function AchievementsSheet({ stats, onClose }: AchievementsSheetProps) {
-  const dialogRef = useDialogFocus<HTMLElement>();
+  const dialogRef = useDialogFocus<HTMLDivElement>();
   const i18n = useI18n();
   const t = i18n.m.achievementsSheet;
   const safeStats = stats ?? DEFAULT_PROGRESS_STATS;
@@ -24,7 +24,7 @@ export function AchievementsSheet({ stats, onClose }: AchievementsSheetProps) {
   );
 
   return (
-    <aside
+    <div
       ref={dialogRef}
       className="bottom-sheet"
       role="dialog"
@@ -133,6 +133,6 @@ export function AchievementsSheet({ stats, onClose }: AchievementsSheetProps) {
           );
         })}
       </div>
-    </aside>
+    </div>
   );
 }

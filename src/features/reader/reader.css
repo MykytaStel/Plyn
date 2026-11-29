@@ -15,7 +15,28 @@
   height: 4px;
   background-color: var(--progress-bg);
   z-index: 30;
+  /* Read-out only: the button below takes the pointer and the keyboard. */
+  pointer-events: none;
+}
+
+/* Hit area for the progress track: 24 px tall (WCAG 2.5.8). It lives inside the
+   header, behind its content (z-index -1), so the header's buttons win where they
+   overlap and the header's own pointer rules, zen included, stay as they were. */
+.progress-track-button {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 24px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   cursor: pointer;
+  z-index: -1;
+}
+
+.progress-track-button:focus-visible {
+  outline-offset: -2px;
 }
 
 .progress-fill {
@@ -53,7 +74,7 @@
   border-radius: 999px;
   border: 1px solid transparent;
   background: transparent;
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 600;
   color: var(--text-muted);
   font-variant-numeric: tabular-nums;
@@ -74,7 +95,7 @@
 
 .timer-pill {
   white-space: nowrap;
-  font-size: 12px;
+  font-size: 0.75rem;
   font-weight: 600;
   color: var(--accent);
   background-color: var(--surface);
@@ -111,7 +132,7 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  font-size: 12.5px;
+  font-size: 0.7813rem;
   color: var(--text-muted);
 }
 
@@ -126,6 +147,12 @@
   overflow-anchor: none;
   outline: none;
   scrollbar-width: none;
+}
+
+/* The feed is a Tab stop: show where keyboard focus is (WCAG 2.4.7). */
+.cards-feed:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
 }
 
 .cards-feed::-webkit-scrollbar {
@@ -152,6 +179,20 @@
   border-radius: var(--radius-lg);
 }
 
+/* A card is one screen tall: its text is measured against the slide, and the
+   cards are split shorter when it overflows (useCardFit, 0.28). Text that is
+   too tall scrolls inside its card and never spills onto the next one. */
+.card-body:not(.card-done) {
+  max-height: 100%;
+  overflow-y: auto;
+}
+
+/* The last resort: one sentence too long even for short cards. The keys
+   scroll inside it before they turn the card. */
+.card-slide.is-overflowing .card-body {
+  overflow-y: auto;
+}
+
 .card-text {
   margin: 0;
   font-family: var(--reader-font-family);
@@ -175,7 +216,7 @@
 
 .card-hint {
   margin-top: 22px;
-  font-size: 13px;
+  font-size: 0.8125rem;
   color: var(--text-muted);
   text-align: center;
 }
@@ -201,13 +242,13 @@
 
 .card-done h2 {
   margin: 0;
-  font-size: 24px;
+  font-size: 1.5rem;
   letter-spacing: -0.02em;
 }
 
 .card-done p {
   margin: 0;
-  font-size: 15px;
+  font-size: 0.9375rem;
   color: var(--text-muted);
 }
 
@@ -231,7 +272,7 @@
   background-color: var(--surface-elevated);
   border: 1px solid var(--border);
   color: var(--text);
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 500;
   text-align: center;
 }
@@ -256,7 +297,7 @@
   background-color: var(--surface-elevated);
   border: 1px solid var(--border);
   color: var(--text);
-  font-size: 13.5px;
+  font-size: 0.8438rem;
   font-weight: 500;
 }
 

@@ -56,6 +56,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     collapseEditor: 'Hide the add form',
     expandEditor: 'Add text, .pdf, .epub or a link',
     urlLoad: 'Load',
+    urlLabel: 'Article link',
     titleLabel: 'Title (optional)',
     titlePlaceholder: 'For example: Chapter 3',
     textLabel: 'Text to read',
@@ -133,6 +134,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
   reader: {
     tools: {
       title: 'Reading tools',
+      close: 'Close tools',
       more: 'More tools',
       speak: 'Read aloud',
       stopSpeech: 'Stop reading aloud',
@@ -147,6 +149,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     hintSwipe: 'Swipe up or press Space · double-tap a word to hear it',
     mainLabel: 'Reading mode',
     progressHint: 'Tap to jump between cards',
+    progressLabel: 'Reading progress',
     back: 'Back to library',
     library: 'Library',
     timeLeft: {
@@ -183,6 +186,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     scrubberLabel: 'Jump through the text',
     scrubberTitle: 'Quick jump',
     cardOf: 'Card {current} of {total}',
+    cardRole: 'card',
     cardsLabel: 'Text cards',
     navLabel: 'Card navigation',
     prev: 'Previous card',

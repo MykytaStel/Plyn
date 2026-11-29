@@ -2,8 +2,17 @@
   .card-body {
     padding: 24px 20px;
   }
+}
 
-  /* Narrow screens: the arrow alone says "back". */
+/* The header measures itself in em, so large text gets the compact header
+   too instead of crowding it (0.28). At the default 16 px the breaks are the
+   old 480 px and 600 px screen widths: the header's content box is 20 px narrower. */
+.reader-header {
+  container-type: inline-size;
+}
+
+/* Narrow header: the arrow alone says "back". */
+@container (max-width: 28.75em) {
   .reader-back-label {
     display: none;
   }
@@ -15,7 +24,7 @@
   display: none;
 }
 
-@media (max-width: 600px) {
+@container (max-width: 36.25em) {
   .reader-secondary {
     display: none;
   }
@@ -42,7 +51,7 @@
   border-radius: var(--radius-md);
   background: transparent;
   color: var(--text);
-  font-size: 15px;
+  font-size: 0.9375rem;
   font-weight: 500;
   text-align: left;
   cursor: pointer;
@@ -72,7 +81,7 @@
   border-radius: 999px;
   background-color: var(--surface-elevated);
   color: var(--accent);
-  font-size: 12.5px;
+  font-size: 0.7813rem;
   font-weight: 700;
   text-align: center;
 }

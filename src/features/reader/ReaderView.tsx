@@ -1,4 +1,4 @@
-import { useCallback, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   Bookmark,
   ChevronDown,
@@ -37,7 +37,18 @@ import { currentI18n, useI18n } from '../../i18n';
 import type { ReaderToggle } from './shortcuts';
 import { CardSlide } from './CardSlide';
 import { DoneSlide } from './DoneSlide';
-import { useCardNavigation } from './hooks/useCardNavigation';
+import { lastNavSource, useCardNavigation } from './hooks/useCardNavigation';
+import { useCardFit } from './hooks/useCardFit';
+import { CardAnnouncer } from './CardAnnouncer';
+import { detectContentLanguage } from '../../core/language/detectContentLanguage';
+import { chapterStartingIn } from '../../core/reading/chapterBoundary';
+import {
+  ANNOUNCE_SCROLL_CHANGES,
+  announcementText,
+  shouldAnnounceCard,
+  shouldAnnounceDone,
+  type AnnounceSource
+} from '../../core/reading/announce';
 import { feedWindow as getFeedWindow } from '../../core/reading/feedWindow';
 import { useFocusTimer } from './hooks/useFocusTimer';
 import { useReaderKeyboard } from './hooks/useReaderKeyboard';
@@ -73,7 +84,6 @@ export function ReaderView() {
   const microGoalCompleted = useReaderStore((s) => s.microGoalCompleted);
   const closeReader = useReaderStore((s) => s.closeReader);
   const sessionStartedAt = useReaderStore((s) => s.sessionStartedAt);
-  const recalculateCards = useReaderStore((s) => s.recalculateCards);
   const toggleBookmarkAtCurrent = useReaderStore((s) => s.toggleBookmarkAtCurrent);
   const setBookmarkNote = useReaderStore((s) => s.setBookmarkNote);
   const setFocusTimer = useReaderStore((s) => s.setFocusTimer);
@@ -82,6 +92,7 @@ export function ReaderView() {
   const anchorMode = useSettingsStore((s) => s.anchorMode);
   const sentenceFocus = useSettingsStore((s) => s.sentenceFocus);
   const showTimeLeft = useSettingsStore((s) => s.showTimeLeft);
+  const cardLength = useSettingsStore((s) => s.cardLength);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   const sessionThoughts =
@@ -109,6 +120,16 @@ export function ReaderView() {
     toggleSpeech: handleToggleSpeech,
     spokenRange
   } = useSpeech({ scrollToCard, chapters: activeDoc?.chapters, showToast });
+  // Cards shorten themselves when the text doesn't fit the screen (0.28).
+  const { overflowingLast, resetTo: resetCardFit } = useCardFit({
+    feedRef,
+    setting: cardLength,
+    cards,
+    currentIndex,
+    scrollToCard,
+    // Moving the cards would stop the voice, and a sheet hides them: the fit waits.
+    paused: isSpeaking || sheet !== 'none'
+  });
   useKeepScreenOn(isSpeaking);
   const docChapters = activeDoc?.chapters;
   // Per-document work, so a card change does not redo O(n) (0.27).
@@ -123,6 +144,65 @@ export function ReaderView() {
     () => chapterStartIndices(cards, docChapters ?? []),
     [cards, docChapters]
   );
+
+  // What a screen reader hears when the card changes (0.28).
+  const [announcement, setAnnouncement] = useState({ text: '', lang: 'uk', seq: 0 });
+  const announceRef = useRef<{ docId: string | null; index: number | null }>({
+    docId: null,
+    index: null
+  });
+  const announceState = useRef({ isSpeaking, sheet, toast, docChapters });
+  announceState.current = { isSpeaking, sheet, toast, docChapters };
+  const docId = activeDoc?.id ?? null;
+  useEffect(() => {
+    const card = useReaderStore.getState().cards[currentIndex];
+    if (!docId || !card) return;
+    const previous = announceRef.current;
+    announceRef.current = { docId, index: currentIndex };
+    // Read the mark on every change: it uses up a settled re-split's hold.
+    const nav = lastNavSource(currentIndex);
+    const source: AnnounceSource = previous.docId !== docId ? 'open' : nav;
+    const now = announceState.current;
+    const announce = shouldAnnounceCard({
+      index: currentIndex,
+      previousIndex: previous.index,
+      docId,
+      previousDocId: previous.docId,
+      speaking: now.isSpeaking,
+      sheetOpen: now.sheet !== 'none',
+      toastShowing: now.toast !== null,
+      focusInCard: document.activeElement?.closest('.card-slide') != null,
+      announceScroll: ANNOUNCE_SCROLL_CHANGES,
+      source
+    });
+    if (!announce) return;
+    setAnnouncement((prev) => ({
+      seq: prev.seq + 1,
+      text: announcementText(card.text, chapterStartingIn(now.docChapters, card)?.title ?? null),
+      lang: detectContentLanguage(card.text)
+    }));
+  }, [docId, currentIndex]);
+
+  // The done slide is a slide too: it is heard when it comes into view.
+  useEffect(() => {
+    if (!isDoneVisible) return;
+    const now = announceState.current;
+    const announce = shouldAnnounceDone({
+      speaking: now.isSpeaking,
+      sheetOpen: now.sheet !== 'none',
+      toastShowing: now.toast !== null,
+      focusInCard: document.activeElement?.closest('.card-slide') != null
+    });
+    if (!announce) return;
+    const i18n = currentI18n();
+    const done = i18n.m.reader.doneSlide;
+    const total = useReaderStore.getState().cards.length;
+    setAnnouncement((prev) => ({
+      seq: prev.seq + 1,
+      text: announcementText(i18n.plural(done.summary, total), done.title),
+      lang: i18n.locale
+    }));
+  }, [isDoneVisible]);
 
   const leaveReader = useCallback(() => {
     stopBrownNoise();
@@ -242,15 +322,25 @@ export function ReaderView() {
 
   const handleCardLengthChange = (preset: CardLengthPreset) => {
     updateSettings({ cardLength: preset });
-    void recalculateCards(preset).then((nextIdx) =>
-      requestAnimationFrame(() => scrollToCard(nextIdx, 'instant'))
-    );
+    // A new length forgets the fit; the cards are measured again after it.
+    resetCardFit(preset);
   };
 
   const handleTimerSelect = (minutes: number) => {
     setFocusTimer(minutes);
     if (minutes > 0) {
       showToast(currentI18n().format(toasts().timerOn, { minutes }));
+    }
+  };
+
+  // Tap or Enter on the feed: leave zen, or take the next sentence.
+  const activateFeed = () => {
+    if (zenMode) {
+      setZenMode(false);
+      return;
+    }
+    if (sentenceFocus && !isDoneVisible) {
+      advanceStep();
     }
   };
 
@@ -262,22 +352,29 @@ export function ReaderView() {
       <div
         className="progress-track"
         role="progressbar"
+        aria-label={t.progressLabel}
         aria-valuemin={0}
         aria-valuemax={100}
         aria-valuenow={progressPercent}
-        onClick={() => {
-          setZenMode(false);
-          setShowScrubber((v) => !v);
-        }}
-        title={t.progressHint}
       >
         <div
           className="progress-fill"
           style={{ width: `${progressPercent}%` }}
         />
       </div>
-
       <header className="reader-header">
+        {/* The pointer and keyboard target for the track: 24 px tall, the 4 px track stays the visual. */}
+        <button
+          type="button"
+          className="progress-track-button"
+          aria-label={t.progressHint}
+          title={t.progressHint}
+          aria-expanded={showScrubber}
+          onClick={() => {
+            setZenMode(false);
+            setShowScrubber((v) => !v);
+          }}
+        />
         <button
           className="icon-btn icon-btn-text"
           type="button"
@@ -451,21 +548,24 @@ export function ReaderView() {
         </div>
       )}
 
+      {/* A focusable scroll region: keys scroll and turn cards, Enter acts like a tap. */}
+      {/* eslint-disable-next-line jsx-a11y/no-noninteractive-element-interactions -- keyboard-scrollable region (WCAG 2.1.1) */}
       <div
         ref={feedRef}
         className={`cards-feed ${anchorMode ? 'anchor-active' : ''}`}
+        role="region"
+        // eslint-disable-next-line jsx-a11y/no-noninteractive-tabindex -- keyboard-scrollable region (WCAG 2.1.1)
         tabIndex={0}
         aria-label={t.cardsLabel}
         onClick={(e) => {
           const target = e.target as HTMLElement;
           if (target.closest('button')) return;
-          if (zenMode) {
-            setZenMode(false);
-            return;
-          }
-          if (sentenceFocus && !isDoneVisible) {
-            advanceStep();
-          }
+          activateFeed();
+        }}
+        onKeyDown={(e) => {
+          if (e.key !== 'Enter' || e.target !== e.currentTarget) return;
+          e.preventDefault();
+          activateFeed();
         }}
       >
         {feedWindow.start > 0 && (
@@ -489,6 +589,7 @@ export function ReaderView() {
               anchorMode={anchorMode}
               sentenceFocus={sentenceFocus}
               isActiveCard={isActiveCard}
+              isOverflowing={isActiveCard && overflowingLast}
               activeSentenceIndex={isActiveCard ? activeSentenceIndex : 0}
               spokenRange={
                 isActiveCard && spokenRange?.cardIndex === idx ? spokenRange : null
@@ -505,6 +606,7 @@ export function ReaderView() {
         )}
         <DoneSlide
           total={total}
+          active={isDoneVisible}
           onRestart={() => scrollToCard(0)}
           sessionThoughts={sessionThoughts}
           onViewThoughts={() => {
@@ -524,6 +626,8 @@ export function ReaderView() {
           {toast.text}
         </div>
       )}
+
+      <CardAnnouncer text={announcement.text} lang={announcement.lang} nonce={announcement.seq} />
 
       <div className="desktop-nav" aria-label={t.navLabel}>
         <button

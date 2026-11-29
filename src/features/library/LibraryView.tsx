@@ -31,7 +31,7 @@ import { SettingsSheet } from '../settings/SettingsSheet';
 import { useBackLayer } from '../shared/useBackLayer';
 import { importWithRetry } from '../../services/pwa/lazyImport';
 import { ThoughtsSheet } from '../thoughts/ThoughtsSheet';
-import { useI18n } from '../../i18n';
+import { currentI18n, useI18n } from '../../i18n';
 import { errorMessage } from '../../i18n/errorMessage';
 import { effectiveWordsPerMinute } from '../../core/reading/pace';
 import { LibraryCard } from './LibraryCard';
@@ -169,6 +169,10 @@ export function LibraryView() {
 
     if (!sharedUrl && !sharedText) return;
 
+    // Read once at mount: a language switch must not re-run the share import.
+    const i18n = currentI18n();
+    const t = i18n.m.library;
+
     window.history.replaceState({}, '', window.location.pathname);
     setShowEditor(true);
 
@@ -298,12 +302,18 @@ export function LibraryView() {
     if (!doc) return;
     setDeletedDoc(null);
     await restoreDocument(doc);
-    // Give focus back to the restored card once it is rendered again.
-    window.requestAnimationFrame(() => {
-      document
-        .querySelector<HTMLButtonElement>(`[data-doc-id="${CSS.escape(doc.id)}"] .library-card-open`)
-        ?.focus();
-    });
+    // Give focus back to the restored card once it is rendered again. The
+    // list can render a frame or two after the restore resolves (WebKit), so
+    // look for the card for a few frames instead of once.
+    let framesLeft = 10;
+    const focusCard = () => {
+      const card = document.querySelector<HTMLButtonElement>(
+        `[data-doc-id="${CSS.escape(doc.id)}"] .library-card-open`
+      );
+      if (card) card.focus();
+      else if ((framesLeft -= 1) > 0) window.requestAnimationFrame(focusCard);
+    };
+    window.requestAnimationFrame(focusCard);
   };
 
   const handleUrlExtract = async () => {
@@ -352,7 +362,7 @@ export function LibraryView() {
       <header className="input-header">
         <div className="brand">
           <span className="brand-mark" aria-hidden="true" />
-          <span className="brand-name">Plyn</span>
+          <h1 className="brand-name">Plyn</h1>
         </div>
         <div className="header-actions">
           {thoughtsCount > 0 && (
@@ -407,7 +417,7 @@ export function LibraryView() {
       <section className="input-container">
         {!hasLibrary && (
           <div className="hero-copy">
-            <h1>{t.heroTitle}</h1>
+            <h2>{t.heroTitle}</h2>
             <p>{t.heroText}</p>
           </div>
         )}
@@ -459,6 +469,7 @@ export function LibraryView() {
                 <input
                   type="url"
                   className="url-input"
+                  aria-label={t.urlLabel}
                   placeholder="https://example.com/article"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}

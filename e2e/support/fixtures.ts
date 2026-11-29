@@ -135,3 +135,57 @@ export function specBook(name: string): { name: string; mimeType: string; buffer
   const path = fileURLToPath(new URL(`../../spec/parsers/${name}`, import.meta.url));
   return { name: name.split('/').pop()!, mimeType: 'application/octet-stream', buffer: readFileSync(path) };
 }
+
+export const LONG_BOOK_TITLE = 'Довга спокійна книжка';
+export const LONG_BOOK_CHAPTERS = ['Розділ перший', 'Розділ другий', 'Розділ третій', 'Розділ четвертий'];
+
+/**
+ * An EPUB 3 with a table of contents and several chapters of numbered
+ * sentences (0.28): long enough for many cards, with chapters for the
+ * contents sheet and the time-left counter.
+ */
+export function longBookFixture(paragraphsPerChapter = 12): {
+  name: string;
+  mimeType: string;
+  buffer: Buffer;
+} {
+  const container = `<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
+</container>`;
+  const items = LONG_BOOK_CHAPTERS.map(
+    (_, i) => `<item id="c${i + 1}" href="c${i + 1}.xhtml" media-type="application/xhtml+xml"/>`
+  ).join('');
+  const spine = LONG_BOOK_CHAPTERS.map((_, i) => `<itemref idref="c${i + 1}"/>`).join('');
+  const opf = `<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${LONG_BOOK_TITLE}</dc:title></metadata>
+  <manifest><item id="nav" href="nav.xhtml" media-type="application/xhtml+xml" properties="nav"/>${items}</manifest>
+  <spine>${spine}</spine>
+</package>`;
+  const nav = `<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml" xmlns:epub="http://www.idpf.org/2007/ops"><head><title>nav</title></head>
+<body><nav epub:type="toc"><ol>${LONG_BOOK_CHAPTERS.map(
+    (title, i) => `<li><a href="c${i + 1}.xhtml">${title}</a></li>`
+  ).join('')}</ol></nav></body></html>`;
+  const files: Record<string, Uint8Array> = {
+    mimetype: strToU8('application/epub+zip'),
+    'META-INF/container.xml': strToU8(container),
+    'OEBPS/content.opf': strToU8(opf),
+    'OEBPS/nav.xhtml': strToU8(nav)
+  };
+  LONG_BOOK_CHAPTERS.forEach((title, c) => {
+    const paragraphs: string[] = [];
+    for (let p = 1; p <= paragraphsPerChapter; p += 1) {
+      const sentences: string[] = [];
+      for (let s = 1; s <= 4; s += 1) {
+        sentences.push(`Розділ ${c + 1}, абзац ${p}, речення ${s} розповідає про спокійне читання.`);
+      }
+      paragraphs.push(`<p>${sentences.join(' ')}</p>`);
+    }
+    files[`OEBPS/c${c + 1}.xhtml`] = strToU8(`<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml"><head><title>c${c + 1}</title></head>
+<body><h1>${title}</h1>${paragraphs.join('')}</body></html>`);
+  });
+  return { name: 'long_book.epub', mimeType: 'application/epub+zip', buffer: Buffer.from(zipSync(files)) };
+}

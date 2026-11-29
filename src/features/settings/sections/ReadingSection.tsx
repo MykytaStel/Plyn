@@ -1,5 +1,6 @@
 import type { CardLengthPreset } from '../../../core/models/types';
 import { useI18n } from '../../../i18n';
+import { useRadioGroup } from '../../shared/useRadioGroup';
 import { screenWakeLock } from '../../../services/screen/wakeLock';
 import { useReaderStore } from '../../../store/useReaderStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
@@ -26,6 +27,11 @@ export function ReadingSection({ isReader, onCardLengthChange, onTimerSelect }: 
     useSettingsStore();
   const timerMinutes = useReaderStore((s) => s.timerMinutes);
   const wakeLockSupported = screenWakeLock().supported;
+  const selectLength = (value: CardLengthPreset) =>
+    onCardLengthChange ? onCardLengthChange(value) : updateSettings({ cardLength: value });
+  const lengthGroup = useRadioGroup(LENGTH_VALUES, cardLength, selectLength);
+  const selectTimer = (value: number) => onTimerSelect?.(value);
+  const timerGroup = useRadioGroup(TIMER_VALUES, timerMinutes, selectTimer);
 
   return (
     <>
@@ -35,19 +41,15 @@ export function ReadingSection({ isReader, onCardLengthChange, onTimerSelect }: 
           className="segmented"
           role="radiogroup"
           aria-label={t.cardLength}
+          {...lengthGroup.groupProps}
         >
           {LENGTHS.map((item) => (
             <button
               key={item.value}
               type="button"
-              role="radio"
-              aria-checked={cardLength === item.value}
+              {...lengthGroup.itemProps(item.value)}
               className={`seg-btn ${cardLength === item.value ? 'is-active' : ''}`}
-              onClick={() =>
-                onCardLengthChange
-                  ? onCardLengthChange(item.value)
-                  : updateSettings({ cardLength: item.value })
-              }
+              onClick={() => selectLength(item.value)}
             >
               {item.label}
             </button>
@@ -65,15 +67,15 @@ export function ReadingSection({ isReader, onCardLengthChange, onTimerSelect }: 
             className="segmented segmented-4"
             role="radiogroup"
             aria-label={t.timer}
+            {...timerGroup.groupProps}
           >
             {TIMERS.map((item) => (
               <button
                 key={item.value}
                 type="button"
-                role="radio"
-                aria-checked={timerMinutes === item.value}
+                {...timerGroup.itemProps(item.value)}
                 className={`seg-btn ${timerMinutes === item.value ? 'is-active' : ''}`}
-                onClick={() => onTimerSelect?.(item.value)}
+                onClick={() => selectTimer(item.value)}
               >
                 {item.label}
               </button>

@@ -21,3 +21,4 @@ blob-report/
 .lighthouseci/
 lighthouse-report/
 .superpowers/
+e2e/**/*-darwin.png

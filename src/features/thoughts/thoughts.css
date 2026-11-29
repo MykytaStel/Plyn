@@ -29,7 +29,7 @@
 
 .thought-item-text {
   margin: 0;
-  font-size: 14.5px;
+  font-size: 0.9063rem;
   line-height: 1.45;
   color: var(--text);
   word-break: break-word;
@@ -38,7 +38,7 @@
 .thought-item-meta {
   display: block;
   margin-top: 4px;
-  font-size: 11.5px;
+  font-size: 0.7188rem;
   color: var(--text-muted);
 }
 
