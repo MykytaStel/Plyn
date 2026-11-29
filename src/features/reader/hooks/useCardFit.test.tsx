@@ -51,19 +51,31 @@ function wait(ms: number) {
   });
 }
 
-function renderFit(setting: CardLengthPreset) {
+function renderFit(setting: CardLengthPreset, paused = false) {
   splitAt = setting;
   return renderHook(
-    ({ setting: s }: { setting: CardLengthPreset }) =>
+    ({ setting: s, paused: p }: { setting: CardLengthPreset; paused: boolean }) =>
       useCardFit({
         feedRef: { current: feed },
         setting: s,
         cards: useReaderStore.getState().cards,
         currentIndex: 0,
-        scrollToCard
+        scrollToCard,
+        paused: p
       }),
-    { initialProps: { setting } }
+    { initialProps: { setting, paused } }
   );
+}
+
+function resize(width: number, height: number) {
+  setViewport(width, height);
+  act(() => void window.dispatchEvent(new Event('resize')));
+}
+
+/** Past the resize debounce, then layout. */
+async function afterResize() {
+  await wait(200);
+  await frames();
 }
 
 function setViewport(width: number, height: number) {
@@ -152,9 +164,40 @@ describe('useCardFit', () => {
     overflowsAt = () => false;
     setViewport(800, 900);
     act(() => void window.dispatchEvent(new Event('resize')));
-    await frames();
+    await afterResize();
     expect(calls()).toEqual(['medium', 'long']);
     expect(result.current.effective).toBe('long');
+  });
+
+  it('a window drag re-splits once, after it stops', async () => {
+    // Long cards overflow only on a narrow window.
+    overflowsAt = (p) => p === 'long' && window.innerWidth < 600;
+    setViewport(500, 800);
+    renderFit('long');
+    await frames();
+    expect(calls()).toEqual(['medium']);
+    for (const width of [700, 500, 700, 500, 700]) {
+      resize(width, 800);
+      await wait(40);
+    }
+    await afterResize();
+    expect(calls()).toEqual(['medium', 'long']);
+  });
+
+  it('waits behind an open sheet and fits once it closes', async () => {
+    overflowsAt = () => false;
+    const { rerender } = renderFit('long', true);
+    await frames();
+    // A keyboard that resizes the viewport while a note is typed.
+    overflowsAt = (p) => p === 'long';
+    resize(400, 500);
+    await afterResize();
+    resize(400, 800);
+    await afterResize();
+    expect(calls()).toEqual([]);
+    rerender({ setting: 'long', paused: false });
+    await frames();
+    expect(calls()).toEqual(['medium']);
   });
 
   it('grows back after a font size change', async () => {
@@ -163,7 +206,7 @@ describe('useCardFit', () => {
     await frames();
     overflowsAt = () => false;
     act(() => useSettingsStore.setState({ fontSize: DEFAULT_SETTINGS.fontSize - 4 }));
-    await frames();
+    await afterResize();
     expect(calls()).toEqual(['medium', 'long']);
     expect(result.current.effective).toBe('long');
   });
@@ -176,7 +219,7 @@ describe('useCardFit', () => {
       window.dispatchEvent(new Event('resize'));
       window.dispatchEvent(new Event('resize'));
     });
-    await frames();
+    await afterResize();
     expect(calls()).toEqual(['medium', 'short']);
   });
 
@@ -187,7 +230,7 @@ describe('useCardFit', () => {
     overflowsAt = () => false;
     act(() => {
       result.current.resetTo('medium');
-      rerender({ setting: 'medium' });
+      rerender({ setting: 'medium', paused: false });
     });
     await frames();
     expect(calls()).toEqual(['medium', 'short', 'medium']);

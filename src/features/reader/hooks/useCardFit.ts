@@ -13,8 +13,10 @@ interface Options {
   currentIndex: number;
   scrollToCard: (index: number, behavior?: ScrollBehavior) => void;
   /**
-   * Hold every measure and re-split (read-aloud is speaking): moving the cards
-   * would stop the voice. What was asked for meanwhile runs once it ends.
+   * Hold every measure and re-split: read-aloud is speaking (moving the cards
+   * would stop the voice) or a sheet is open (a keyboard resizing the viewport
+   * must not re-split the book under a note). What was asked for meanwhile
+   * runs once the pause ends.
    */
   paused?: boolean;
 }
@@ -34,6 +36,9 @@ function conditionsKey(): string {
   return `${window.innerWidth}x${window.innerHeight}@${s.fontSize}/${s.fontFamily}/${s.letterSpacing}/${s.lineHeight}/${s.columnWidth}`;
 }
 
+/** A window drag or a keyboard sliding in fires many resizes: wait for the last. */
+const CONDITIONS_DEBOUNCE_MS = 150;
+
 /** After layout and any font that layout asked for. */
 function whenLaidOut(run: () => void): void {
   requestAnimationFrame(() => {
@@ -49,7 +54,8 @@ function whenLaidOut(run: () => void): void {
  * one length shorter, down to `short`; a sentence that still does not fit
  * scrolls inside its card. The place is a char offset, so re-splitting keeps
  * it. On resize or a type change the Settings length is tried again first.
- * While `paused` (read-aloud speaking) nothing is measured or re-split; what
+ * New conditions settle for 150 ms first, so a drag re-splits once.
+ * While `paused` (read-aloud speaking, or a sheet open) nothing is measured or re-split; what
  * was asked for runs once, when the pause ends.
  */
 export function useCardFit({
@@ -82,6 +88,7 @@ export function useCardFit({
   /** A measure was asked for while paused: run it once the pause ends. */
   const measurePending = useRef(false);
   const lastKey = useRef<string | null>(null);
+  const settleTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
   const alive = useRef(true);
 
   const setFit = useCallback((preset: CardLengthPreset | null) => {
@@ -155,10 +162,14 @@ export function useCardFit({
     };
 
     const onConditions = () => {
-      const key = conditionsKey();
-      if (key === lastKey.current) return;
-      lastKey.current = key;
-      whenLaidOut(refit);
+      if (settleTimer.current !== null) clearTimeout(settleTimer.current);
+      settleTimer.current = setTimeout(() => {
+        settleTimer.current = null;
+        const key = conditionsKey();
+        if (key === lastKey.current) return;
+        lastKey.current = key;
+        whenLaidOut(refit);
+      }, CONDITIONS_DEBOUNCE_MS);
     };
 
     /** The pause ended: run what waited, once (a refit measures too). */
@@ -185,6 +196,8 @@ export function useCardFit({
     viewport?.addEventListener('resize', engine.onConditions);
     return () => {
       alive.current = false;
+      if (settleTimer.current !== null) clearTimeout(settleTimer.current);
+      settleTimer.current = null;
       window.removeEventListener('resize', engine.onConditions);
       viewport?.removeEventListener('resize', engine.onConditions);
     };
