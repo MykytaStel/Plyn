@@ -125,7 +125,9 @@ export function ReaderView() {
     setting: cardLength,
     cards,
     currentIndex,
-    scrollToCard
+    scrollToCard,
+    // Moving the cards would stop the voice: the fit waits for it.
+    paused: isSpeaking
   });
   useKeepScreenOn(isSpeaking);
   const docChapters = activeDoc?.chapters;

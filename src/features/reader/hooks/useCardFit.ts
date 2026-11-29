@@ -12,6 +12,11 @@ interface Options {
   cards: ReadingCard[];
   currentIndex: number;
   scrollToCard: (index: number, behavior?: ScrollBehavior) => void;
+  /**
+   * Hold every measure and re-split (read-aloud is speaking): moving the cards
+   * would stop the voice. What was asked for meanwhile runs once it ends.
+   */
+  paused?: boolean;
 }
 
 export interface CardFit {
@@ -44,13 +49,16 @@ function whenLaidOut(run: () => void): void {
  * one length shorter, down to `short`; a sentence that still does not fit
  * scrolls inside its card. The place is a char offset, so re-splitting keeps
  * it. On resize or a type change the Settings length is tried again first.
+ * While `paused` (read-aloud speaking) nothing is measured or re-split; what
+ * was asked for runs once, when the pause ends.
  */
 export function useCardFit({
   feedRef,
   setting,
   cards,
   currentIndex,
-  scrollToCard
+  scrollToCard,
+  paused = false
 }: Options): CardFit {
   const docId = useReaderStore((s) => s.activeDoc?.id ?? null);
   const fontSize = useSettingsStore((s) => s.fontSize);
@@ -64,13 +72,15 @@ export function useCardFit({
     null
   );
 
-  const live = useRef({ feedRef, setting, scrollToCard });
-  live.current = { feedRef, setting, scrollToCard };
+  const live = useRef({ feedRef, setting, scrollToCard, paused });
+  live.current = { feedRef, setting, scrollToCard, paused };
   const fit = useRef<CardLengthPreset | null>(null);
   /** Re-splits started here and not settled yet. */
   const busy = useRef(0);
   /** Conditions changed while a re-split ran: try again once it settles. */
   const refitPending = useRef(false);
+  /** A measure was asked for while paused: run it once the pause ends. */
+  const measurePending = useRef(false);
   const lastKey = useRef<string | null>(null);
   const alive = useRef(true);
 
@@ -104,6 +114,10 @@ export function useCardFit({
     /** Steps down while the active card overflows; never grows. */
     const measure = () => {
       if (!alive.current || busy.current > 0) return;
+      if (live.current.paused) {
+        measurePending.current = true;
+        return;
+      }
       const index = useReaderStore.getState().currentIndex;
       const body = live.current.feedRef.current?.querySelector<HTMLElement>(
         `.card-slide[data-index="${index}"] .card-body`
@@ -127,7 +141,7 @@ export function useCardFit({
     /** New conditions: the Settings length first (grow back), then step down. */
     const refit = () => {
       if (!alive.current) return;
-      if (busy.current > 0) {
+      if (busy.current > 0 || live.current.paused) {
         refitPending.current = true;
         return;
       }
@@ -147,7 +161,20 @@ export function useCardFit({
       whenLaidOut(refit);
     };
 
-    return { split, measure, onConditions };
+    /** The pause ended: run what waited, once (a refit measures too). */
+    const resume = () => {
+      if (!alive.current || live.current.paused || busy.current > 0) return;
+      if (refitPending.current) {
+        refitPending.current = false;
+        measurePending.current = false;
+        refit();
+      } else if (measurePending.current) {
+        measurePending.current = false;
+        measure();
+      }
+    };
+
+    return { split, measure, onConditions, resume };
   }, [setFit]);
 
   useEffect(() => {
@@ -167,6 +194,11 @@ export function useCardFit({
   useEffect(() => {
     engine.onConditions();
   }, [engine, fontSize, fontFamily, letterSpacing, lineHeight, columnWidth]);
+
+  // The pause ended: what waited runs now, after layout.
+  useEffect(() => {
+    if (!paused) whenLaidOut(engine.resume);
+  }, [engine, paused]);
 
   // A newly opened text is split at the Settings length.
   useEffect(() => {
