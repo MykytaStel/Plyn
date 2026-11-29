@@ -32,7 +32,6 @@ async function tabTo(page: Page, name: string | RegExp, maxPresses = 120): Promi
         el.getAttribute('aria-label') ??
         (labelledBy ? document.getElementById(labelledBy)?.textContent : null) ??
         labelFor?.textContent ??
-        el.getAttribute('placeholder') ??
         el.textContent ??
         ''
       ).trim();
@@ -496,7 +495,7 @@ test.describe('Library', () => {
     await page.goto('/');
     await tabTo(page, uk.library.fromUrl);
     await page.keyboard.press('Enter');
-    await tabTo(page, 'https://example.com/article');
+    await tabTo(page, uk.library.urlLabel);
     await page.keyboard.type('https://example.org/article');
     await page.keyboard.press('Enter');
     await expect(page.getByLabel(uk.library.titleLabel)).toHaveValue('Стаття з мережі');

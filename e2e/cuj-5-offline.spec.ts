@@ -46,7 +46,7 @@ test('CUJ-5: load once, go offline, reload → library and reading work', async 
   // URL import says calmly that it needs the internet.
   await page.getByRole('button', { name: uk.library.expandEditor }).click();
   await page.getByRole('button', { name: uk.library.fromUrl }).click();
-  await page.getByPlaceholder('https://example.com/article').fill('https://example.com/a');
+  await page.getByRole('textbox', { name: uk.library.urlLabel }).fill('https://example.com/a');
   await page.getByRole('button', { name: uk.library.urlLoad }).click();
   await expect(page.getByRole('status')).toHaveText(uk.errors.offline);
 });
