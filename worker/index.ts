@@ -1,3 +1,5 @@
+import { withSecurityHeaders } from './securityHeaders';
+
 interface RateLimitBinding {
   limit(options: { key: string }): Promise<{ success: boolean }>;
 }
@@ -505,8 +507,9 @@ export default {
   async fetch(request: Request, env: Env): Promise<Response> {
     const url = new URL(request.url);
     if (url.pathname === '/api/extract') {
-      return handleExtract(request, env);
+      return withSecurityHeaders(await handleExtract(request, env));
     }
+    // Static assets get their headers from dist/_headers (vite.config.ts).
     return env.ASSETS.fetch(request);
   }
 };

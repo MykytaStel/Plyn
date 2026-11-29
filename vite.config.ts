@@ -1,11 +1,30 @@
-import { defineConfig } from 'vite';
+import { defineConfig, type Plugin } from 'vite';
 import react from '@vitejs/plugin-react';
 import { VitePWA } from 'vite-plugin-pwa';
+import { SECURITY_HEADERS, renderHeadersFile } from './worker/securityHeaders.ts';
+
+/**
+ * 0.29 (IMP-02): the security headers and CSP. The build writes `_headers` for
+ * Workers Static Assets; `vite preview` sends the same headers, so E2E and
+ * Lighthouse run under the production policy. The dev server sends none
+ * (HMR needs inline code).
+ */
+function securityHeaders(): Plugin {
+  return {
+    name: 'plyn-security-headers',
+    apply: 'build',
+    generateBundle() {
+      this.emitFile({ type: 'asset', fileName: '_headers', source: renderHeadersFile() });
+    }
+  };
+}
 
 export default defineConfig({
   base: './',
+  preview: { headers: { ...SECURITY_HEADERS } },
   plugins: [
     react(),
+    securityHeaders(),
     VitePWA({
       // 0.22 (IMP-15): a new version waits instead of taking over open tabs.
       // src/services/pwa/registerApp.ts registers it and offers "Update now".

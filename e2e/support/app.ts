@@ -21,15 +21,32 @@ interface Options {
   settings: Record<string, unknown> | null;
 }
 
+/** Console text of a blocked load, in Chromium, WebKit and Firefox wording. */
+export const CSP_MESSAGE = /Content Security Policy|Refused to (load|execute|apply|connect|evaluate|frame|create)/i;
+
 /**
  * Every test gets a fresh browser context (clean IndexedDB and localStorage).
  * Nothing leaves localhost: any other host is aborted, and `/api/extract`
  * must be mocked by the test that needs it (TESTING.md rule 2).
+ *
+ * 0.29: every journey runs under the production CSP (`vite preview` sends it)
+ * and fails on any violation, unless the test bypasses CSP on purpose.
  */
 export const test = base.extend<Options>({
   onboarding: [false, { option: true }],
   settings: [null, { option: true }],
-  page: async ({ page, onboarding, settings }, provide) => {
+  page: async ({ page, onboarding, settings, bypassCSP }, provide) => {
+    const cspViolations: string[] = [];
+    page.on('console', (msg) => {
+      if (CSP_MESSAGE.test(msg.text())) cspViolations.push(msg.text());
+    });
+    await page.addInitScript(() => {
+      document.addEventListener('securitypolicyviolation', (e) => {
+        console.error(
+          `Content Security Policy violation: ${e.effectiveDirective} blocked ${e.blockedURI || 'inline'}`
+        );
+      });
+    });
     await page.context().route(
       (url) => url.hostname !== 'localhost' && url.protocol !== 'data:' && url.protocol !== 'blob:',
       (route) => route.abort()
@@ -48,6 +65,7 @@ export const test = base.extend<Options>({
       { skipOnboarding: !onboarding, settingsJson: settings ? JSON.stringify(settings) : null }
     );
     await provide(page);
+    if (!bypassCSP) expect(cspViolations, 'no CSP violations on this journey').toEqual([]);
   }
 });
 
