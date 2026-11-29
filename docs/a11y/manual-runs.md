@@ -57,7 +57,7 @@ Do all eight on each platform. Write down what you heard in the notes column, no
 | 5 | Park a thought, then return to the same card. | The thought is saved and announced. You come back to the same card, and its text is read once. |
 | 6 | Open Settings, change the font and the theme, close it. | Each group says its name and which option is selected ("selected, 2 of 4"). Arrow keys move between options where there is a keyboard. After closing, focus is back on the Settings button. |
 | 7 | Start read-aloud (the speaker button). | Plyn's voice and the screen reader don't talk at once. The card announcer stays quiet while Plyn reads aloud, so the screen reader doesn't read each card on top of the voice. |
-| 8 | Turn on 200 % zoom and the largest system text. Open a long text. | Nothing is clipped, no horizontal scroll in the reader. With large system text, the cards shorten, nothing is clipped. Every control is still reachable and has a name. |
+| 8 | Turn on 200 % zoom and the largest system text. Open a long text. | Nothing is clipped, no horizontal scroll in the reader. With large system text, the cards shorten, nothing is clipped. Every control is still reachable and has a name. Then start read-aloud at the largest text and let it run across several cards: it keeps reading, and does not stop by itself when a card is shortened. |
 
 Also look at these while you are there:
 
