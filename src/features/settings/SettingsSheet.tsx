@@ -3,7 +3,6 @@ import { useEffect, useRef, useState } from 'react';
 import type { CardLengthPreset } from '../../core/models/types';
 import { READING_PRESETS } from '../../core/presets/readingPresets';
 import { useReaderStore } from '../../store/useReaderStore';
-import { APP_VERSION } from '../../appVersion';
 import { useI18n } from '../../i18n';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useBackLayer } from '../shared/useBackLayer';
@@ -11,6 +10,7 @@ import { useDialogFocus } from '../shared/useDialogFocus';
 import { SettingsRow } from './SettingsRow';
 import { SETTINGS_SECTIONS, settingsSummary, type SettingsSection } from './settingsSummary';
 import { useVoices } from './useVoices';
+import { AboutSection } from './sections/AboutSection';
 import { AidsSection } from './sections/AidsSection';
 import { AppearanceSection } from './sections/AppearanceSection';
 import { LanguageLibrarySection, useStorageStatus } from './sections/LanguageLibrarySection';
@@ -35,10 +35,11 @@ interface SettingsSheetProps {
 }
 
 /**
- * Settings as a short list (0.27, option B): presets and five rows, each with
+ * Settings as a short list (0.27, option B): presets and six rows, each with
  * a summary; a row opens its section in the same sheet. Back and Escape step
  * out of a section first, then close the sheet. Every section always has
- * content (from the library too), so all five rows always show.
+ * content (from the library too), so all six rows always show. The last one,
+ * About (0.29), holds the version that used to sit under the list.
  */
 export function SettingsSheet({
   brownNoiseOn,
@@ -179,8 +180,6 @@ export function SettingsSheet({
                 />
               ))}
             </div>
-
-            <p className="app-version">{i18n.format(t.version, { version: APP_VERSION })}</p>
           </div>
         </div>
       ) : (
@@ -226,6 +225,7 @@ export function SettingsSheet({
                 backup={backup}
               />
             )}
+            {section === 'about' && <AboutSection />}
           </div>
         </div>
       )}

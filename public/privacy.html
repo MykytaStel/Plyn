@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>Plyn · Приватність / Privacy</title>
+  <meta name="description" content="Що Plyn робить із твоїми даними. What Plyn does with your data." />
+  <meta name="theme-color" content="#16181D" />
+  <link rel="icon" type="image/svg+xml" href="./icons/icon.svg" />
+  <link rel="stylesheet" href="./privacy.css" />
+</head>
+<body>
+  <!-- Plain and static on purpose (0.29): readable without the app, offline, under the same CSP. -->
+  <main>
+    <nav class="top" aria-label="Мова · Language">
+      <a href="./">← Plyn</a>
+      <a href="#en" lang="en" hreflang="en">English</a>
+    </nav>
+
+    <article aria-labelledby="uk-title">
+      <h1 id="uk-title">Приватність</h1>
+      <p class="lead">Коротко: твої тексти лишаються на твоєму пристрої. Plyn не має акаунтів, реклами й аналітики.</p>
+
+      <h2>Що зберігається і де</h2>
+      <p>Тексти, закладки, думки, статистика читання й налаштування зберігаються в сховищі браузера на цьому пристрої. Їх не бачить ніхто, крім тебе, і вони не синхронізуються з іншими пристроями.</p>
+
+      <h2>Що йде в мережу</h2>
+      <ul>
+        <li><strong>Стаття за посиланням.</strong> Plyn надсилає на свій сервер лише посилання. Сервер завантажує сторінку, виймає з неї текст і повертає його тобі. Він не зберігає ні посилання, ні текст. Сайт статті бачить запит від сервера Plyn, а не від тебе.</li>
+        <li><strong>Читання вголос.</strong> Голоси пристрою працюють без інтернету. Голос із позначкою «потрібен інтернет» належить браузеру, і браузер надсилає текст картки своєму виробнику, щоб його озвучити.</li>
+        <li><strong>Сам застосунок.</strong> Браузер завантажує файли Plyn з його сайту і час від часу перевіряє оновлення. Як і будь-який хостинг, Cloudflare, де працює Plyn, бачить технічні дані запитів (IP-адресу, час).</li>
+      </ul>
+
+      <h2>Чого немає</h2>
+      <p>Акаунтів, реклами, аналітики, трекерів і cookie. Plyn завантажує код і шрифти тільки зі свого сайту, і браузер цього дотримується (Content Security Policy).</p>
+
+      <h2>Резервні копії</h2>
+      <p>Резервна копія — це файл, який ти зберігаєш сам. Plyn нікуди його не надсилає.</p>
+
+      <h2>Як видалити все</h2>
+      <p>Видали тексти в бібліотеці або очисть дані сайту в налаштуваннях браузера. Якщо Plyn встановлено, видали застосунок.</p>
+
+      <h2>Питання</h2>
+      <p>Plyn робить Микита Стельмашенко. Питання й побажання можна залишити на <a href="https://github.com/MykytaStel/Plyn/issues" rel="noopener noreferrer">GitHub</a>.</p>
+    </article>
+
+    <article id="en" lang="en" aria-labelledby="en-title">
+      <h1 id="en-title">Privacy</h1>
+      <p class="lead">In short: your texts stay on your device. Plyn has no accounts, ads or analytics.</p>
+
+      <h2>What is stored, and where</h2>
+      <p>Texts, bookmarks, thoughts, reading stats and settings are stored in the browser’s storage on this device. Nobody but you can see them, and they don’t sync to other devices.</p>
+
+      <h2>What goes over the network</h2>
+      <ul>
+        <li><strong>An article by link.</strong> Plyn sends only the link to its server. The server downloads the page, takes out the text and returns it to you. It keeps neither the link nor the text. The article’s site sees a request from Plyn’s server, not from you.</li>
+        <li><strong>Reading aloud.</strong> Voices on your device work offline. A voice marked “needs internet” belongs to the browser, and the browser sends the card’s text to its maker to speak it.</li>
+        <li><strong>The app itself.</strong> Your browser downloads Plyn’s files from its site and checks for updates from time to time. Like any host, Cloudflare, where Plyn runs, sees technical request data (IP address, time).</li>
+      </ul>
+
+      <h2>What there isn’t</h2>
+      <p>Accounts, ads, analytics, trackers and cookies. Plyn loads code and fonts only from its own site, and the browser enforces that (Content Security Policy).</p>
+
+      <h2>Backups</h2>
+      <p>A backup is a file you save yourself. Plyn never sends it anywhere.</p>
+
+      <h2>How to delete everything</h2>
+      <p>Delete your texts in the library, or clear the site’s data in your browser settings. If Plyn is installed, uninstall the app.</p>
+
+      <h2>Questions</h2>
+      <p>Plyn is made by Mykyta Stelmashenko. Questions and wishes are welcome on <a href="https://github.com/MykytaStel/Plyn/issues" rel="noopener noreferrer">GitHub</a>.</p>
+    </article>
+  </main>
+</body>
+</html>

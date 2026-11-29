@@ -20,6 +20,15 @@ const SECTIONS = Object.keys(uk.settings.sections) as SettingsSectionId[];
 // Same DOM in every engine; Chromium desktop and the phone layout are enough.
 test.skip(({ browserName }) => browserName !== 'chromium', 'axe runs on Chromium projects');
 
+// 0.29: the static privacy page, in the system's dark and light colours.
+for (const colorScheme of ['dark', 'light'] as const) {
+  test(`privacy page (${colorScheme})`, async ({ page }) => {
+    await page.emulateMedia({ colorScheme });
+    await page.goto('/privacy.html');
+    await expectNoA11yIssues(page, `privacy page (${colorScheme})`);
+  });
+}
+
 for (const theme of THEMES) {
   test.describe(`theme ${theme}`, () => {
     test.use({ settings: { theme } });

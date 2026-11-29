@@ -259,7 +259,8 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       reading: 'Reading',
       aids: 'Reading aids',
       sound: 'Sound and voice',
-      languageLibrary: 'Language and library'
+      languageLibrary: 'Language and library',
+      about: 'About Plyn'
     },
     back: 'All settings',
     timeLeft: 'Show time left',
@@ -326,7 +327,31 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     minutesShort: '{minutes} min',
     fontSize: 'Font size',
     lineHeight: 'Line spacing',
-    version: 'Plyn, version {version}',
+    about: {
+      version: 'Plyn, version {version}',
+      summary: 'Version {version}, privacy, licenses',
+      madeBy: 'Plyn is made by Mykyta Stelmashenko.',
+      source: 'Source code and the full changelog on GitHub',
+      whatsNew: 'What’s new',
+      whatsNewVersion: '0.29',
+      whatsNewItems: [
+        'This section: version, what’s new, privacy and licenses.',
+        'A privacy page in plain words.',
+        'The installed app is simply called Plyn, whatever your interface language.',
+        'Stronger protection: Plyn loads code only from its own site.'
+      ],
+      privacy: 'Privacy',
+      privacyLines: [
+        'Your texts, bookmarks, thoughts and stats are stored only on this device.',
+        'When you add an article by link, Plyn sends only that link to its server.',
+        'No accounts, ads or analytics, and only you keep your backups.'
+      ],
+      privacyMore: 'More about privacy',
+      licenses: 'Fonts and libraries',
+      licensesHint: 'Plyn is built from free fonts and libraries. Thanks to their authors.',
+      fonts: 'Fonts',
+      libraries: 'Libraries'
+    },
     shortcuts: {
       keyboard: 'Keyboard:',
       next: 'next',
