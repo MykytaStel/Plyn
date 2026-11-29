@@ -232,6 +232,8 @@ Size is a rough guess in focused working days: **S** ≈ 1 day, **M** ≈ 2–4 
 
 ## 0.29.0 — Trust: privacy, security, about
 
+**Status: built.** EXP-10 decided by desk research: a neutral install name "Plyn" and a bilingual description (swapping manifests per language is unreliable); the device table is confirmed in the 0.30 bug bash. Added beyond the plan: who makes Plyn and a link to the source in About, an API-only CSP for `/api/extract`, and CUJ-18.
+
 **Goal:** a new reader, especially an English-speaking one, can see what Plyn does with their data and who made it.
 
 **Experiment first:** [EXP-10 Localized install name and manifest](experiments/EXP-10-localized-manifest.md).

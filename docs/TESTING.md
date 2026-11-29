@@ -1,10 +1,10 @@
 # Plyn test plan
 
-Status: draft · updated for 0.28.0 · part of the [roadmap](ROADMAP.md)
+Status: draft · updated for 0.29.0 · part of the [roadmap](ROADMAP.md)
 
 **Goal for 0.30:** every layer below exists, runs automatically where it can, and blocks a broken release. Readers trust Plyn with their texts and their progress, so the tests protect those first.
 
-## Where we are (0.28.0)
+## Where we are (0.29.0)
 
 - New in 0.20: L7 and L8. Playwright runs CUJ-1…5, an axe scan of every screen and sheet in all four themes (and the English UI), and a keyboard-only journey, against the production build with its service worker. Projects: Desktop Chromium, Desktop WebKit, Pixel 7 (Chromium), iPhone 14 (WebKit); 56 runs, about 1.5 min locally. Every PR also gets a preview URL ([IMP-13](IMPROVEMENTS.md#imp-13-preview-deployments)).
 - Findings fixed in 0.20: muted text, the paper accent, the first-card hint and achievement toasts were below 4.5:1 contrast in some themes; four buttons had a name that did not contain their visible text; the library card was a `role="button"` with buttons inside it; offline URL import blamed the site; a reload within 250 ms of a swipe lost that card (now journaled in `plyn_progress_journal_v1`).
@@ -15,6 +15,7 @@ Status: draft · updated for 0.28.0 · part of the [roadmap](ROADMAP.md)
 - New in 0.22: L9 visual regression (`e2e/visual.spec.ts`, 48 snapshots on Chromium desktop and Pixel 7), CUJ-9 (back button), CUJ-10 (share target), Screen Wake Lock, a service worker update arriving mid-text, and the manifest icons. Unit tests for the back stack, wake lock and lazy-chunk retry; a component test for sheet focus. Vitest: 38 files, 197 tests; Playwright: 236 runs (visual and some PWA checks on Chromium only).
 - New in 0.26: `tts.ts` contract tests against a fake `speechSynthesis` (`test/fakeSpeech.ts`), CUJ-15 with a stubbed voice (`e2e/support/speech.ts`), a spoken-word visual per theme.
 - New in 0.28: the accessibility audit. L8 now fails at every impact and checks WCAG 2.2 AA with `best-practice` and `target-size` (`e2e/wcag.spec.ts`: reflow, 200 % zoom, text spacing, forced colors, reduced motion, 24 px targets); `e2e/keyboard.spec.ts` has 19 keyboard journeys (desktop projects), `cuj-17-zen-header.spec.ts` (CUJ-17) is new, and a guard test keeps every font size in `rem`. Unit tests for the card announcer, `useRadioGroup`, the card fit and the system text size. Vitest: 78 files, 588 tests. The manual L13 runs have a kit: [a11y/manual-runs.md](a11y/manual-runs.md).
+- New in 0.29: L11 is enforced. `e2e/security.spec.ts` checks the security headers on the app, a deep link, the privacy page, the manifest and the service worker, that `dist/_headers` matches, and that inline script is blocked; every journey fails on a CSP violation (fixture in `e2e/support/app.ts`; `wcag.spec.ts` bypasses CSP because it injects test CSS). `npm audit --audit-level=high` blocks the `checks` job. CUJ-18 (About and the privacy page), a CUJ-4 case for a book with a 600 kB chapter, an axe scan of the privacy page in dark and light, and the language-neutral install name. CUJ-11 on iPhone found two slow-write races in the reader store (fixed, `useReaderStore.race.test.ts`).
 - Not covered yet: real voices (checked by ear on the PR preview), the audio (brown noise) service, the error screen in a browser (component test only), Firefox.
 - Known issue: CUJ-9 (focus after the back button closes a sheet) fails on WebKit and the iPhone project. It was already failing before 0.28; the back button itself works.
 - CI: `ci.yml` runs `checks` (lint, typecheck, tests with coverage, build) and then `e2e` (Playwright) on every pull request; `deploy.yml` reuses it, so production deploys only after both. `preview.yml` uploads a Worker version per PR and comments its URL.
@@ -49,7 +50,7 @@ Status: draft · updated for 0.28.0 · part of the [roadmap](ROADMAP.md)
 | L8 | Automated accessibility | no detectable a11y violations | `@axe-core/playwright` | every PR | 0.20 ✓ | 0.28 ✓ (all impacts) |
 | L9 | Visual regression | themes and fonts don't break by accident | Playwright screenshots (Linux CI) | every PR | 0.22 | 0.22 |
 | L10 | Performance budgets | size and speed stay in budget | bundle-size script, Lighthouse CI | every PR / weekly | 0.25 | 0.25 |
-| L11 | Security checks | SSRF blocked, headers and CSP present, no known-vulnerable deps | Vitest, Playwright, `npm audit` | every PR / weekly | 0.24 | 0.29 |
+| L11 | Security checks | SSRF blocked, headers and CSP present, no known-vulnerable deps | Vitest, Playwright, `npm audit` | every PR / weekly | 0.24 | 0.29 ✓ |
 | L12 | Mutation testing | the tests actually catch bugs | Stryker (`src/core/`) | weekly | 0.30 ([EXP-09](experiments/EXP-09-mutation-testing.md)) | 0.30 (score floor) |
 | L13 | Manual assistive-tech runs | works with real screen readers | VoiceOver, TalkBack, NVDA | 0.28, then before each minor release | 0.28 (kit: [manual-runs.md](a11y/manual-runs.md)) | release checklist |
 | L14 | Release checklist on devices | installed PWA works on real phones | people, ~20 min | every release | 0.20 ✓ | every release |
@@ -170,9 +171,9 @@ Starting budgets (adjust after measuring in 0.25):
 
 1. SSRF (0.24): private IPv4 and IPv6, IPv4-mapped IPv6, numeric and decimal hosts, `localhost.` with a trailing dot, and a public URL that redirects to any of these.
 2. Limits (0.24): slow upstream hits the timeout; huge page hits the size limit; both return a calm `code`.
-3. Headers (0.29): CSP, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` present on HTML responses.
-4. CSP (0.29): no CSP violation in the console during any E2E journey.
-5. Dependencies: `npm audit --audit-level=high` weekly, blocking from 0.29.
+3. Headers (0.29 ✓): CSP, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-*`, `X-Frame-Options` and HSTS on every static response (`e2e/security.spec.ts`); a stricter API policy on `/api/extract` (`worker/securityHeaders.test.ts`). One source: `worker/securityHeaders.ts`.
+4. CSP (0.29 ✓): enforced, no `unsafe-*`; no CSP violation in the console during any E2E journey.
+5. Dependencies (0.29 ✓): `npm audit --audit-level=high` on every PR, blocking.
 
 ### L12 Mutation testing
 
@@ -217,6 +218,7 @@ E2E (L7) covers these. Each journey is one spec file (`e2e/cuj-<n>-*.spec.ts`). 
 | CUJ-10 | Share target: open `/?title=…&text=…` → the text lands in the import box | 0.22 ✓ |
 | CUJ-11 | Delete a document → undo → it is back with its progress | 0.21 ✓ |
 | CUJ-15 | Read aloud with auto-advance across cards, word highlight, stop at a chapter (stubbed voice) | 0.26 ✓ |
+| CUJ-18 | Settings → About shows this version; the privacy page opens, reads in both languages, is precached | 0.29 ✓ |
 
 ## Coverage targets
 

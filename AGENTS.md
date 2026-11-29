@@ -28,7 +28,7 @@ Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` before e
 
 ## Deployment
 
-Every pull request runs `.github/workflows/ci.yml` (lint, typecheck, tests, build). Every push to `main` triggers `.github/workflows/deploy.yml`: the same checks → build → deploy to Cloudflare Workers (`wrangler.jsonc`). **Pushing to `main` is a production release.** Bump `version` in `package.json` for user-visible changes and add an entry to `CHANGELOG.md` (written for readers).
+Every pull request runs `.github/workflows/ci.yml` (lint, typecheck, tests, build). Every push to `main` triggers `.github/workflows/deploy.yml`: the same checks → build → deploy to Cloudflare Workers (`wrangler.jsonc`). **Pushing to `main` is a production release.** Bump `version` in `package.json` for user-visible changes and add an entry to `CHANGELOG.md` (written for readers). A new minor version also updates Settings → About: `settings.about.whatsNewVersion` and `whatsNewItems` in both dictionaries (a test fails until they match `package.json`).
 
 ## Stack
 
@@ -36,7 +36,7 @@ Every pull request runs `.github/workflows/ci.yml` (lint, typecheck, tests, buil
 - Zustand for state (`src/store/`)
 - Dexie / IndexedDB for the library, stats and thoughts (`src/services/storage/db.ts`). Since 0.25 `documents` holds light rows (no text) and `texts` holds the text: read a whole document with `loadDocument`, write one with `putDocument`; the library list must never read `texts`.
 - `vite-plugin-pwa` (Workbox `generateSW`, prompt-style updates registered in `src/services/pwa/registerApp.ts`) for offline use and the Web Share Target
-- Cloudflare Worker (`worker/index.ts`): serves static assets and `/api/extract` (URL → article text)
+- Cloudflare Worker (`worker/index.ts`): serves static assets and `/api/extract` (URL → article text). Security headers and the CSP live in `worker/securityHeaders.ts` (build → `dist/_headers`, `vite preview`, API responses)
 - Vitest (Node environment) for unit tests
 
 ## Layout
@@ -69,6 +69,7 @@ Keep `src/core/` free of DOM, React and storage imports so that it stays testabl
 5. **Backups stay compatible.** `PlynBackupPayload.schemaVersion` must be bumped and handled in `services/storage/backup.ts` when the shape changes (now 2: documents, stats, thoughts, settings; optional document fields such as `author` and `chapters` don't bump it, but get a fixture). Every version still imports: add a fixture to `spec/backups/` for a new schema and never edit an old one.
 6. **Everything works offline.** User text never leaves the device, except URL import, which sends only the URL to `/api/extract`. New assets must match the Workbox `globPatterns` in `vite.config.ts`.
 7. **Heavy parsers are lazy-loaded.** `pdfjs-dist` (and any future OCR) must be loaded with dynamic `import()` only when used.
+8. **The CSP stays strict** (0.29, `worker/securityHeaders.ts`): no inline `<script>` or `<style>`, no `style="…"` in HTML strings, no `eval` or `new Function`, nothing from another origin. Set styles through React's `style` prop (CSSOM) or a class. A new kind of resource (wasm, a new origin) means changing the policy on purpose, with its test. Static pages in `public/` (such as `privacy.html`) link their CSS as a file. Every new runtime dependency gets a line in `src/core/about/credits.ts` (a test checks it).
 
 ## Fonts
 
@@ -118,6 +119,7 @@ OpenDyslexic, Atkinson Hyperlegible and Lexend have **no Cyrillic glyphs**. They
 - Parsers have golden files in `spec/parsers/` (`txt-encodings.json`, `books.json`): bytes in, exact text and chapters out. Book fixtures are built by `scripts/fixtures/build-book-fixtures.mjs`; expectations are written by hand. Never edit a published case, add a new one.
 - Fixtures are public domain or self-written. No test touches the network.
 - `npm run lint` (bug-catching rules only) and `npm run typecheck` run in CI with the tests. `npm run test:coverage` writes a report to `coverage/` (no threshold yet).
+- Every E2E journey runs under the production CSP and fails on a violation (the fixture in `e2e/support/app.ts`); only `wcag.spec.ts` bypasses it, because it injects test CSS. `PW_PORT` moves the preview server off 4173 when that port is taken (a stale server there would be tested instead).
 - E2E (Playwright, `e2e/`): critical journeys `cuj-*.spec.ts`, `a11y.spec.ts` (axe, fails on serious/critical), `keyboard.spec.ts`, `visual.spec.ts` (screenshots, Chromium) and PWA checks, against the production build on Chromium, WebKit, Pixel 7 and iPhone 14. Use the fixture in `e2e/support/app.ts` (fresh storage, onboarding skipped, other hosts blocked, `/api/extract` mocked), build files in memory (`e2e/support/fixtures.ts`), and check progress in IndexedDB, not only on screen.
 - New sheets: `role="dialog"` with `useDialogFocus` (focus in, Tab inside, back to the opener) and `useBackLayer` (back closes it). A CSS or icon change that moves pixels updates the visual snapshots in the same PR, on purpose.
 - A UI change keeps every journey green. A new screen or sheet gets an axe scan in `a11y.spec.ts`; a kept a11y finding goes into `e2e/a11y-exceptions.ts` with a reason.
