@@ -4,8 +4,10 @@ import type { CardLengthPreset, ReadingCard } from '../../../core/models/types';
 import { DEFAULT_SETTINGS } from '../../../services/storage/settingsStorage';
 import { useReaderStore } from '../../../store/useReaderStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
+import { installFakeSpeech, type FakeSpeech } from '../../../../test/fakeSpeech';
 import { lastNavSource, resetNavSource } from './useCardNavigation';
 import { useCardFit } from './useCardFit';
+import { useSpeech } from './useSpeech';
 
 const cards: ReadingCard[] = [0, 1, 2].map((index) => ({
   index,
@@ -41,6 +43,12 @@ async function frames(n = 8) {
       await new Promise((r) => requestAnimationFrame(() => r(null)));
     });
   }
+}
+
+function wait(ms: number) {
+  return act(async () => {
+    await new Promise((r) => setTimeout(r, ms));
+  });
 }
 
 function renderFit(setting: CardLengthPreset) {
@@ -184,5 +192,56 @@ describe('useCardFit', () => {
     await frames();
     expect(calls()).toEqual(['medium', 'short', 'medium']);
     expect(result.current.effective).toBe('medium');
+  });
+
+  describe('while read-aloud speaks', () => {
+    let fake: FakeSpeech;
+    beforeEach(() => {
+      fake = installFakeSpeech();
+      useSettingsStore.setState({ ttsAutoAdvance: true });
+      useReaderStore.setState({ recordTtsListened: vi.fn(async () => {}) as never });
+    });
+    afterEach(() => fake.uninstall());
+
+    /** Read-aloud and the fit together, wired as the reader wires them. */
+    function renderListening(setting: CardLengthPreset) {
+      splitAt = setting;
+      return renderHook(() => {
+        const speech = useSpeech({ scrollToCard });
+        const fit = useCardFit({
+          feedRef: { current: feed },
+          setting,
+          cards: useReaderStore((s) => s.cards),
+          currentIndex: useReaderStore((s) => s.currentIndex),
+          scrollToCard,
+          paused: speech.isSpeaking
+        });
+        return { speech, fit };
+      });
+    }
+
+    it('keeps reading: an overflowing card waits, and is fitted once it stops', async () => {
+      overflowsAt = () => false;
+      const { result } = renderListening('long');
+      await frames();
+      act(() => result.current.speech.toggleSpeech());
+      act(() => fake.start());
+      expect(result.current.speech.isSpeaking).toBe(true);
+      // The next card is too tall for its slide while the voice reads on.
+      overflowsAt = (p) => p === 'long';
+      act(() => fake.end());
+      act(() => fake.start());
+      act(() => useReaderStore.setState({ currentIndex: 1 }));
+      setViewport(380, 700);
+      act(() => void window.dispatchEvent(new Event('resize')));
+      await wait(200);
+      await frames();
+      expect(calls()).toEqual([]);
+      expect(result.current.speech.isSpeaking).toBe(true);
+      // Stop: the waiting fit runs, once.
+      act(() => result.current.speech.toggleSpeech());
+      await frames();
+      expect(calls()).toEqual(['medium']);
+    });
   });
 });
