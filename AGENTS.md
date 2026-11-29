@@ -14,7 +14,8 @@ Plyn is an offline-first PWA that splits long text (pasted text, web articles, `
 npm ci            # install (Node 22, same as CI)
 npm run dev       # Vite dev server
 npm test          # Vitest: node + dom projects (must pass)
-npm run test:coverage  # tests with a coverage report in coverage/
+npm run test:coverage  # tests with coverage; fails under the thresholds in vitest.config.ts (CI runs this)
+npm run test:mutation  # Stryker on the splitter, anchor and backup (~15 min; weekly in CI, fails under 80 %)
 npm run test:e2e  # Playwright: journeys, axe, keyboard, offline, visual (builds first; must pass)
 npm run test:visual:update  # rebuild the visual snapshots on purpose, then review the images
 npm run lint      # ESLint: hooks, a11y, floating promises (must pass)
@@ -109,6 +110,8 @@ OpenDyslexic, Atkinson Hyperlegible and Lexend have **no Cyrillic glyphs**. They
 
 ## Tests
 
+- Coverage thresholds are enforced per area (`vitest.config.ts`, TESTING.md § Coverage targets). Raise them slowly; never lower one to make a change pass, add the missing test instead.
+- Mutation testing (Stryker, `stryker.config.json`) runs weekly on the splitter, anchor and backup code and fails under its score floor. A surviving mutant is a missing test or an equivalent mutant: kill it or explain it in EXP-09.
 - Vitest has two projects (`vitest.config.ts`):
   - `node`: `src/**/*.test.ts` and `worker/**/*.test.ts`. Pure logic, storage, property-based and `spec/` contract tests.
   - `dom` (jsdom + Testing Library): `src/**/*.test.tsx` and `src/**/*.dom.test.ts`. Parsers that need a DOM, and components.
@@ -116,6 +119,7 @@ OpenDyslexic, Atkinson Hyperlegible and Lexend have **no Cyrillic glyphs**. They
 - Property tests use `fast-check` with a fixed `seed`. A failing property is a finding about shared behaviour: fix the code or discuss and update `spec/`, never weaken the property.
 - In component tests, query by role and accessible name, and take copy from the dictionaries (`uk.onboarding.skip`), never literal strings.
 - Add a test for every change in `src/core/`, `src/services/storage/` and `worker/`. A bug fix starts with a failing test.
+- Compatibility (L5): every `plyn_settings_v1` shape ever written is a fixture in `spec/settings/` (a new settings field needs a new fixture: a test checks the newest one has every field); every Dexie version upgrades in `db.migration.test.ts`; every backup schema has a fixture in `spec/backups/`.
 - Parsers have golden files in `spec/parsers/` (`txt-encodings.json`, `books.json`): bytes in, exact text and chapters out. Book fixtures are built by `scripts/fixtures/build-book-fixtures.mjs`; expectations are written by hand. Never edit a published case, add a new one.
 - Fixtures are public domain or self-written. No test touches the network.
 - `npm run lint` (bug-catching rules only) and `npm run typecheck` run in CI with the tests. `npm run test:coverage` writes a report to `coverage/` (no threshold yet).

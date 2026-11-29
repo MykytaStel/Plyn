@@ -2,6 +2,26 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.30.0] — 2026-11-29
+
+No new features: a quality gate before deciding what 1.0 means.
+
+### Fixed
+
+- In Safari on a Mac or an iPad, closing a sheet puts the keyboard focus back on the button that opened it. Safari does not focus a button when you click it, so focus used to land at the top of the page.
+- Abbreviations with a dot inside, such as «т.д.», «т.п.», «н.е.», «e.g.» and «i.e.», no longer end a sentence. A card used to break right after them, and sentence focus cut them in two. Found by the new mutation tests. Your place in a text stays where it was: it is saved as a position in the text, not as a card number.
+
+### Changed
+
+- Settings → About lists what's new in 0.30.
+
+### Under the hood
+
+- Coverage thresholds block CI, per area (`vitest.config.ts`): core 90 / 85, storage 90 / 80, services 70 / 60, store 70 / 60, worker 85 / 80 (lines / branches). New tests to get there: the reading session in the reader store, every answer of `/api/extract`, untidy EPUBs.
+- Mutation testing with Stryker on the splitter, anchor and backup code (`npm run test:mutation`), weekly in `.github/workflows/weekly.yml` with a score floor, together with `npm audit` (EXP-09: the score went from 72 % to 90 % with new tests, and the weekly run fails under 80 %).
+- The compatibility matrix is complete: Dexie versions 1, 2 and 3 upgrade to 4; ten `plyn_settings_v1` shapes from git history (0.6 to 0.27) load in `spec/settings/`, and a test asks for a new fixture when a settings field is added; every backup fixture restores.
+- Docs: TESTING.md (every automated layer enforced, release checklist items for 0.29 and 0.30), the roadmap after 0.30, AGENTS.md and README.
+
 ## [0.29.0] — 2026-11-29
 
 See what Plyn does with your data, and who makes it.

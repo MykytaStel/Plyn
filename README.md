@@ -16,7 +16,7 @@ Interface: Ukrainian and English (Settings → Language).
 - **Listening:** text-to-speech for the current card with auto-advance, and double-tap a word to hear it.
 - **Thought Parking:** jot down a distracting thought without leaving the text.
 - **Library:** bookmarks with notes, Markdown export, search and filters, a 7-day reading rhythm, JSON backup and restore.
-- **Offline-first PWA:** installable, works without a network, and accepts shared text and links through the Web Share Target. Your texts stay on your device.
+- **Offline-first PWA:** installable, works without a network, and accepts shared text and links through the Web Share Target. Your texts stay on your device, under a strict Content Security Policy.
 
 ## Fonts
 
@@ -31,15 +31,19 @@ Each script gets a font that actually has its glyphs:
 
 ```bash
 npm ci
-npm run dev     # http://localhost:5173
-npm test        # unit, storage, property and DOM tests
+npm run dev            # http://localhost:5173
+npm test               # unit, storage, property and DOM tests
+npm run test:coverage  # the same, failing under the coverage thresholds
+npm run test:e2e       # Playwright journeys, axe, keyboard, offline, visual
 npm run lint
 npm run typecheck
 npm run build
 ```
 
+Privacy: texts stay on your device; URL import sends only the link to Plyn's server. The full page is [public/privacy.html](public/privacy.html) (in the app: Settings → About Plyn).
+
 Stack: React 19, TypeScript, Vite, Zustand, Dexie (IndexedDB), vite-plugin-pwa, and a Cloudflare Worker for hosting and article extraction. Pushes to `main` deploy automatically through GitHub Actions.
 
 Contributors and AI agents: read [AGENTS.md](AGENTS.md) first.
 
-What's next: [roadmap to 0.30](docs/ROADMAP.md), [test plan](docs/TESTING.md), [experiments](docs/experiments/README.md) and [engineering improvements](docs/IMPROVEMENTS.md).
+What's next: [roadmap](docs/ROADMAP.md), [test plan](docs/TESTING.md), [experiments](docs/experiments/README.md) and [engineering improvements](docs/IMPROVEMENTS.md).

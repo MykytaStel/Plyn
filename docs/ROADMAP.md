@@ -1,6 +1,6 @@
-# Plyn roadmap: 0.19 → 0.30
+# Plyn roadmap: 0.19 → 0.30, and after
 
-Status: draft · 2026-11-27 · current release: **0.26.0**
+Status: draft · 2026-11-29 · current release on `main`: **0.26.0**; built on branches: 0.27–0.30
 
 This is a direction, not a promise. Each release gets its own short design in `docs/superpowers/specs/` before work starts, and the owner can reorder or cut anything.
 
@@ -252,6 +252,8 @@ Size is a rough guess in focused working days: **S** ≈ 1 day, **M** ≈ 2–4 
 
 ## 0.30.0 — Quality gate
 
+**Status: built; the device bug bash and the manual runs are still to do.** Coverage thresholds are enforced; Stryker runs weekly with a score floor ([EXP-09](experiments/EXP-09-mutation-testing.md)); the compatibility matrix is complete (Dexie 1–3 → 4, ten settings shapes from git history, every backup fixture). Fixed on the way: focus after closing a sheet in Safari (the CUJ-9 WebKit issue from 0.28), and abbreviations with a dot inside («т.д.», «e.g.») that ended a sentence (found by mutation testing). Not done here, because they need people and devices: the real-device bug bash (L14, with the EXP-10 install-name table), the four assistive-tech runs (L13, from 0.28) and the reader sessions (EXP-08). 0.30 ships to `main` after the bug bash.
+
 **Goal:** no new features. Every test layer exists, runs in CI and blocks a broken release. This is the base for deciding what 1.0 means.
 
 **Work:**
@@ -266,7 +268,17 @@ Size is a rough guess in focused working days: **S** ≈ 1 day, **M** ≈ 2–4 
 
 ---
 
-## Parked (not planned before 0.30)
+## After 0.30 (proposal, for the owner to decide)
+
+0.30 is the base for deciding what 1.0 means. A calm order of what is open:
+
+1. **Finish the gate with people:** the bug bash on iPhone, Android and desktop, the four screen-reader runs, and two or three reader sessions (EXP-08). Their findings decide 0.31.
+2. **Toolchain majors** one per PR, as IMP-03 says: ESLint 10, then TypeScript 7 when typescript-eslint supports it.
+3. **Syllable hints:** EXP-03 is built; choose a display or drop it, so the hidden setting does not linger.
+4. **Firefox** as a weekly, non-blocking E2E project (TESTING.md § L7).
+5. **1.0 criteria:** written after the bug bash and sessions, not before. A candidate: no open bug above "cosmetic", every layer enforced, and readers in the sessions finish a text without help.
+
+## Parked (not planned before 1.0)
 
 | Idea | Why parked |
 |---|---|
