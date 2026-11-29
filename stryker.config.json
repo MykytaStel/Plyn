@@ -1,0 +1,21 @@
+{
+  "$schema": "./node_modules/@stryker-mutator/core/schema/stryker-schema.json",
+  "_comment": "0.30 (EXP-09, TESTING.md L12): mutation testing of the code that protects the reader's place and data. Weekly in CI (.github/workflows/weekly.yml), never per PR.",
+  "testRunner": "vitest",
+  "vitest": { "configFile": "vitest.config.ts" },
+  "plugins": ["@stryker-mutator/vitest-runner"],
+  "mutate": [
+    "src/core/splitter/**/*.ts",
+    "src/core/anchor/**/*.ts",
+    "src/services/storage/backup.ts",
+    "!**/*.test.ts",
+    "!**/*.worker.ts"
+  ],
+  "coverageAnalysis": "perTest",
+  "reporters": ["clear-text", "progress", "html", "json"],
+  "htmlReporter": { "fileName": "reports/mutation/index.html" },
+  "jsonReporter": { "fileName": "reports/mutation/mutation.json" },
+  "tempDirName": ".stryker-tmp",
+  "concurrency": 4,
+  "thresholds": { "high": 90, "low": 80, "break": 80 }
+}

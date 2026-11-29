@@ -1,0 +1,100 @@
+/* The privacy page (public/privacy.html, 0.29): Plyn's dark and paper colours, system font. */
+:root {
+  color-scheme: dark light;
+  --bg: #16181D;
+  --text: #E2E4E9;
+  --text-muted: #8E95A3;
+  --accent: #7EA8BE;
+  --border: rgba(226, 228, 233, 0.12);
+}
+
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg: #F4EFE6;
+    --text: #2D2A26;
+    --text-muted: #6B635A;
+    --accent: #4F6D64;
+    --border: rgba(45, 42, 38, 0.12);
+  }
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html {
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--text);
+  font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+}
+
+main {
+  max-width: 40rem;
+  margin: 0 auto;
+  padding: max(1.5rem, env(safe-area-inset-top)) 1.25rem max(3rem, env(safe-area-inset-bottom));
+}
+
+.top {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+a {
+  color: var(--accent);
+  text-underline-offset: 0.15em;
+}
+
+.top a {
+  display: inline-flex;
+  align-items: center;
+  min-height: 2.75rem;
+}
+
+article + article {
+  margin-top: 3rem;
+  padding-top: 2rem;
+  border-top: 1px solid var(--border);
+}
+
+h1 {
+  margin: 1rem 0 0.5rem;
+  font-size: 1.75rem;
+  line-height: 1.25;
+}
+
+h2 {
+  margin: 2rem 0 0.5rem;
+  font-size: 1.125rem;
+  line-height: 1.35;
+}
+
+p,
+ul {
+  margin: 0 0 0.75rem;
+}
+
+ul {
+  padding-left: 1.25rem;
+}
+
+li + li {
+  margin-top: 0.5rem;
+}
+
+.lead {
+  color: var(--text-muted);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html {
+    scroll-behavior: smooth;
+  }
+}

@@ -4,7 +4,9 @@ import { defineConfig, devices } from '@playwright/test';
  * L7/L8 (docs/TESTING.md): journeys in real browsers against the production
  * build served by `vite preview`, so the real service worker and lazy chunks run.
  */
-const PORT = 4173;
+// PW_PORT: another port when 4173 is taken on this machine (reuseExistingServer
+// would otherwise test whatever answers there).
+const PORT = Number(process.env.PW_PORT ?? 4173);
 const isCI = Boolean(process.env.CI);
 // Optional: a Chromium already on this machine, when Playwright can't download
 // its own (sandboxed setups). CI leaves it unset.

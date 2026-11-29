@@ -1,0 +1,19 @@
+{
+  "_note": "plyn_settings_v1 as 0.22: keepScreenOn wrote it (self-written values). Never edit; add a new file for a new shape.",
+  "stored": {
+    "theme": "gray",
+    "fontFamily": "sans",
+    "letterSpacing": "normal",
+    "columnWidth": "narrow",
+    "fontSize": 30,
+    "lineHeight": 2,
+    "anchorMode": false,
+    "sentenceFocus": true,
+    "eyeBreakReminder": false,
+    "keepScreenOn": false,
+    "ttsRate": 1.5,
+    "ttsAutoAdvance": true,
+    "cardLength": "long",
+    "language": "uk"
+  }
+}

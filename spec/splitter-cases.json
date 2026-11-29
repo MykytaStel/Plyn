@@ -88,6 +88,23 @@
           29
         ]
       ]
+    },
+    {
+      "name": "keeps abbreviations with a dot inside intact (0.30)",
+      "lengthPreset": "short",
+      "input": "Книжки, газети, т.д. та інше лежить тут на полиці. Друге.",
+      "expected": [
+        "Книжки, газети, т.д. та інше лежить тут на полиці. Друге."
+      ]
+    },
+    {
+      "name": "a capital letter after a dot is not an abbreviation (0.30)",
+      "lengthPreset": "short",
+      "input": "Take vitamin E. Every day, after a long and quiet walk in the old city park by the river, with a full glass of water and a small breakfast.",
+      "expected": [
+        "Take vitamin E.",
+        "Every day, after a long and quiet walk in the old city park by the river, with a full glass of water and a small breakfast."
+      ]
     }
   ]
 }

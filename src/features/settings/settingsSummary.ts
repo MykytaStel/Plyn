@@ -1,16 +1,24 @@
 import type { UserSettings } from '../../core/models/types';
 import type { I18n } from '../../i18n';
 import { LOCALE_NAMES } from '../../i18n/locales';
+import { APP_VERSION } from '../../appVersion';
 
-/** The sections of Settings, in first-screen order (0.27, option B). */
-export type SettingsSection = 'appearance' | 'reading' | 'aids' | 'sound' | 'languageLibrary';
+/** The sections of Settings, in first-screen order (0.27, option B; About since 0.29). */
+export type SettingsSection =
+  | 'appearance'
+  | 'reading'
+  | 'aids'
+  | 'sound'
+  | 'languageLibrary'
+  | 'about';
 
 export const SETTINGS_SECTIONS: readonly SettingsSection[] = [
   'appearance',
   'reading',
   'aids',
   'sound',
-  'languageLibrary'
+  'languageLibrary',
+  'about'
 ];
 
 export interface SummaryContext {
@@ -70,6 +78,9 @@ export function settingsSummary(
     case 'languageLibrary':
       parts.push(LOCALE_NAMES[s.language]);
       if (storageLabel) parts.push(storageLabel);
+      break;
+    case 'about':
+      parts.push(i18n.format(t.about.summary, { version: APP_VERSION }));
       break;
   }
   return sentenceCase(parts.join(', '), i18n.locale);

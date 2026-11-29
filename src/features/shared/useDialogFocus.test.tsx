@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { render, screen } from '@testing-library/react';
+import { act, fireEvent, render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { describe, expect, it } from 'vitest';
 import { useDialogFocus } from './useDialogFocus';
@@ -71,6 +71,37 @@ describe('useDialogFocus', () => {
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close detail' }));
 
     await user.click(screen.getByRole('button', { name: 'Close detail' }));
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open' }));
+  });
+
+  // Safari (macOS and iOS) does not focus a button on a mouse click or a tap,
+  // so the opener is not document.activeElement when the sheet opens. Found by
+  // CUJ-9 on WebKit (0.28 known issue, fixed in 0.30).
+  function safariClick(el: HTMLElement) {
+    fireEvent.pointerDown(el);
+    fireEvent.mouseDown(el);
+    fireEvent.pointerUp(el);
+    fireEvent.mouseUp(el);
+    fireEvent.click(el);
+  }
+
+  it('returns focus to the opener in Safari, where a click does not focus it', () => {
+    render(<Harness />);
+    const open = screen.getByRole('button', { name: 'Open' });
+    act(() => safariClick(open));
+    expect(document.activeElement).not.toBe(open);
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Close menu' }));
+
+    act(() => safariClick(screen.getByRole('button', { name: 'Close menu' })));
+    expect(screen.queryByRole('dialog')).toBeNull();
+    expect(document.activeElement).toBe(open);
+  });
+
+  it('in Safari, a dialog opened from another still returns past it', () => {
+    render(<Harness />);
+    act(() => safariClick(screen.getByRole('button', { name: 'Open' })));
+    act(() => safariClick(screen.getByRole('button', { name: 'Next' })));
+    act(() => safariClick(screen.getByRole('button', { name: 'Close detail' })));
     expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Open' }));
   });
 });

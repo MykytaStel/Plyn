@@ -2,6 +2,59 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.30.0] — 2026-11-29
+
+No new features: a quality gate before deciding what 1.0 means.
+
+### Fixed
+
+- In Safari on a Mac or an iPad, closing a sheet puts the keyboard focus back on the button that opened it. Safari does not focus a button when you click it, so focus used to land at the top of the page.
+- Abbreviations with a dot inside, such as «т.д.», «т.п.», «н.е.», «e.g.» and «i.e.», no longer end a sentence. A card used to break right after them, and sentence focus cut them in two. Found by the new mutation tests. Your place in a text stays where it was: it is saved as a position in the text, not as a card number.
+
+### Changed
+
+- Settings → About lists what's new in 0.30.
+
+### Under the hood
+
+- Coverage thresholds block CI, per area (`vitest.config.ts`): core 90 / 85, storage 90 / 80, services 70 / 60, store 70 / 60, worker 85 / 80 (lines / branches). New tests to get there: the reading session in the reader store, every answer of `/api/extract`, untidy EPUBs.
+- Mutation testing with Stryker on the splitter, anchor and backup code (`npm run test:mutation`), weekly in `.github/workflows/weekly.yml` with a score floor, together with `npm audit` (EXP-09: the score went from 72 % to 90 % with new tests, and the weekly run fails under 80 %).
+- The compatibility matrix is complete: Dexie versions 1, 2 and 3 upgrade to 4; ten `plyn_settings_v1` shapes from git history (0.6 to 0.27) load in `spec/settings/`, and a test asks for a new fixture when a settings field is added; every backup fixture restores.
+- Docs: TESTING.md (every automated layer enforced, release checklist items for 0.29 and 0.30), the roadmap after 0.30, AGENTS.md and README.
+
+## [0.29.0] — 2026-11-29
+
+See what Plyn does with your data, and who makes it.
+
+### Added
+
+- Settings → About Plyn: the version, what's new in it, privacy in three sentences, and the fonts and libraries Plyn is built from, with their licenses. Plyn is made by Mykyta Stelmashenko; the source and the full list of changes are on GitHub.
+- A privacy page in plain words, in Ukrainian and English. It opens from About and works offline too.
+
+### Changed
+
+- The installed app is simply called "Plyn", whatever your interface language. Its description is in both languages.
+- The version moved from under the Settings list into About.
+
+### Fixed
+
+- A bookmark or note added right after turning a card, or "finished" reached while turning, is always saved. On a slow phone it could be overwritten by the saved place a moment later, and a turn made while a bookmark saved could be undone.
+- A big book (a chapter over half a megabyte) unzips without freezing the screen, in Plyn's own background worker.
+
+### Security
+
+- Plyn now tells your browser to load code, styles and fonts only from Plyn's own site, and to keep the app out of other sites' frames (an enforced Content Security Policy and other security headers). Nothing changes in how you read.
+
+### Under the hood
+
+- One source for the headers: `worker/securityHeaders.ts`. The build writes `dist/_headers` for Cloudflare, `vite preview` sends the same headers, and `/api/extract` responses get a stricter API policy.
+- Every E2E journey fails on a CSP violation; `e2e/security.spec.ts` checks the headers on every kind of response and that inline script is blocked. New journey CUJ-18 (About and the privacy page).
+- `npm audit --audit-level=high` blocks CI. lucide-react 1.84.
+- Books unzip in `core/parsers/unzip.worker.ts` instead of fflate's async unzip, whose blob: workers the CSP blocks. New CUJ-4 case: an EPUB with a 600 kB chapter.
+- The reader store applies a document change before saving it (`saveDocChange`); `useReaderStore.race.test.ts` replays the slow-write races. `PW_PORT` moves the E2E preview server off a taken port.
+- EXP-10 decided the install name: neutral "Plyn" (browsers read the manifest once, at install). The device check is part of the 0.30 bug bash.
+- The About credits are checked against `package.json` and each package's own license.
+
 ## [0.28.0] — 2026-11-29
 
 Works with screen readers, large text and system contrast settings.

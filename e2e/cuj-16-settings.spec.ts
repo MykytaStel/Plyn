@@ -14,11 +14,11 @@ import { numberedText } from './support/fixtures';
 const SECTIONS = Object.keys(uk.settings.sections) as SettingsSectionId[];
 
 /**
- * CUJ-16 (0.27): Settings is a short first screen; each of five rows opens a
- * section in the same sheet. Back (the gesture, simulated by goBack) steps out
+ * CUJ-16 (0.27): Settings is a short first screen; each row opens a
+ * section in the same sheet (six since About in 0.29). Back (the gesture, simulated by goBack) steps out
  * of a section first, then closes the sheet.
  */
-test('CUJ-16: five sections from the library; theme changes; back steps out, then closes', async ({
+test('CUJ-16: every section from the library; theme changes; back steps out, then closes', async ({
   page
 }) => {
   await page.goto('/');

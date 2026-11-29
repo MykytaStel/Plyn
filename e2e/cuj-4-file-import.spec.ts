@@ -1,6 +1,8 @@
 import { titleFromFileName } from '../src/core/parsers/fileName';
 import { expect, reader, test, uk } from './support/app';
 import {
+  BIG_CHAPTER_TITLE,
+  bigChapterBookFixture,
   EPUB_FIRST_LINE,
   EPUB_TITLE,
   epubFixture,
@@ -41,3 +43,12 @@ for (const c of cases) {
     await expect(page.locator('.card-slide[data-index="0"] .card-text')).toContainText(c.firstCard);
   });
 }
+
+// 0.29: a big book unzips in the app's own worker; the CSP (worker-src 'self')
+// would block fflate's blob: workers. The fixture fails on any violation.
+test('CUJ-4: a book with a chapter over 512 kB imports under the CSP', async ({ page }) => {
+  await page.goto('/');
+  await page.locator('input[type="file"][accept*=".epub"]').setInputFiles(bigChapterBookFixture());
+  await expect(page.getByLabel(uk.library.titleLabel)).toHaveValue(BIG_CHAPTER_TITLE);
+  await expect(page.getByLabel(uk.library.textLabel)).toHaveValue(/^Абзац 1 великої глави/);
+});

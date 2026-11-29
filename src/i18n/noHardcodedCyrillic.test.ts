@@ -17,8 +17,7 @@ const SOURCES: Record<string, string> = Object.fromEntries(
 
 /** Content logic (sentence splitting, PDF hyphenation), not UI copy. */
 const ALLOWED_FILES = new Set([
-  'src/core/splitter/splitter.ts',
-  'src/core/splitter/sentences.ts',
+  'src/core/splitter/abbreviations.ts',
   'src/core/parsers/pdfLayout.ts'
 ]);
 

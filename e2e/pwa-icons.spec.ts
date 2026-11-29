@@ -28,3 +28,22 @@ test('the manifest lists PNG icons and a maskable icon, and they all load', asyn
   }
   expect(appleHref).toMatch(/\.png$/);
 });
+
+test('the install name is the same in every UI language (0.29, EXP-10)', async ({ page, request }) => {
+  await page.goto('/');
+  const href = await page.locator('link[rel="manifest"]').getAttribute('href');
+  const manifest = (await (await request.get(new URL(href!, page.url()).href)).json()) as {
+    name: string;
+    short_name: string;
+    description: string;
+    lang?: string;
+  };
+  expect(manifest.name).toBe('Plyn');
+  expect(manifest.short_name).toBe('Plyn');
+  // Both languages, so nobody sees only a language they did not choose.
+  expect(manifest.description).toMatch(/[а-яіїєґ]/i);
+  expect(manifest.description).toMatch(/Calm reading/);
+  // The default UI language; the name itself has no language.
+  expect(manifest.lang).toBe('uk');
+  await expect(page.locator('meta[name="apple-mobile-web-app-title"]')).toHaveAttribute('content', 'Plyn');
+});

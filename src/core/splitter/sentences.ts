@@ -1,8 +1,4 @@
-const ABBREVIATIONS = new Set([
-  'т.д.', 'т.п.', 'т.ін.', 'н.е.', 'р.', 'рр.', 'м.', 'вул.', 'с.', 'ст.',
-  'ім.', 'див.', 'напр.', 'тис.', 'млн.', 'млрд.', 'ін.',
-  'mr.', 'mrs.', 'ms.', 'dr.', 'prof.', 'e.g.', 'i.e.', 'etc.', 'vs.'
-]);
+import { continuesAfterAbbreviation } from './abbreviations';
 
 /**
  * Розбиває текст однієї картки на окремі речення для режиму «Фокус-речення»
@@ -22,24 +18,24 @@ export function splitCardIntoSentences(text: string): string[] {
     boundaries.push(cleanText.length);
   }
 
-  const sentences: string[] = [];
+  // Each sentence is a slice of the card's text, so joining one across an
+  // abbreviation keeps the text exactly as written.
+  const sentences: { from: number; to: number }[] = [];
   let from = 0;
 
   for (const to of boundaries) {
     const clean = cleanText.slice(from, to).trim();
+    const start = from;
     from = to;
     if (!clean) continue;
 
-    if (sentences.length > 0) {
-      const prev = sentences[sentences.length - 1];
-      const lastWord = prev.split(/\s+/).pop()?.toLowerCase() || '';
-      if (ABBREVIATIONS.has(lastWord)) {
-        sentences[sentences.length - 1] = `${prev} ${clean}`;
-        continue;
-      }
+    const prev = sentences[sentences.length - 1];
+    if (prev && continuesAfterAbbreviation(cleanText.slice(prev.from, prev.to).trim(), clean)) {
+      prev.to = to;
+      continue;
     }
-    sentences.push(clean);
+    sentences.push({ from: start, to });
   }
 
-  return sentences;
+  return sentences.map(({ from: a, to: b }) => cleanText.slice(a, b).trim());
 }

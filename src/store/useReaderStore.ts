@@ -94,6 +94,24 @@ function schedulePersist(doc: PlynDocument): void {
   }, 250);
 }
 
+/**
+ * Changes the open text (a bookmark, a note, "finished") at once in the store,
+ * then saves it. Applied first, so the debounced progress write, which saves
+ * the store's latest document, already carries the change; merged into the
+ * latest document, so a swipe made while it saves is kept (0.29: both were
+ * lost when writes were slow, found by CUJ-11 on iPhone).
+ */
+async function saveDocChange(patch: Partial<PlynDocument>): Promise<void> {
+  const current = useReaderStore.getState().activeDoc;
+  if (!current) return;
+  const next: PlynDocument = { ...current, ...patch };
+  useReaderStore.setState({ activeDoc: next });
+  await updateDocument(next);
+  // The save carried the place of its start; a newer place is written again.
+  const latest = useReaderStore.getState().activeDoc;
+  if (latest?.id === next.id && latest.charOffset !== next.charOffset) schedulePersist(latest);
+}
+
 export const useReaderStore = create<ReaderState>((set, get) => ({
   activeDoc: null,
   cards: [],
@@ -272,11 +290,7 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
     const { activeDoc } = get();
     if (!activeDoc || activeDoc.completedOnce) return;
 
-    const updated = await updateDocument({
-      ...activeDoc,
-      completedOnce: true
-    });
-    set({ activeDoc: updated });
+    await saveDocChange({ completedOnce: true });
 
     const unlocked = await recordProgressDelta({ docsCompleted: 1 });
     if (unlocked.length > 0) {
@@ -332,13 +346,7 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
       added = true;
     }
 
-    const updatedDoc = await updateDocument({
-      ...activeDoc,
-      bookmarkOffsets: nextOffsets,
-      bookmarkNotes: nextNotes
-    });
-
-    set({ activeDoc: updatedDoc });
+    await saveDocChange({ bookmarkOffsets: nextOffsets, bookmarkNotes: nextNotes });
 
     if (added) {
       const unlocked = await recordProgressDelta({ bookmarksCreated: 1 });
@@ -362,11 +370,7 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
       delete nextNotes[String(offset)];
     }
 
-    const updatedDoc = await updateDocument({
-      ...activeDoc,
-      bookmarkNotes: nextNotes
-    });
-    set({ activeDoc: updatedDoc });
+    await saveDocChange({ bookmarkNotes: nextNotes });
   },
 
   setFocusTimer: (minutes) => {

@@ -28,6 +28,11 @@ import {
  * motion and target size, on every screen and sheet a reader meets.
  */
 
+// The checks inject a test stylesheet and evaluate helper functions, the way a
+// reader's own user stylesheet would; the app's CSP (0.29) would block both.
+// The CSP itself is covered by every other journey and by security.spec.ts.
+test.use({ bypassCSP: true });
+
 interface Screen {
   name: string;
   /** Gets the page to this screen, starting from `/`. */

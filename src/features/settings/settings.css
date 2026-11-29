@@ -147,3 +147,57 @@
     transform: translateX(-16px);
   }
 }
+
+/* Про Plyn (0.29). */
+.about-version {
+  margin: 0;
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.about-heading,
+.about-subheading {
+  margin: 0;
+}
+
+.about-subheading {
+  margin-top: 8px;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+
+.about-text {
+  margin: 0;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.about-list,
+.about-credits {
+  margin: 0;
+  padding-left: 1.25em;
+  font-size: 0.875rem;
+  line-height: 1.5;
+}
+
+.about-credits {
+  padding-left: 0;
+  list-style: none;
+}
+
+.about-link {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  min-height: 24px;
+  font-size: 0.875rem;
+  color: var(--accent);
+}
+
+.about-licenses > summary {
+  display: flex;
+  align-items: center;
+  min-height: 24px;
+  cursor: pointer;
+}

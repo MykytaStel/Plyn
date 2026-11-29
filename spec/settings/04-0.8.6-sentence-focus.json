@@ -1,0 +1,13 @@
+{
+  "_note": "plyn_settings_v1 as 0.8.6: sentenceFocus wrote it (self-written values). Never edit; add a new file for a new shape.",
+  "stored": {
+    "theme": "dark",
+    "fontFamily": "serif",
+    "letterSpacing": "wide",
+    "fontSize": 28,
+    "lineHeight": 1.65,
+    "anchorMode": false,
+    "sentenceFocus": true,
+    "cardLength": "short"
+  }
+}

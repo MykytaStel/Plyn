@@ -1,10 +1,10 @@
 # Plyn test plan
 
-Status: draft · updated for 0.28.0 · part of the [roadmap](ROADMAP.md)
+Status: updated for 0.30.0 · part of the [roadmap](ROADMAP.md)
 
 **Goal for 0.30:** every layer below exists, runs automatically where it can, and blocks a broken release. Readers trust Plyn with their texts and their progress, so the tests protect those first.
 
-## Where we are (0.28.0)
+## Where we are (0.30.0)
 
 - New in 0.20: L7 and L8. Playwright runs CUJ-1…5, an axe scan of every screen and sheet in all four themes (and the English UI), and a keyboard-only journey, against the production build with its service worker. Projects: Desktop Chromium, Desktop WebKit, Pixel 7 (Chromium), iPhone 14 (WebKit); 56 runs, about 1.5 min locally. Every PR also gets a preview URL ([IMP-13](IMPROVEMENTS.md#imp-13-preview-deployments)).
 - Findings fixed in 0.20: muted text, the paper accent, the first-card hint and achievement toasts were below 4.5:1 contrast in some themes; four buttons had a name that did not contain their visible text; the library card was a `role="button"` with buttons inside it; offline URL import blamed the site; a reload within 250 ms of a swipe lost that card (now journaled in `plyn_progress_journal_v1`).
@@ -15,8 +15,10 @@ Status: draft · updated for 0.28.0 · part of the [roadmap](ROADMAP.md)
 - New in 0.22: L9 visual regression (`e2e/visual.spec.ts`, 48 snapshots on Chromium desktop and Pixel 7), CUJ-9 (back button), CUJ-10 (share target), Screen Wake Lock, a service worker update arriving mid-text, and the manifest icons. Unit tests for the back stack, wake lock and lazy-chunk retry; a component test for sheet focus. Vitest: 38 files, 197 tests; Playwright: 236 runs (visual and some PWA checks on Chromium only).
 - New in 0.26: `tts.ts` contract tests against a fake `speechSynthesis` (`test/fakeSpeech.ts`), CUJ-15 with a stubbed voice (`e2e/support/speech.ts`), a spoken-word visual per theme.
 - New in 0.28: the accessibility audit. L8 now fails at every impact and checks WCAG 2.2 AA with `best-practice` and `target-size` (`e2e/wcag.spec.ts`: reflow, 200 % zoom, text spacing, forced colors, reduced motion, 24 px targets); `e2e/keyboard.spec.ts` has 19 keyboard journeys (desktop projects), `cuj-17-zen-header.spec.ts` (CUJ-17) is new, and a guard test keeps every font size in `rem`. Unit tests for the card announcer, `useRadioGroup`, the card fit and the system text size. Vitest: 78 files, 588 tests. The manual L13 runs have a kit: [a11y/manual-runs.md](a11y/manual-runs.md).
+- New in 0.29: L11 is enforced. `e2e/security.spec.ts` checks the security headers on the app, a deep link, the privacy page, the manifest and the service worker, that `dist/_headers` matches, and that inline script is blocked; every journey fails on a CSP violation (fixture in `e2e/support/app.ts`; `wcag.spec.ts` bypasses CSP because it injects test CSS). `npm audit --audit-level=high` blocks the `checks` job. CUJ-18 (About and the privacy page), a CUJ-4 case for a book with a 600 kB chapter, an axe scan of the privacy page in dark and light, and the language-neutral install name. CUJ-11 on iPhone found two slow-write races in the reader store (fixed, `useReaderStore.race.test.ts`).
+- New in 0.30 (quality gate): coverage thresholds block CI (see [Coverage targets](#coverage-targets)); mutation testing with Stryker runs weekly (`.github/workflows/weekly.yml`, L12, [EXP-09](experiments/EXP-09-mutation-testing.md)); the compatibility matrix is complete (Dexie 1, 2 and 3 → 4, every `plyn_settings_v1` shape from git history in `spec/settings/`, every backup fixture). New tests for the reader session (`useReaderStore.session.test.ts`), every `/api/extract` answer (`worker/extract.branches.test.ts`) and untidy EPUBs (`epub.edges.dom.test.ts`). The CUJ-9 WebKit issue is fixed: Safari does not focus a button on click, so sheets now remember the control last pressed (`useDialogFocus`).
+- Known flaky (0.30, once in the full run, 0 of 20 when repeated under load): `keyboard.spec.ts` › a bookmark with a note, Chromium. After a bookmark is chosen, the reader once stayed on the card it was on; likely the smooth scroll racing the sheet closing. Watch it; fix with a failing test if it comes back.
 - Not covered yet: real voices (checked by ear on the PR preview), the audio (brown noise) service, the error screen in a browser (component test only), Firefox.
-- Known issue: CUJ-9 (focus after the back button closes a sheet) fails on WebKit and the iPhone project. It was already failing before 0.28; the back button itself works.
 - CI: `ci.yml` runs `checks` (lint, typecheck, tests with coverage, build) and then `e2e` (Playwright) on every pull request; `deploy.yml` reuses it, so production deploys only after both. `preview.yml` uploads a Worker version per PR and comments its URL.
 - Lint has no warnings since 0.28: the pointer-only targets (progress bar, card feed, words) are real buttons or have keyboard equivalents.
 
@@ -39,18 +41,18 @@ Status: draft · updated for 0.28.0 · part of the [roadmap](ROADMAP.md)
 | # | Layer | Proves | Tool | Runs | Introduced | Enforced (blocks merge) |
 |---|---|---|---|---|---|---|
 | L0 | Static checks | types, hooks rules, a11y lint, no hard-coded copy | `tsc -b`, ESLint, i18n guard | every PR | 0.19 ✓ | 0.19 ✓ |
-| L1 | Core unit | pure logic gives the right answer | Vitest (node) | every PR | exists | exists |
+| L1 | Core unit | pure logic gives the right answer | Vitest (node) | every PR | exists ✓ | 0.30 ✓ (coverage floor) |
 | L2 | DOM unit and components | parsers that need a DOM, component behaviour | Vitest (jsdom) + Testing Library | every PR | 0.19 ✓ | 0.19 ✓ |
 | L3 | Storage integration | IndexedDB code saves, reads, migrates | Vitest + `fake-indexeddb` | every PR | 0.19 ✓ | 0.19 ✓ |
 | L4 | Property-based | invariants hold for any input | `fast-check` | every PR | 0.19 ✓ | 0.19 ✓ |
-| L5 | Contract and compatibility | shared behaviour, old backups, old schemas | Vitest + `spec/` fixtures | every PR | splitter exists; backups 0.21 | 0.21 |
-| L6 | Worker runtime | `/api/extract` in the real Workers runtime | `@cloudflare/vitest-pool-workers` | every PR | 0.24 | 0.24 |
+| L5 | Contract and compatibility | shared behaviour, old backups, old schemas | Vitest + `spec/` fixtures | every PR | splitter exists; backups 0.21 | 0.21 ✓ (full matrix 0.30 ✓) |
+| L6 | Worker runtime | `/api/extract`: every answer and limit | Vitest (Node, `fetch` stubbed) | every PR | 0.24 ✓ | 0.24 ✓ (workerd pool not adopted) |
 | L7 | End-to-end and PWA | real journeys in real browsers, offline | Playwright | every PR | 0.20 ✓ | 0.20 ✓ |
 | L8 | Automated accessibility | no detectable a11y violations | `@axe-core/playwright` | every PR | 0.20 ✓ | 0.28 ✓ (all impacts) |
-| L9 | Visual regression | themes and fonts don't break by accident | Playwright screenshots (Linux CI) | every PR | 0.22 | 0.22 |
-| L10 | Performance budgets | size and speed stay in budget | bundle-size script, Lighthouse CI | every PR / weekly | 0.25 | 0.25 |
-| L11 | Security checks | SSRF blocked, headers and CSP present, no known-vulnerable deps | Vitest, Playwright, `npm audit` | every PR / weekly | 0.24 | 0.29 |
-| L12 | Mutation testing | the tests actually catch bugs | Stryker (`src/core/`) | weekly | 0.30 ([EXP-09](experiments/EXP-09-mutation-testing.md)) | 0.30 (score floor) |
+| L9 | Visual regression | themes and fonts don't break by accident | Playwright screenshots (Linux CI) | every PR | 0.22 ✓ | 0.22 ✓ |
+| L10 | Performance budgets | size and speed stay in budget | bundle-size script, Lighthouse CI | every PR | 0.25 ✓ | 0.25 ✓ |
+| L11 | Security checks | SSRF blocked, headers and CSP present, no known-vulnerable deps | Vitest, Playwright, `npm audit` | every PR / weekly | 0.24 | 0.29 ✓ |
+| L12 | Mutation testing | the tests actually catch bugs | Stryker (splitter, anchor, backup) | weekly | 0.30 ✓ ([EXP-09](experiments/EXP-09-mutation-testing.md)) | 0.30 ✓ (score floor, weekly job) |
 | L13 | Manual assistive-tech runs | works with real screen readers | VoiceOver, TalkBack, NVDA | 0.28, then before each minor release | 0.28 (kit: [manual-runs.md](a11y/manual-runs.md)) | release checklist |
 | L14 | Release checklist on devices | installed PWA works on real phones | people, ~20 min | every release | 0.20 ✓ | every release |
 | L15 | Reader sessions | the product actually helps | moderated sessions ([EXP-08](experiments/EXP-08-reader-sessions.md)) | 0.30, then twice a year | 0.30 | – |
@@ -112,11 +114,11 @@ Status: draft · updated for 0.28.0 · part of the [roadmap](ROADMAP.md)
 - Exists: `spec/splitter-cases.json` (with `expectedOffsets` since 0.19), `spec/anchor-cases.json`, `spec/sentence-cases.json`, `spec/language-cases.json` (0.19, run by `src/core/spec.test.ts`).
 - Backups (0.21): `spec/backups/v1-0.18.json` and `v2-0.21.json`, imported into an empty library by `src/services/storage/backup.compat.test.ts`. A new backup schema adds a fixture; old fixtures are never edited.
 - Add ([IMP-17](IMPROVEMENTS.md#imp-17-shared-spec-fixtures)): `spec/parsers/` expected outputs (0.23).
-- Compatibility matrix (complete by 0.30):
-  1. Every backup fixture ever published imports without loss.
-  2. Every Dexie version upgrades to the newest.
-  3. Every past `plyn_settings_v1` shape loads with defaults merged.
-  4. `/api/extract` responses always carry a `code` the client knows. ✓ 0.19 (`worker/extract.test.ts`).
+- Compatibility matrix (complete in 0.30):
+  1. Every backup fixture ever published imports without loss. ✓ `spec/backups/` (v1-0.18, v2-0.21, 0.23, 0.26, 0.27; the shape has not changed since), `backup.compat.test.ts`.
+  2. Every Dexie version upgrades to the newest. ✓ versions 1, 2 and 3 → 4, with data and empty, `db.migration.test.ts`.
+  3. Every past `plyn_settings_v1` shape loads with defaults merged. ✓ ten shapes taken from git history (0.6 → 0.27) in `spec/settings/`, `settingsStorage.compat.test.ts`; a test fails when a settings field is added without a new fixture.
+  4. `/api/extract` responses always carry a `code` the client knows. ✓ 0.19 (`worker/extract.test.ts`), every answer since 0.30 (`worker/extract.branches.test.ts`).
 
 ### L6 Worker runtime
 
@@ -170,13 +172,13 @@ Starting budgets (adjust after measuring in 0.25):
 
 1. SSRF (0.24): private IPv4 and IPv6, IPv4-mapped IPv6, numeric and decimal hosts, `localhost.` with a trailing dot, and a public URL that redirects to any of these.
 2. Limits (0.24): slow upstream hits the timeout; huge page hits the size limit; both return a calm `code`.
-3. Headers (0.29): CSP, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` present on HTML responses.
-4. CSP (0.29): no CSP violation in the console during any E2E journey.
-5. Dependencies: `npm audit --audit-level=high` weekly, blocking from 0.29.
+3. Headers (0.29 ✓): CSP, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy`, `Cross-Origin-*`, `X-Frame-Options` and HSTS on every static response (`e2e/security.spec.ts`); a stricter API policy on `/api/extract` (`worker/securityHeaders.test.ts`). One source: `worker/securityHeaders.ts`.
+4. CSP (0.29 ✓): enforced, no `unsafe-*`; no CSP violation in the console during any E2E journey.
+5. Dependencies (0.29 ✓): `npm audit --audit-level=high` on every PR, blocking.
 
 ### L12 Mutation testing
 
-Stryker with the Vitest runner on `src/core/` and `src/services/storage/backup.ts`, weekly. [EXP-09](experiments/EXP-09-mutation-testing.md) decides whether it is worth it and sets the score floor.
+Stryker with the Vitest runner on `src/core/` and `src/services/storage/backup.ts`, weekly. Scope: `src/core/splitter/`, `src/core/anchor/`, `src/services/storage/backup.ts` (`stryker.config.json`). [EXP-09](experiments/EXP-09-mutation-testing.md) result (0.30): the score is 90 % (splitter 84 %, anchor 100 %, backup 99 %), about 15 minutes on a laptop. It runs weekly and by hand before a release (`.github/workflows/weekly.yml`) and fails under 80 % (`thresholds.break`). Raise the floor slowly, like coverage. A surviving mutant is a missing test, or an equivalent mutant: say why in EXP-09.
 
 ### L13 Manual assistive-technology runs
 
@@ -217,12 +219,15 @@ E2E (L7) covers these. Each journey is one spec file (`e2e/cuj-<n>-*.spec.ts`). 
 | CUJ-10 | Share target: open `/?title=…&text=…` → the text lands in the import box | 0.22 ✓ |
 | CUJ-11 | Delete a document → undo → it is back with its progress | 0.21 ✓ |
 | CUJ-15 | Read aloud with auto-advance across cards, word highlight, stop at a chapter (stubbed voice) | 0.26 ✓ |
+| CUJ-18 | Settings → About shows this version; the privacy page opens, reads in both languages, is precached | 0.29 ✓ |
 
 ## Coverage targets
 
 Coverage is a smoke alarm, not a goal. Thresholds rise slowly so tests stay meaningful.
 
-| Area | 0.19 | 0.23 | 0.30 |
+Enforced since 0.30 in `vitest.config.ts` (`coverage.thresholds`); `npm run test:coverage` fails below them, and CI runs it on every pull request. Measured at 0.30: core 98 / 87, storage 96 / 92, services 85 / 86, store 97 / 86, worker 98 / 94 (lines / branches).
+
+| Area | 0.19 | 0.23 | 0.30 (enforced) |
 |---|---|---|---|
 | `src/core/` lines / branches | report only (98 / 83) | 85 / 80 | 90 / 85 |
 | `src/services/storage/` | report only (89 / 89) | 80 / 70 | 90 / 80 |
@@ -231,7 +236,7 @@ Coverage is a smoke alarm, not a goal. Thresholds rise slowly so tests stay mean
 | `src/features/` | report only | – | covered by CUJs and L2, no line threshold |
 | `worker/` | report only | – | 85 / 80 |
 
-## CI pipeline (target for 0.30)
+## CI pipeline (0.30)
 
 On every pull request:
 
@@ -241,7 +246,7 @@ On every pull request:
 
 On push to `main`: the same jobs, then deploy. Deploy needs both jobs green.
 
-Weekly (scheduled): Firefox E2E, full Lighthouse run, mutation testing, `npm audit`, dependency update PRs.
+Weekly (`.github/workflows/weekly.yml`, Monday, also by hand): mutation testing (fails under the floor) and `npm audit`. Dependabot opens grouped update PRs weekly. Not yet: Firefox E2E (the projects are Chromium and WebKit) and a separate full Lighthouse run (Lighthouse runs on every PR).
 
 ## Rules
 
@@ -286,3 +291,6 @@ Do it on the PR preview (the "Preview" comment on the PR, `pr-<number>` alias) o
 12. The home-screen icon is the Plyn card, not a screenshot (iOS) or a cropped square (Android).
 13. Read for two minutes without touching the screen: it does not dim.
 14. With the previous version installed, open Plyn after the deploy: the library offers "Update now"; the reader is never interrupted.
+15. Settings → About shows the new version; "More about privacy" opens the privacy page, also in airplane mode (0.29).
+16. Install from scratch: the home-screen name is "Plyn" in both UI languages; switch the language after installing and note whether anything changes (EXP-10 device table).
+17. With a keyboard on iPad or a Mac (Safari): open and close a sheet; focus returns to the button that opened it (0.30).

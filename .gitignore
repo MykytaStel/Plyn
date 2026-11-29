@@ -22,3 +22,7 @@ blob-report/
 lighthouse-report/
 .superpowers/
 e2e/**/*-darwin.png
+
+# Stryker (0.30)
+.stryker-tmp/
+reports/

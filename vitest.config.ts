@@ -29,7 +29,17 @@ export default defineConfig({
       provider: 'v8',
       include: ['src/**/*.{ts,tsx}', 'worker/**/*.ts'],
       exclude: ['src/**/*.test.{ts,tsx}', 'src/**/*.d.ts', 'src/i18n/locales/**'],
-      reporter: ['text-summary', 'json-summary', 'html']
+      reporter: ['text-summary', 'json-summary', 'html'],
+      // 0.30: enforced (TESTING.md § Coverage targets). A smoke alarm, not a
+      // goal: raise slowly, never lower to make a change pass. src/features/
+      // is covered by components and journeys, without a line threshold.
+      thresholds: {
+        'src/core/**': { lines: 90, branches: 85 },
+        'src/services/storage/**': { lines: 90, branches: 80 },
+        'src/services/**': { lines: 70, branches: 60 },
+        'src/store/**': { lines: 70, branches: 60 },
+        'worker/**': { lines: 85, branches: 80 }
+      }
     }
   }
 });

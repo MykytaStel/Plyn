@@ -75,11 +75,11 @@ beforeEach(() => {
 });
 
 describe('SettingsSheet first screen (0.27)', () => {
-  it('shows five rows whose names carry the title and the summary', () => {
+  it('shows six rows whose names carry the title and the summary', () => {
     render(<SettingsSheet onClose={() => {}} />);
     expect(screen.getByRole('button', { name: `${S.appearance}, Темна, Fixel, 22 px` })).toBeTruthy();
     expect(screen.getByRole('button', { name: `${S.aids}, ${uk.settings.aidsOff}` })).toBeTruthy();
-    for (const title of [S.appearance, S.reading, S.aids, S.sound, S.languageLibrary]) {
+    for (const title of [S.appearance, S.reading, S.aids, S.sound, S.languageLibrary, S.about]) {
       expect(row(title)).toBeTruthy();
     }
     // The controls themselves live inside the sections.
@@ -193,14 +193,60 @@ describe('SettingsSheet first screen (0.27)', () => {
     act(() => useSettingsStore.getState().updateSettings({ showTimeLeft: true }));
   });
 
-  it('shows the app version from package.json in the UI language', () => {
+  it('shows the app version from package.json in the UI language', async () => {
     render(<SettingsSheet onClose={() => {}} />);
 
-    expect(screen.getByText(format(uk.settings.version, { version: pkg.version }))).toBeTruthy();
+    // On the first screen as the About row's summary, then inside About.
+    const summary = format(uk.settings.about.summary, { version: pkg.version });
+    expect(row(S.about).getAttribute('aria-label') ?? row(S.about).textContent).toContain(summary);
+    await openSection(S.about);
+    expect(screen.getByText(format(uk.settings.about.version, { version: pkg.version }))).toBeTruthy();
 
     act(() => useSettingsStore.getState().updateSettings({ language: 'en' }));
 
-    expect(screen.getByText(format(en.settings.version, { version: pkg.version }))).toBeTruthy();
+    expect(screen.getByText(format(en.settings.about.version, { version: pkg.version }))).toBeTruthy();
+    act(() => useSettingsStore.getState().updateSettings({ language: 'uk' }));
+  });
+});
+
+describe('SettingsSheet About (0.29)', () => {
+  it("what's new belongs to this release", () => {
+    const release = pkg.version.split('.').slice(0, 2).join('.');
+    expect(uk.settings.about.whatsNewVersion).toBe(release);
+    expect(en.settings.about.whatsNewVersion).toBe(release);
+  });
+
+  it('says what happens to the data, links the privacy page and the source', async () => {
+    render(<SettingsSheet onClose={() => {}} />);
+    await openSection(S.about);
+    for (const line of uk.settings.about.privacyLines) expect(screen.getByText(line)).toBeTruthy();
+    for (const item of uk.settings.about.whatsNewItems) expect(screen.getByText(item)).toBeTruthy();
+    const privacy = screen.getByRole('link', { name: uk.settings.about.privacyMore });
+    expect(privacy.getAttribute('href')).toBe('./privacy.html');
+    const source = screen.getByRole('link', { name: uk.settings.about.source });
+    expect(source.getAttribute('href')).toBe('https://github.com/MykytaStel/Plyn');
+    expect(source.getAttribute('rel')).toContain('noopener');
+  });
+
+  it('opens the English privacy page in English', async () => {
+    act(() => useSettingsStore.getState().updateSettings({ language: 'en' }));
+    render(<SettingsSheet onClose={() => {}} />);
+    await openSection(en.settings.sections.about);
+    expect(screen.getByRole('link', { name: en.settings.about.privacyMore }).getAttribute('href')).toBe(
+      './privacy.html#en'
+    );
+    act(() => useSettingsStore.getState().updateSettings({ language: 'uk' }));
+  });
+
+  it('lists the font and library licenses, folded', async () => {
+    render(<SettingsSheet onClose={() => {}} />);
+    await openSection(S.about);
+    const details = screen.getByText(uk.settings.about.licenses).closest('details')!;
+    expect(details.open).toBe(false);
+    await userEvent.click(screen.getByText(uk.settings.about.licenses));
+    expect(details.open).toBe(true);
+    expect(screen.getByText('Fixel Text (MacPaw)')).toBeTruthy();
+    expect(screen.getByText('PDF.js')).toBeTruthy();
   });
 });
 

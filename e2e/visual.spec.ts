@@ -85,8 +85,14 @@ for (const theme of THEMES) {
         await settle(page);
         await expect(page.getByRole('dialog', { name: uk.settings.title })).toHaveScreenshot(
           `settings-first-${theme}.png`,
-          // The storage summary depends on how much this browser has cached.
-          { mask: [page.locator('.settings-row:last-child .settings-row-summary')] }
+          // The storage summary depends on how much this browser has cached,
+          // and the About summary carries the version (0.29).
+          {
+            mask: [
+              page.getByRole('button', { name: new RegExp(`^${uk.settings.sections.languageLibrary}`) }).locator('.settings-row-summary'),
+              page.getByRole('button', { name: new RegExp(`^${uk.settings.sections.about}`) }).locator('.settings-row-summary')
+            ]
+          }
         );
       });
 

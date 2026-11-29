@@ -31,6 +31,16 @@
       "name": "empty text",
       "input": "   ",
       "expected": []
+    },
+    {
+      "name": "abbreviations with a dot inside (0.30)",
+      "input": "Книжки, газети, т.д. та інше. Use tools, e.g. a saw. Кінець.",
+      "expected": ["Книжки, газети, т.д. та інше.", "Use tools, e.g. a saw.", "Кінець."]
+    },
+    {
+      "name": "text between joined parts stays as written (0.30)",
+      "input": "Ми були в м.  Києві. Потім вдома.",
+      "expected": ["Ми були в м.  Києві.", "Потім вдома."]
     }
   ]
 }

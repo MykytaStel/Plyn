@@ -1,4 +1,5 @@
 import type { CardLengthPreset, ReadingCard } from '../models/types';
+import { continuesAfterAbbreviation } from './abbreviations';
 
 export const CARD_LENGTH_LIMITS: Record<CardLengthPreset, number> = {
   short: 130,
@@ -6,11 +7,6 @@ export const CARD_LENGTH_LIMITS: Record<CardLengthPreset, number> = {
   long: 310
 };
 
-const ABBREVIATIONS = new Set([
-  'т.д.', 'т.п.', 'т.ін.', 'н.е.', 'р.', 'рр.', 'м.', 'вул.', 'с.', 'ст.',
-  'ім.', 'див.', 'напр.', 'тис.', 'млн.', 'млрд.', 'ін.',
-  'mr.', 'mrs.', 'ms.', 'dr.', 'prof.', 'e.g.', 'i.e.', 'etc.', 'vs.'
-]);
 
 export function normalizeText(rawText: string): string {
   return (rawText || '')
@@ -59,8 +55,7 @@ function splitIntoSentences(text: string, paragraph: Span): Span[] {
 
     if (sentences.length > 0) {
       const prev = sentences[sentences.length - 1];
-      const lastWord = text.slice(prev.start, prev.end).split(/\s+/).pop()?.toLowerCase() || '';
-      if (ABBREVIATIONS.has(lastWord)) {
+      if (continuesAfterAbbreviation(text.slice(prev.start, prev.end), text.slice(span.start, span.end))) {
         prev.end = span.end;
         continue;
       }
