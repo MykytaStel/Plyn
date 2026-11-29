@@ -149,6 +149,12 @@
   scrollbar-width: none;
 }
 
+/* The feed is a Tab stop: show where keyboard focus is (WCAG 2.4.7). */
+.cards-feed:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -4px;
+}
+
 .cards-feed::-webkit-scrollbar {
   display: none;
 }
