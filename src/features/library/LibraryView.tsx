@@ -469,6 +469,7 @@ export function LibraryView() {
                 <input
                   type="url"
                   className="url-input"
+                  aria-label={t.urlLabel}
                   placeholder="https://example.com/article"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}

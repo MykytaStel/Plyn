@@ -80,3 +80,12 @@ describe('LibraryView share target', () => {
     expect(window.location.search).toBe('');
   });
 });
+
+describe('LibraryView URL import', () => {
+  it('names the link field, not only by its placeholder', async () => {
+    render(<LibraryView />);
+    await userEvent.click(await screen.findByRole('button', { name: uk.library.fromUrl }));
+    const field = screen.getByRole('textbox', { name: uk.library.urlLabel });
+    expect(field.getAttribute('type')).toBe('url');
+  });
+});

@@ -66,6 +66,7 @@ Plyn прибирає це перевантаження. Замість неск
     collapseEditor: 'Згорнути форму додавання',
     expandEditor: 'Додати текст, .pdf, .epub або URL',
     urlLoad: 'Завантажити',
+    urlLabel: 'Посилання на статтю',
     titleLabel: 'Назва тексту (необов’язково)',
     titlePlaceholder: 'Наприклад: Розділ 3',
     textLabel: 'Текст для читання',
