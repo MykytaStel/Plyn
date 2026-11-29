@@ -19,20 +19,32 @@ let refitUnread = false;
 let lastReadIndex: number | null = null;
 /** True while a re-split jumps to its card, so the jump is not taken for keys. */
 let refitScroll = false;
+/** Order of the marks: a key ends the hold of the re-splits started before it. */
+let markSeq = 0;
+let lastRefitMark = 0;
+let lastKeysMark = 0;
+
+/** A key came after the latest re-split started: the reader moved on. */
+function keysAfterRefit(): boolean {
+  return lastKeysMark > lastRefitMark;
+}
 
 /**
  * Marks the next card change as coming from `source` (set before it happens).
  * A `'refit'` mark has no clock: it holds until `settleRefit` and the card
  * change it causes has been read, so a slow re-split of a big book stays
- * silent. A `'keys'` mark ends any refit hold: the reader moved on.
+ * silent. A `'keys'` mark ends the hold for the read (the reader moved on)
+ * without forgetting the re-splits in flight: one started after the key holds
+ * again, and each still settles once.
  */
 export function markNextNavSource(source: Exclude<NavSource, 'scroll'>): void {
   if (source === 'refit') {
     refitsInFlight += 1;
+    lastRefitMark = ++markSeq;
     return;
   }
   keysMarkAt = Date.now();
-  refitsInFlight = 0;
+  lastKeysMark = ++markSeq;
   refitUnread = false;
 }
 
@@ -43,7 +55,7 @@ export function markNextNavSource(source: Exclude<NavSource, 'scroll'>): void {
 export function settleRefit(index: number): void {
   if (refitsInFlight === 0) return;
   refitsInFlight -= 1;
-  if (refitsInFlight === 0) refitUnread = lastReadIndex !== index;
+  if (refitsInFlight === 0) refitUnread = lastReadIndex !== index && !keysAfterRefit();
 }
 
 /** Forgets every mark (tests). */
@@ -53,6 +65,9 @@ export function resetNavSource(): void {
   refitUnread = false;
   lastReadIndex = null;
   refitScroll = false;
+  markSeq = 0;
+  lastRefitMark = 0;
+  lastKeysMark = 0;
 }
 
 /**
@@ -62,7 +77,7 @@ export function resetNavSource(): void {
  */
 export function lastNavSource(index?: number): NavSource {
   if (index !== undefined) lastReadIndex = index;
-  if (refitsInFlight > 0) return 'refit';
+  if (refitsInFlight > 0 && !keysAfterRefit()) return 'refit';
   if (refitUnread) {
     if (index !== undefined) refitUnread = false;
     return 'refit';

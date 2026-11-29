@@ -4,8 +4,10 @@ import type { ReadingCard } from '../../../core/models/types';
 import { useReaderStore } from '../../../store/useReaderStore';
 import {
   lastNavSource,
+  markNextNavSource,
   quietResplit,
   resetNavSource,
+  settleRefit,
   useCardNavigation
 } from './useCardNavigation';
 
@@ -102,4 +104,19 @@ describe('quietResplit', () => {
     lastNavSource(1);
     expect(lastNavSource(2)).not.toBe('refit');
   }, 1000);
+});
+
+describe('nav source', () => {
+  it('a key ends the hold for the read, but not for a re-split started after it', () => {
+    markNextNavSource('refit');
+    markNextNavSource('keys');
+    // The reader moved on: their card is heard.
+    expect(lastNavSource(0)).toBe('keys');
+    // A second re-split starts, then the first one settles.
+    markNextNavSource('refit');
+    settleRefit(0);
+    expect(lastNavSource()).toBe('refit');
+    settleRefit(0);
+    expect(lastNavSource(0)).toBe('keys');
+  });
 });
