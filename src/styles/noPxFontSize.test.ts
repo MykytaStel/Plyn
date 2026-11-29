@@ -13,9 +13,14 @@ function cssFiles(dir: string): string[] {
   });
 }
 
+/** The one px allowed: a 16px floor on form controls, below which iOS zooms in. */
+const IOS_FLOOR = /max\(\s*\d+(\.\d+)?rem\s*,\s*16px\s*\)/g;
+
 function offenders(css: string): string[] {
   const noComments = css.replace(/\/\*[\s\S]*?\*\//g, '');
-  return noComments.split('\n').filter((line) => PX_FONT_SIZE.test(line));
+  return noComments
+    .split('\n')
+    .filter((line) => PX_FONT_SIZE.test(line.replace(IOS_FLOOR, 'max()')));
 }
 
 describe('font sizes are rem, so they follow the system text size', () => {
@@ -25,6 +30,9 @@ describe('font sizes are rem, so they follow the system text size', () => {
     expect(offenders('a { --x: 16px; }')).toHaveLength(0);
     expect(offenders('/* font-size: 16px; */')).toHaveLength(0);
     expect(offenders('a { font-size: 1rem; }')).toHaveLength(0);
+    // The iOS floor: a focused control under 16px makes Safari zoom in.
+    expect(offenders('a { font-size: max(1rem, 16px); }')).toHaveLength(0);
+    expect(offenders('a { font-size: max(1rem, 15px); }')).toHaveLength(1);
   });
 
   it('no stylesheet under src/ uses px for font-size', () => {

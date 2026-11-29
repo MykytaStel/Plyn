@@ -159,7 +159,8 @@
   padding: 14px 16px;
   border: none;
   background: transparent;
-  font-size: 1rem;
+  /* Never under 16px: iOS zooms into a focused control with smaller text. */
+  font-size: max(1rem, 16px);
   line-height: 1.55;
   resize: vertical;
   outline: none;
