@@ -8,7 +8,7 @@ Works with screen readers, large text and system contrast settings.
 
 ### Added
 
-- Screen readers read each new card as you move through the text, once, without repeating the toolbar. It stays quiet while Plyn reads aloud, while a sheet is open, and when the cards are re-split.
+- Screen readers read each new card as you move through the text, once, without repeating the toolbar. It stays quiet while Plyn reads aloud, while a sheet is open, and when the cards are re-split. The end of the text is read too.
 - Text follows your system text size: on iPhone and iPad with Dynamic Type, on Android and desktop with the browser's font size. If a card doesn't fit the screen, it gets shorter by itself so nothing is cut off. Your card length in Settings stays as you set it.
 - High contrast, forced colors and reduced motion are respected. With reduced motion, cards change without sliding.
 
@@ -18,6 +18,7 @@ Works with screen readers, large text and system contrast settings.
 - Tap areas that were small are at least 24 px, including the progress bar, which is easier to hit.
 - The reader header and the font choices make room when the text is large.
 - The first screen of onboarding scrolls if it doesn't fit.
+- With the keyboard, the card area shows a clear outline when it has focus.
 
 ### Fixed
 
