@@ -189,3 +189,39 @@ export function longBookFixture(paragraphsPerChapter = 12): {
   });
   return { name: 'long_book.epub', mimeType: 'application/epub+zip', buffer: Buffer.from(zipSync(files)) };
 }
+
+export const BIG_CHAPTER_TITLE = 'Велика глава';
+
+/**
+ * 0.29: an EPUB whose one chapter is over 512 kB (fflate's async unzip would
+ * start a blob: worker for it, which the CSP blocks) plus a stored 300 kB
+ * image, so the whole archive is big enough for the app's own unzip worker.
+ */
+export function bigChapterBookFixture(): { name: string; mimeType: string; buffer: Buffer } {
+  const container = `<?xml version="1.0"?>
+<container version="1.0" xmlns="urn:oasis:names:tc:opendocument:xmlns:container">
+  <rootfiles><rootfile full-path="OEBPS/content.opf" media-type="application/oebps-package+xml"/></rootfiles>
+</container>`;
+  const opf = `<?xml version="1.0"?>
+<package xmlns="http://www.idpf.org/2007/opf" version="3.0">
+  <metadata xmlns:dc="http://purl.org/dc/elements/1.1/"><dc:title>${BIG_CHAPTER_TITLE}</dc:title></metadata>
+  <manifest><item id="c1" href="c1.xhtml" media-type="application/xhtml+xml"/><item id="img" href="cover.png" media-type="image/png"/></manifest>
+  <spine><itemref idref="c1"/></spine>
+</package>`;
+  const paragraphs: string[] = [];
+  for (let p = 1; p <= 2200; p += 1) {
+    paragraphs.push(`<p>Абзац ${p} великої глави розповідає про спокійне читання короткими картками.</p>`);
+  }
+  const chapter = strToU8(`<?xml version="1.0" encoding="utf-8"?>
+<html xmlns="http://www.w3.org/1999/xhtml"><head><title>c1</title></head>
+<body>${paragraphs.join('')}</body></html>`);
+  const image = new Uint8Array(300 * 1024).map((_, i) => (i * 7919) % 251);
+  const zipped = zipSync({
+    mimetype: strToU8('application/epub+zip'),
+    'META-INF/container.xml': strToU8(container),
+    'OEBPS/content.opf': strToU8(opf),
+    'OEBPS/c1.xhtml': chapter,
+    'OEBPS/cover.png': [image, { level: 0 }]
+  });
+  return { name: 'big_chapter.epub', mimeType: 'application/epub+zip', buffer: Buffer.from(zipped) };
+}
