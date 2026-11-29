@@ -16,7 +16,7 @@ An experiment answers one question before Plyn commits to a feature. It is time-
 | [EXP-06](EXP-06-private-sync.md) | How could two devices share a library without exposing texts? | after 0.30 | 3 days (design only) | not started |
 | [EXP-07](EXP-07-storage-durability.md) | Does the library survive browser storage eviction, especially on iOS? | 0.21 | 1 day + 2-week soak | not started |
 | [EXP-08](EXP-08-reader-sessions.md) | Does Plyn actually help readers with ADHD or dyslexia? Where do they get stuck? | 0.30 | 2 weeks (5 sessions) | not started |
-| [EXP-09](EXP-09-mutation-testing.md) | Do our tests catch real bugs in `src/core/`? | 0.30 | 1 day | not started |
+| [EXP-09](EXP-09-mutation-testing.md) | Do our tests catch real bugs in `src/core/`? | 0.30 | 1 day | done: weekly, floor 80 % |
 | [EXP-10](EXP-10-localized-manifest.md) | Can the installed app's name follow the UI language? | 0.29 | 1 day | decided: neutral name (device check pending) |
 
 Statuses: `not started` → `running` → `decided: yes` / `decided: no` / `decided: later`.
