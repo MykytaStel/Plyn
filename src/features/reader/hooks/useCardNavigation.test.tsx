@@ -2,7 +2,12 @@ import { renderHook } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReadingCard } from '../../../core/models/types';
 import { useReaderStore } from '../../../store/useReaderStore';
-import { resetNavSource, useCardNavigation } from './useCardNavigation';
+import {
+  lastNavSource,
+  quietResplit,
+  resetNavSource,
+  useCardNavigation
+} from './useCardNavigation';
 
 const cards: ReadingCard[] = [0, 1].map((index) => ({
   index,
@@ -82,4 +87,19 @@ describe('a card that scrolls inside', () => {
     expect(body.scrollBy).toHaveBeenCalledWith(expect.objectContaining({ top: -240 }));
     expect(feed.scrollTo).not.toHaveBeenCalled();
   });
+});
+
+describe('quietResplit', () => {
+  it('settles when the jump to the card throws', async () => {
+    const done = quietResplit(
+      async () => 1,
+      () => {
+        throw new Error('no feed');
+      }
+    );
+    await expect(done).rejects.toThrow('no feed');
+    // The hold settled: the next read uses it up, and the one after is heard.
+    lastNavSource(1);
+    expect(lastNavSource(2)).not.toBe('refit');
+  }, 1000);
 });

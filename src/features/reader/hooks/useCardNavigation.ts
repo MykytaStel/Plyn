@@ -73,7 +73,8 @@ export function lastNavSource(index?: number): NavSource {
 /**
  * Re-splits the open text without a word from the announcer, however long it
  * takes, then jumps (`instant`) to the card that holds the place. Resolves to
- * that card once the jump is done.
+ * that card once the jump is done; rejects if the jump throws. Either way the
+ * re-split's hold is settled.
  */
 export function quietResplit(
   resplit: () => Promise<number>,
@@ -82,16 +83,19 @@ export function quietResplit(
   markNextNavSource('refit');
   return resplit().then(
     (index) =>
-      new Promise<number>((resolve) => {
+      new Promise<number>((resolve, reject) => {
         requestAnimationFrame(() => {
           refitScroll = true;
           try {
             scrollToCard(index, 'instant');
+            resolve(index);
+          } catch (error) {
+            reject(error instanceof Error ? error : new Error(String(error)));
           } finally {
+            // Settles even when the jump throws: the hold must always end.
             refitScroll = false;
+            settleRefit(index);
           }
-          settleRefit(index);
-          resolve(index);
         });
       }),
     (error: unknown) => {
