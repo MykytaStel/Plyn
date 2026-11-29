@@ -32,6 +32,8 @@ async function tabTo(page: Page, name: string | RegExp, maxPresses = 120): Promi
         el.getAttribute('aria-label') ??
         (labelledBy ? document.getElementById(labelledBy)?.textContent : null) ??
         labelFor?.textContent ??
+        // The bookmark note field is still named by its placeholder.
+        el.getAttribute('placeholder') ??
         el.textContent ??
         ''
       ).trim();
@@ -340,8 +342,13 @@ test('a bookmark with a note is saved with the keyboard', async ({ page }) => {
   await page.goto('/');
   await startWithKeyboard(page, 'Закладка', numberedText(40));
   await page.keyboard.press('Space');
+  await expectCard(page, 1);
   await page.keyboard.press('KeyB');
   await expect.poll(async () => (await storedDocs(page))[0]?.bookmarkOffsets.length).toBe(1);
+  const [bookmarkOffset] = (await storedDocs(page))[0].bookmarkOffsets;
+  // Read on, so the bookmark has somewhere to take you back from.
+  await page.keyboard.press('Space');
+  await expectCard(page, 2);
 
   await tabTo(page, `${uk.reader.bookmarksList}, 1`);
   await page.keyboard.press('Enter');
@@ -354,11 +361,14 @@ test('a bookmark with a note is saved with the keyboard', async ({ page }) => {
     .poll(async () => Object.values(((await storedDocs(page))[0] as { bookmarkNotes?: Record<string, string> }).bookmarkNotes ?? {}))
     .toEqual(['Повернутися сюди']);
 
-  // The bookmark itself takes you back to its card.
-  await page.keyboard.press('Shift+Tab');
+  // The bookmark itself takes you back to its card and closes the sheet.
+  // (Enter leaves the note field, so Tab finds the bookmark again.)
+  await tabToSelector(page, '.bookmark-item');
   await page.keyboard.press('Space');
-  await page.keyboard.press('Escape');
   await expect(sheet).toHaveCount(0);
+  await expect(reader(page)).toBeVisible();
+  await expectCard(page, 1);
+  await expect.poll(async () => (await storedDocs(page))[0].charOffset).toBe(bookmarkOffset);
 });
 
 test('Settings in the reader: timer and brown noise with the keyboard', async ({ page }) => {
