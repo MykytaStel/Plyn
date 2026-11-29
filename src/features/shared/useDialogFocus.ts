@@ -6,11 +6,36 @@ const FOCUSABLE =
 /** Which element opened each open dialog, so a sheet opened from another sheet returns past it. */
 const openers = new WeakMap<Element, HTMLElement>();
 
+/**
+ * The control last pressed with a pointer. Safari (macOS and iOS) does not
+ * focus a button on a click or a tap, so the button that opened a sheet is
+ * often not `document.activeElement` (0.30, found by CUJ-9 on WebKit).
+ */
+let pressed: { el: HTMLElement; at: number } | null = null;
+/** A press counts as the opener only if the sheet opens right after it. */
+const PRESS_WINDOW_MS = 1000;
+
+if (typeof document !== 'undefined') {
+  document.addEventListener(
+    'pointerdown',
+    (e) => {
+      const target = e.target instanceof Element ? e.target.closest<HTMLElement>(FOCUSABLE) : null;
+      pressed = target ? { el: target, at: Date.now() } : null;
+    },
+    true
+  );
+}
+
 function findOpener(): HTMLElement | null {
   const active = document.activeElement;
-  if (!(active instanceof HTMLElement) || active === document.body) return null;
-  const parentDialog = active.closest('[role="dialog"]');
-  return (parentDialog && openers.get(parentDialog)) || active;
+  let candidate: HTMLElement | null =
+    active instanceof HTMLElement && active !== document.body ? active : null;
+  if (!candidate && pressed && pressed.el.isConnected && Date.now() - pressed.at < PRESS_WINDOW_MS) {
+    candidate = pressed.el;
+  }
+  if (!candidate) return null;
+  const parentDialog = candidate.closest('[role="dialog"]');
+  return (parentDialog && openers.get(parentDialog)) || candidate;
 }
 
 function focusables(root: HTMLElement): HTMLElement[] {
