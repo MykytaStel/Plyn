@@ -2,7 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installFakeSpeech, voice, type FakeSpeech } from '../../../test/fakeSpeech';
 import type { ReadingCard } from '../../core/models/types';
-import { format } from '../../i18n';
+import { format, plural } from '../../i18n';
 import { uk } from '../../i18n/locales/uk';
 import { DEFAULT_SETTINGS } from '../../services/storage/settingsStorage';
 import { useReaderStore } from '../../store/useReaderStore';
@@ -55,15 +55,37 @@ async function frames(n = 3) {
 }
 
 let fake: FakeSpeech;
+const observers: Array<{ callback: IntersectionObserverCallback }> = [];
+
+/** The feed reports the slide with this index as on screen. */
+function showSlide(index: number) {
+  const target = document.querySelector(`.card-slide[data-index="${index}"]`);
+  if (!target) throw new Error(`no slide ${index}`);
+  const entry = { target, isIntersecting: true, intersectionRatio: 1 } as unknown as IntersectionObserverEntry;
+  act(() => {
+    for (const o of [...observers]) o.callback([entry], o as never);
+  });
+}
+
+function doneText(total: number): string {
+  return `${uk.reader.doneSlide.title}. ${plural(uk.reader.doneSlide.summary, total, 'uk')}`;
+}
 
 beforeEach(() => {
   resetNavSource();
+  observers.length = 0;
   vi.stubGlobal(
     'IntersectionObserver',
     class {
+      constructor(public callback: IntersectionObserverCallback) {
+        observers.push(this);
+      }
       observe() {}
       unobserve() {}
-      disconnect() {}
+      disconnect() {
+        const at = observers.indexOf(this);
+        if (at >= 0) observers.splice(at, 1);
+      }
       takeRecords() {
         return [];
       }
@@ -73,7 +95,11 @@ beforeEach(() => {
   Element.prototype.scrollIntoView = vi.fn();
   fake = installFakeSpeech([voice('lesya', 'uk-UA')]);
   useSettingsStore.setState({ ...DEFAULT_SETTINGS });
-  useReaderStore.setState({ activeDoc: null, recordTtsListened: vi.fn(async () => {}) });
+  useReaderStore.setState({
+    activeDoc: null,
+    recordTtsListened: vi.fn(async () => {}),
+    markDocumentCompleted: vi.fn(async () => {})
+  });
 });
 afterEach(() => {
   fake.uninstall();
@@ -195,5 +221,25 @@ describe('card announcer', () => {
     expect(card.getAttribute('aria-label')).toBe(
       format(uk.reader.cardOf, { current: '1', total: '1' })
     );
+  });
+
+  it('announces the done slide when it comes into view', async () => {
+    open('a', UK_TEXTS, 2);
+    render(<ReaderView />);
+    await frames();
+    showSlide(UK_TEXTS.length);
+    await frames();
+    expect(announcer().textContent).toBe(doneText(UK_TEXTS.length));
+  });
+
+  it('the done slide is silent while speaking', async () => {
+    open('a', UK_TEXTS, 2);
+    render(<ReaderView />);
+    await frames();
+    fireEvent.click(screen.getByRole('button', { name: uk.reader.speak }));
+    act(() => fake.start());
+    showSlide(UK_TEXTS.length);
+    await frames();
+    expect(announcer().textContent).toBe(UK_TEXTS[2]);
   });
 });
