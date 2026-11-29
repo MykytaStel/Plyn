@@ -30,10 +30,16 @@ export interface CardFit {
   resetTo: (preset: CardLengthPreset) => void;
 }
 
-/** The conditions a fit holds for: viewport and type. The same key never re-splits twice. */
+/**
+ * The conditions a fit holds for: viewport, the root size (system text size on
+ * iPhone and iPad), and type, including anchor (bold word starts) and sentence
+ * focus (padded sentences), which both change how lines wrap. The same key
+ * never re-splits twice.
+ */
 function conditionsKey(): string {
   const s = useSettingsStore.getState();
-  return `${window.innerWidth}x${window.innerHeight}@${s.fontSize}/${s.fontFamily}/${s.letterSpacing}/${s.lineHeight}/${s.columnWidth}`;
+  const root = document.documentElement.style.fontSize;
+  return `${window.innerWidth}x${window.innerHeight}@${root}/${s.fontSize}/${s.fontFamily}/${s.letterSpacing}/${s.lineHeight}/${s.columnWidth}/${s.anchorMode}/${s.sentenceFocus}`;
 }
 
 /** A window drag or a keyboard sliding in fires many resizes: wait for the last. */
@@ -72,6 +78,8 @@ export function useCardFit({
   const letterSpacing = useSettingsStore((s) => s.letterSpacing);
   const lineHeight = useSettingsStore((s) => s.lineHeight);
   const columnWidth = useSettingsStore((s) => s.columnWidth);
+  const anchorMode = useSettingsStore((s) => s.anchorMode);
+  const sentenceFocus = useSettingsStore((s) => s.sentenceFocus);
 
   const [fitted, setFitted] = useState<CardLengthPreset | null>(null);
   const [measured, setMeasured] = useState<{ index: number; overflowing: boolean } | null>(
@@ -194,19 +202,22 @@ export function useCardFit({
     const viewport = window.visualViewport;
     window.addEventListener('resize', engine.onConditions);
     viewport?.addEventListener('resize', engine.onConditions);
+    // The iOS text size is applied again when the page comes back.
+    document.addEventListener('visibilitychange', engine.onConditions);
     return () => {
       alive.current = false;
       if (settleTimer.current !== null) clearTimeout(settleTimer.current);
       settleTimer.current = null;
       window.removeEventListener('resize', engine.onConditions);
       viewport?.removeEventListener('resize', engine.onConditions);
+      document.removeEventListener('visibilitychange', engine.onConditions);
     };
   }, [engine]);
 
   // Type settings change the fit like a resize does.
   useEffect(() => {
     engine.onConditions();
-  }, [engine, fontSize, fontFamily, letterSpacing, lineHeight, columnWidth]);
+  }, [engine, fontSize, fontFamily, letterSpacing, lineHeight, columnWidth, anchorMode, sentenceFocus]);
 
   // The pause ended: what waited runs now, after layout.
   useEffect(() => {

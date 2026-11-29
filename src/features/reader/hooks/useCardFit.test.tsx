@@ -211,6 +211,42 @@ describe('useCardFit', () => {
     expect(result.current.effective).toBe('long');
   });
 
+  it('grows back after anchor or sentence focus changes', async () => {
+    overflowsAt = (p) => p === 'long';
+    const { result } = renderFit('long');
+    await frames();
+    overflowsAt = () => false;
+    act(() => useSettingsStore.setState({ anchorMode: !DEFAULT_SETTINGS.anchorMode }));
+    await afterResize();
+    expect(calls()).toEqual(['medium', 'long']);
+    expect(result.current.effective).toBe('long');
+    overflowsAt = (p) => p === 'long';
+    act(() => useSettingsStore.setState({ sentenceFocus: !DEFAULT_SETTINGS.sentenceFocus }));
+    await afterResize();
+    expect(calls()).toEqual(['medium', 'long', 'medium']);
+  });
+
+  it('a new system text size counts as new conditions', async () => {
+    overflowsAt = (p) => p === 'long';
+    renderFit('long');
+    await frames();
+    overflowsAt = () => false;
+    document.documentElement.style.fontSize = '14px';
+    try {
+      act(() => void window.dispatchEvent(new Event('resize')));
+      await afterResize();
+      expect(calls()).toEqual(['medium', 'long']);
+      // Back from iOS Settings with a new text size: the page only becomes visible.
+      overflowsAt = (p) => p === 'long';
+      document.documentElement.style.fontSize = '22px';
+      act(() => void document.dispatchEvent(new Event('visibilitychange')));
+      await afterResize();
+      expect(calls()).toEqual(['medium', 'long', 'medium']);
+    } finally {
+      document.documentElement.style.fontSize = '';
+    }
+  });
+
   it('never re-splits twice for the same size', async () => {
     renderFit('long');
     await frames();
