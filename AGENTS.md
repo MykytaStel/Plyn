@@ -31,6 +31,17 @@ Run `npm run lint`, `npm run typecheck`, `npm test` and `npm run build` before e
 
 Every pull request runs `.github/workflows/ci.yml` (lint, typecheck, tests, build). Every push to `main` triggers `.github/workflows/deploy.yml`: the same checks → build → deploy to Cloudflare Workers (`wrangler.jsonc`). **Pushing to `main` is a production release.** Bump `version` in `package.json` for user-visible changes and add an entry to `CHANGELOG.md` (written for readers). A new minor version also updates Settings → About: `settings.about.whatsNewVersion` and `whatsNewItems` in both dictionaries (a test fails until they match `package.json`).
 
+## Finishing work
+
+When a piece of work is done, it does not stay on a branch. Follow the finish protocol in `docs/PHASES.md`:
+
+1. All gates green locally (`lint`, `typecheck`, `test`, `build`, `budgets`; `test:e2e` when UI changed).
+2. Merge into `main` and push: `git switch main && git pull --ff-only origin main && git merge --no-ff <branch> && git push origin main` (this deploys; fix a failed deploy right away).
+3. Tag a release (`v0.xx.0`) when the version was bumped.
+4. Delete the branch locally and on origin (`git branch -d <branch>`, `git push origin --delete <branch>`), then `git worktree prune` and `git fetch --prune`. At the end `git branch -a` shows only `main`.
+
+The release plan and a ready prompt for each new chat (0.31 → 0.50) are in `docs/PHASES.md`.
+
 ## Stack
 
 - React 19, TypeScript (strict), Vite 8

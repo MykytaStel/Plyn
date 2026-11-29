@@ -1,6 +1,6 @@
 # Plyn roadmap: 0.19 → 0.30, and after
 
-Status: draft · 2026-11-29 · current release on `main`: **0.26.0**; built on branches: 0.27–0.30
+Status: draft · 2026-11-30 · current release on `main`: **0.30.0** · next: [PHASES.md](PHASES.md) (0.31 → 0.50)
 
 This is a direction, not a promise. Each release gets its own short design in `docs/superpowers/specs/` before work starts, and the owner can reorder or cut anything.
 
@@ -16,7 +16,7 @@ Related documents:
 2. **Tests before change.** The first two releases build the safety net. Every later release has its own "Tests" line, and 0.30 adds no features: it is the quality gate.
 3. **Experiments before risky features.** A feature that depends on an experiment waits for the experiment's decision. A "no" is a valid result.
 4. **Max five items per release.** If a release grows, split it.
-5. **Pushing to `main` is a production release.** Work happens on branches with a PR and green CI ([IMP-12](IMPROVEMENTS.md#imp-12-pull-request-workflow)).
+5. **Pushing to `main` is a production release.** Work happens on a branch; when it is done and every gate is green locally, it is merged into `main`, pushed to origin and the branch is deleted (the [finish protocol](PHASES.md#finish-protocol)).
 
 Size is a rough guess in focused working days: **S** ≈ 1 day, **M** ≈ 2–4 days, **L** ≈ 1–2 weeks.
 
@@ -270,6 +270,8 @@ Size is a rough guess in focused working days: **S** ≈ 1 day, **M** ≈ 2–4 
 
 ## After 0.30 (proposal, for the owner to decide)
 
+The detailed plan with a prompt per release is in [PHASES.md](PHASES.md).
+
 0.30 is the base for deciding what 1.0 means. A calm order of what is open:
 
 1. **Finish the gate with people:** the bug bash on iPhone, Android and desktop, the four screen-reader runs, and two or three reader sessions (EXP-08). Their findings decide 0.31.
@@ -296,5 +298,5 @@ Size is a rough guess in focused working days: **S** ≈ 1 day, **M** ≈ 2–4 
 2. Write a short design in `docs/superpowers/specs/` (why, what, approaches considered).
 3. Branch, build, add the tests listed under the version.
 4. Open a PR; CI must be green. Check the preview on a phone ([IMP-13](IMPROVEMENTS.md#imp-13-preview-deployments)).
-5. Bump `version`, update `CHANGELOG.md`, merge to `main` (this deploys), tag the release.
+5. Bump `version`, update `CHANGELOG.md`, merge to `main` and push (this deploys), tag the release, delete the branch locally and on origin.
 6. Tick the version here and move anything unfinished to a later version.
