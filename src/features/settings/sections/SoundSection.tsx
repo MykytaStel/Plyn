@@ -1,10 +1,12 @@
-import type { TtsRatePreset } from '../../../core/models/types';
+import type { NoiseVolumePreset, TtsRatePreset } from '../../../core/models/types';
 import type { ContentLanguage } from '../../../core/language/detectContentLanguage';
 import { useI18n } from '../../../i18n';
 import { useRadioGroup } from '../../shared/useRadioGroup';
 import { isTtsSupported, speakPreview } from '../../../services/speech/tts';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useVoices } from '../useVoices';
+
+const NOISE_VOLUMES: readonly NoiseVolumePreset[] = ['soft', 'medium', 'full'];
 
 const TTS_RATES: Array<{ value: TtsRatePreset; label: string }> = [
   { value: 0.75, label: '0.75×' },
@@ -23,8 +25,15 @@ interface SoundSectionProps {
 export function SoundSection({ isReader, brownNoiseOn, onToggleBrownNoise }: SoundSectionProps) {
   const i18n = useI18n();
   const t = i18n.m.settings;
-  const { ttsRate, ttsAutoAdvance, ttsWordHighlight, ttsVoices, updateSettings } =
+  const { ttsRate, ttsAutoAdvance, ttsWordHighlight, ttsVoices, noiseVolume, updateSettings } =
     useSettingsStore();
+  const noiseLabels: Record<NoiseVolumePreset, string> = {
+    soft: t.noiseVolumeSoft,
+    medium: t.noiseVolumeMedium,
+    full: t.noiseVolumeFull
+  };
+  const selectNoiseVolume = (value: NoiseVolumePreset) => updateSettings({ noiseVolume: value });
+  const noiseGroup = useRadioGroup(NOISE_VOLUMES, noiseVolume, selectNoiseVolume);
   const selectRate = (value: TtsRatePreset) => updateSettings({ ttsRate: value });
   const rateGroup = useRadioGroup(TTS_RATES.map((r) => r.value), ttsRate, selectRate);
   const speechSupported = isTtsSupported();
@@ -63,6 +72,30 @@ export function SoundSection({ isReader, brownNoiseOn, onToggleBrownNoise }: Sou
             />
             <span className="switch-slider" />
           </label>
+        </div>
+      )}
+
+      {isReader && (
+        <div className="setting-group">
+          <span className="setting-label">{t.noiseVolume}</span>
+          <div
+            className="segmented"
+            role="radiogroup"
+            aria-label={t.noiseVolume}
+            {...noiseGroup.groupProps}
+          >
+            {NOISE_VOLUMES.map((value) => (
+              <button
+                key={value}
+                type="button"
+                {...noiseGroup.itemProps(value)}
+                className={`seg-btn ${noiseVolume === value ? 'is-active' : ''}`}
+                onClick={() => selectNoiseVolume(value)}
+              >
+                {noiseLabels[value]}
+              </button>
+            ))}
+          </div>
         </div>
       )}
 

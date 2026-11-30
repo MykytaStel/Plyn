@@ -295,6 +295,10 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     sentenceFocusHint: 'Gently highlights the current sentence (F key)',
     brownNoise: 'Brown noise (offline)',
     brownNoiseHint: 'A soft background sound that quiets stray thoughts',
+    noiseVolume: 'Noise volume',
+    noiseVolumeSoft: 'Soft',
+    noiseVolumeMedium: 'Medium',
+    noiseVolumeFull: 'Fuller',
     eyeBreak: 'Eye break (20-20-20)',
     eyeBreakHint: 'A quiet reminder to look away every 25 cards',
     keepScreenOn: 'Keep the screen on',
@@ -359,7 +363,8 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       focus: 'focus',
       thought: 'thought',
       speech: 'read aloud',
-      zen: 'clean screen'
+      zen: 'clean screen',
+      noise: 'noise'
     }
   },
   onboarding: {

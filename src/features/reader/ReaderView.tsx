@@ -21,7 +21,9 @@ import {
   toTimeLeft
 } from '../../core/reading/timeLeft';
 import {
+  NOISE_GAINS,
   isBrownNoisePlaying,
+  setBrownNoiseVolume,
   startBrownNoise,
   stopBrownNoise
 } from '../../services/audio/brownNoise';
@@ -100,6 +102,7 @@ export function ReaderView() {
   const sentenceFocus = useSettingsStore((s) => s.sentenceFocus);
   const showTimeLeft = useSettingsStore((s) => s.showTimeLeft);
   const cardLength = useSettingsStore((s) => s.cardLength);
+  const noiseVolume = useSettingsStore((s) => s.noiseVolume);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   const sessionThoughts =
@@ -250,7 +253,7 @@ export function ReaderView() {
   const handleToggleBrownNoise = useCallback(
     (enabled: boolean) => {
       if (enabled) {
-        const started = startBrownNoise();
+        const started = startBrownNoise(NOISE_GAINS[useSettingsStore.getState().noiseVolume]);
         setBrownNoiseOn(started);
         if (started) showToast(toasts().noiseOn);
       } else {
@@ -261,6 +264,11 @@ export function ReaderView() {
     },
     [showToast]
   );
+
+  // A new volume in Settings glides the noise that is playing (0.36).
+  useEffect(() => {
+    setBrownNoiseVolume(NOISE_GAINS[noiseVolume]);
+  }, [noiseVolume]);
 
   const handleToggleZen = useCallback(() => {
     setShowScrubber(false);
@@ -307,6 +315,7 @@ export function ReaderView() {
       else if (toggle === 'speech') handleToggleSpeech();
       else if (toggle === 'zen') handleToggleZen();
       else if (toggle === 'thoughts') openSheet('thoughts');
+      else if (toggle === 'brownNoise') handleToggleBrownNoise(!isBrownNoisePlaying());
     }
   });
 

@@ -150,7 +150,7 @@ export function LanguageLibrarySection({
         {t.shortcuts.keyboard} <kbd>Space</kbd>/<kbd>↓</kbd> {t.shortcuts.next} ·{' '}
         <kbd>A</kbd> {t.shortcuts.anchor} · <kbd>F</kbd> {t.shortcuts.focus} ·{' '}
         <kbd>N</kbd> {t.shortcuts.thought} · <kbd>S</kbd> {t.shortcuts.speech} ·{' '}
-        <kbd>Z</kbd> {t.shortcuts.zen}
+        <kbd>Z</kbd> {t.shortcuts.zen} · <kbd>W</kbd> {t.shortcuts.noise}
       </p>
     </>
   );

@@ -192,6 +192,35 @@ describe('SettingsSheet first screen (0.27)', () => {
     expect(screen.queryByRole('button', { name: uk.settings.backupRestore })).toBeNull();
   });
 
+  it('from the reader: brown noise volume in three steps, medium first, and it saves', async () => {
+    render(
+      <SettingsSheet
+        onClose={() => {}}
+        onTimerSelect={() => {}}
+        brownNoiseOn={false}
+        onToggleBrownNoise={() => {}}
+      />
+    );
+    await openSection(S.sound);
+    const group = screen.getByRole('radiogroup', { name: uk.settings.noiseVolume });
+    const radios = Array.from(group.querySelectorAll('[role="radio"]'));
+    expect(radios.map((r) => r.textContent)).toEqual([
+      uk.settings.noiseVolumeSoft,
+      uk.settings.noiseVolumeMedium,
+      uk.settings.noiseVolumeFull
+    ]);
+    expect(screen.getByRole('radio', { name: uk.settings.noiseVolumeMedium }).getAttribute('aria-checked')).toBe('true');
+    await userEvent.click(screen.getByRole('radio', { name: uk.settings.noiseVolumeSoft }));
+    expect(useSettingsStore.getState().noiseVolume).toBe('soft');
+    act(() => useSettingsStore.getState().updateSettings({ noiseVolume: 'medium' }));
+  });
+
+  it('from the library: no noise volume', async () => {
+    render(<SettingsSheet onClose={() => {}} />);
+    await openSection(S.sound);
+    expect(screen.queryByRole('radiogroup', { name: uk.settings.noiseVolume })).toBeNull();
+  });
+
   it('the time-left switch is on by default and saves', async () => {
     render(<SettingsSheet onClose={() => {}} />);
     await openSection(S.reading);
