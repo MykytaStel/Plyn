@@ -2,6 +2,21 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.35.1] — 2026-11-30
+
+Small fixes to the "Just before:" line from 0.35.
+
+### Fixed
+
+- The line no longer makes the cards shorter for the rest of the session on a small screen. If only the line doesn't fit, that one card scrolls a little until you read on.
+- Renaming a text in the library no longer hides the line: the pause is counted from when you last read, not from the last change.
+- Screen readers say "Just before:" in the app's language, and the sentence and the card each in their own language.
+- The line also appears when your saved place falls between two cards.
+
+### Under the hood
+
+- Documents remember when they were last read (`lastReadAt`). Backups carry it; older backups still import, and a new fixture checks it.
+
 ## [0.35.0] — 2026-11-30
 
 Coming back gently: opening a text after a break shows where you were, without hunting.
