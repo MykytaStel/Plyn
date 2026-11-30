@@ -66,6 +66,19 @@ describe('documents', () => {
     expect((await db.documents.get(doc.id))?.title).toBe('New name');
   });
 
+  it('a save marks the time of reading; a rename does not (0.35.1)', async () => {
+    const doc = await createDocument({ text: 'abc', totalCards: 1, fallbackTitle: 'x' });
+    const saved = await updateDocument({ ...doc, charOffset: 1 });
+    expect(saved.lastReadAt).toBe(saved.updatedAt);
+    expect((await db.documents.get(doc.id))?.lastReadAt).toBe(saved.lastReadAt);
+
+    await new Promise((r) => setTimeout(r, 5));
+    await renameDocument(doc.id, 'Renamed');
+    const renamed = await db.documents.get(doc.id);
+    expect(renamed?.updatedAt).toBeGreaterThan(saved.updatedAt);
+    expect(renamed?.lastReadAt).toBe(saved.lastReadAt);
+  });
+
   it('removes a document and its text, and returns it whole for Undo', async () => {
     const doc = await createDocument({ text: 'abc', totalCards: 1, fallbackTitle: 'x' });
     const removed = await removeDocument(doc.id);

@@ -38,6 +38,8 @@ describe('progress journal', () => {
     const stored = await db.documents.get(doc.id);
     expect(stored?.charOffset).toBe(10);
     expect(stored?.currentIndex).toBe(2);
+    // The journaled move is when the text was last read (0.35.1).
+    expect(stored?.lastReadAt).toBe(doc.updatedAt + 1);
     expect(localStorage.getItem(KEY)).toBeNull();
   });
 

@@ -145,11 +145,11 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
     seenInSession.add(startIdx);
 
     // Read the pause from the row as it came in: opening saves progress,
-    // which moves updatedAt to now.
+    // which moves it to now. A rename moves updatedAt but not lastReadAt.
     const sentence = reentrySentence({
       text: doc.text,
       charOffset: doc.charOffset,
-      lastReadAt: entry.updatedAt ?? 0,
+      lastReadAt: entry.lastReadAt ?? entry.updatedAt ?? 0,
       now: Date.now(),
       completed: !!doc.completedOnce && startIdx === cards.length - 1
     });
