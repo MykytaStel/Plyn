@@ -14,6 +14,10 @@ const TITLE = 'Без мережі';
 
 // The real service worker is the point of this journey.
 test.use({ serviceWorkers: 'allow' });
+// Known gap (0.32, TESTING.md § Firefox): Playwright's Firefox offline mode
+// fails the reload (NS_ERROR_OFFLINE) before the service worker sees it, so
+// this journey can't run there. Offline in Firefox is checked by hand.
+test.skip(({ browserName }) => browserName === 'firefox', 'Playwright Firefox offline bypasses the service worker');
 
 test('CUJ-5: load once, go offline, reload → library and reading work', async ({ page, context }) => {
   await page.goto('/');
