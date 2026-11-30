@@ -10,6 +10,7 @@ import {
   detectContentLanguage,
   type ContentLanguage
 } from '../../core/language/detectContentLanguage';
+import { engineRateFor, type RateCurve } from '../../core/speech/rateCurve';
 import { wordRangeAt, type WordRange } from '../../core/speech/wordRange';
 
 /** No word event this long after `start` means the voice reports no positions. */
@@ -121,6 +122,18 @@ export function onVoicesChanged(cb: () => void): () => void {
   return () => synth.removeEventListener('voiceschanged', cb);
 }
 
+/**
+ * How this engine treats `rate`. iOS and iPadOS (every browser there is
+ * WebKit) are non-linear (EXP-02). Found by the same feature check as
+ * `systemTextSize`, never by user agent: the iOS text style exists only on
+ * Apple systems, and only iPhone and iPad have touch.
+ */
+export function speechRateCurve(): RateCurve {
+  const appleTextStyle =
+    typeof CSS !== 'undefined' && typeof CSS.supports === 'function' && CSS.supports('font', '-apple-system-body');
+  return appleTextStyle && navigator.maxTouchPoints > 0 ? 'ios' : 'linear';
+}
+
 export function stopSpeaking(): void {
   newSession();
   if (!isTtsSupported()) return;
@@ -135,7 +148,8 @@ function createUtterance(
 ): SpeechSynthesisUtterance {
   const utterance = new SpeechSynthesisUtterance(text);
   utterance.lang = contentLanguageToSpeechTag(lang);
-  utterance.rate = options.rate ?? 1;
+  // The setting is the speed the reader wants; the engine may need another number for it (0.33).
+  utterance.rate = engineRateFor(options.rate ?? 1, speechRateCurve());
   const voice = findVoice(options.voiceURI);
   if (voice) utterance.voice = voice;
 
