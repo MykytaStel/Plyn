@@ -1,6 +1,6 @@
 # EXP-10 Localized install name and manifest
 
-Status: decided (desk research; device check pending) · Feeds: [0.29](../ROADMAP.md#0290--trust-privacy-security-about) · Time box: 1 day
+Status: decided (desk research; device check pending; part D of the [0.31 sitting](../a11y/release-0.31-sitting.md), waiting for people) · Feeds: [0.29](../ROADMAP.md#0290--trust-privacy-security-about) · Time box: 1 day
 
 ## Question
 

@@ -274,7 +274,7 @@ The detailed plan with a prompt per release is in [PHASES.md](PHASES.md).
 
 0.30 is the base for deciding what 1.0 means. A calm order of what is open:
 
-1. **Finish the gate with people:** the bug bash on iPhone, Android and desktop, the four screen-reader runs, and two or three reader sessions (EXP-08). Their findings decide 0.31.
+1. **Finish the gate with people:** the bug bash on iPhone, Android and desktop, the four screen-reader runs, and two or three reader sessions (EXP-08). Their findings decide 0.31. As of 2026-11-30 no one can run them yet; the checklist is ready ([a11y/release-0.31-sitting.md](a11y/release-0.31-sitting.md)) and the releases that need no people go first.
 2. **Toolchain majors** one per PR, as IMP-03 says: ESLint 10, then TypeScript 7 when typescript-eslint supports it.
 3. **Syllable hints:** EXP-03 is built; choose a display or drop it, so the hidden setting does not linger.
 4. **Firefox** as a weekly, non-blocking E2E project (TESTING.md § L7).

@@ -1,6 +1,6 @@
 # Manual assistive-technology runs (0.28)
 
-Status: run kit · part of [TESTING.md § L13](../TESTING.md#l13-manual-assistive-technology-runs) · the 0.28 release waits for these four runs
+Status: run kit · part of [TESTING.md § L13](../TESTING.md#l13-manual-assistive-technology-runs) · not run yet: waiting for people, together with the 0.31 sitting ([release-0.31-sitting.md](release-0.31-sitting.md))
 
 Automated checks (axe, the WCAG checks in `e2e/wcag.spec.ts`, the keyboard journeys) cannot tell what a screen reader actually says. These runs can. Each takes about 30 minutes. Use the PR preview URL, or `npm run preview`, on the real device. Start with a fresh install, or clear site data, so the onboarding shows.
 
