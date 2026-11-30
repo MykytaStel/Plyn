@@ -333,12 +333,10 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.30',
+      whatsNewVersion: '0.32',
       whatsNewItems: [
-        'Fewer bugs: Plyn passes over a thousand automatic checks before every release.',
-        'Abbreviations such as “e.g.” or “т.д.” no longer cut a sentence or a card short.',
-        'In Safari, focus goes back to the button that opened a sheet.',
-        'Settings from any older version of Plyn open without loss.'
+        'Plyn is now checked in Firefox too, every week.',
+        'The “From URL” field takes focus when you open it, so with a keyboard you don’t have to look for it above.'
       ],
       privacy: 'Privacy',
       privacyLines: [

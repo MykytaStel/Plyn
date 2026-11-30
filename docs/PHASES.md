@@ -1,6 +1,6 @@
 # Plyn phases: 0.31 → 0.50
 
-Status: draft · 2026-11-30 · current release on `main`: **0.30.0** · part of the [roadmap](ROADMAP.md)
+Status: draft · 2026-11-30 · current release on `main`: **0.32.0** · part of the [roadmap](ROADMAP.md)
 
 This continues [ROADMAP.md](ROADMAP.md) after the 0.30 quality gate. It is a direction, not a promise: the owner can reorder or cut anything, and every rule of the roadmap still holds (calm beats feature-rich, at most one new control on a main screen per release, at most five items per release, tests before change, experiments before risky features).
 
@@ -19,7 +19,7 @@ Each release below has a **prompt for a new chat**. Paste it into a fresh sessio
 | Version | Theme | Readers notice | Size | Waits for |
 |---|---|---|---|---|
 | [0.31](#0310--what-people-found) | What people found | fewer bugs | M | bug bash, L13 runs |
-| [0.32](#0320--toolchain-and-firefox) | Toolchain and Firefox | nothing | M | – |
+| [0.32](#0320--toolchain-and-firefox) ✓ | Toolchain and Firefox | a little | M | – |
 | [0.33](#0330--syllable-hints-decided) | Syllable hints decided | maybe | S–M | EXP-03 |
 | [0.34](#0340--what-10-means) | What 1.0 means | a little | M | EXP-08 |
 | [0.35](#0350--coming-back-gently) | Coming back gently | yes | M | 0.34 |
@@ -99,6 +99,8 @@ Then follow the finish protocol in docs/PHASES.md (merge into main, push origin,
 **Work:** ESLint 10 (one commit), TypeScript 7 if `typescript-eslint` supports it (otherwise write down why it waits), other majors from Dependabot one per commit; Firefox as a weekly, non-blocking Playwright project in `weekly.yml`; fix what Firefox finds.
 
 **Done when:** all gates green, visual snapshots unchanged, Firefox runs weekly and its result is in TESTING.md.
+
+**Status: done (2026-11-30).** ESLint 10; TypeScript 7 waits for `typescript-eslint` (IMP-03); `@types/node` stays on 22 with the Node pin. Firefox runs weekly; its first run found one real issue (URL import focus, fixed) and one tool gap (CUJ-5, TESTING.md).
 
 ```text
 We are working on Plyn (read AGENTS.md, docs/IMPROVEMENTS.md § IMP-03 and docs/PHASES.md § 0.32 first). Release 0.32 "Toolchain and Firefox": no visible change for readers.
