@@ -216,6 +216,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
         other: '{count} cards done! Stop here or keep reading.'
       },
       eyeBreak: 'Eye break (20-20-20): look at something far away for 10 seconds',
+      breakSuggestion: "You've been reading for a while. A short pause is fine too.",
       timerDone: 'Focus time is up — take a break or keep reading',
       timerOn: 'Gentle {minutes}-minute timer on',
       noiseOn: 'Soft brown noise on',
@@ -301,6 +302,10 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     noiseVolumeFull: 'Fuller',
     eyeBreak: 'Eye break (20-20-20)',
     eyeBreakHint: 'A quiet reminder to look away every 25 cards',
+    breakSuggestion: 'Gentle break suggestion',
+    breakSuggestionHint: 'Once per reading, after a long time with the text. No timers',
+    startInZen: 'Start in clean screen',
+    startInZenHint: 'Every text opens without panels. A tap or Esc brings them back',
     keepScreenOn: 'Keep the screen on',
     keepScreenOnHint: 'While you read or listen. After 10 minutes without moving on, the screen may turn off again',
     autoAdvance: 'Keep listening (auto-advance)',

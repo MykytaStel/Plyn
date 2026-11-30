@@ -114,12 +114,12 @@ export function ReaderView() {
   const [thoughtsFromDone, setThoughtsFromDone] = useState(false);
   const [sheet, setSheet] = useState<ActiveSheet>('none');
   const [showScrubber, setShowScrubber] = useState(false);
-  const [zenMode, setZenMode] = useState(false);
+  // Quiet mode from Settings: every text opens in zen (0.36), without a toast.
+  const [zenMode, setZenMode] = useState(() => useSettingsStore.getState().startInZen);
   const [brownNoiseOn, setBrownNoiseOn] = useState(() => isBrownNoisePlaying());
   const feedRef = useRef<HTMLDivElement>(null);
 
   const { toast, showToast } = useReaderToast();
-  useReaderNotices(showToast);
   const timerLabel = useFocusTimer(showToast);
   const leaveZen = useCallback(() => setZenMode(false), []);
   const { isDoneVisible, activeSentenceIndex, scrollToCard, advanceStep, retreatStep } =
@@ -139,6 +139,11 @@ export function ReaderView() {
     scrollToCard,
     // Moving the cards would stop the voice, and a sheet hides them: the fit waits.
     paused: isSpeaking || sheet !== 'none'
+  });
+  useReaderNotices(showToast, {
+    speaking: isSpeaking,
+    sheetOpen: sheet !== 'none',
+    onDone: isDoneVisible
   });
   useKeepScreenOn(isSpeaking);
   // Reading aloud is moving on too: the re-entry line has done its work.
@@ -264,6 +269,15 @@ export function ReaderView() {
     },
     [showToast]
   );
+
+  // Each newly opened text starts quiet again when the setting is on.
+  const openedDocRef = useRef(activeDoc?.id ?? null);
+  useEffect(() => {
+    const id = activeDoc?.id ?? null;
+    if (id === openedDocRef.current) return;
+    openedDocRef.current = id;
+    if (id && useSettingsStore.getState().startInZen) setZenMode(true);
+  }, [activeDoc?.id]);
 
   // A new volume in Settings glides the noise that is playing (0.36).
   useEffect(() => {

@@ -221,6 +221,21 @@ describe('SettingsSheet first screen (0.27)', () => {
     expect(screen.queryByRole('radiogroup', { name: uk.settings.noiseVolume })).toBeNull();
   });
 
+  it('quiet start and the break suggestion are off by default and save', async () => {
+    render(<SettingsSheet onClose={() => {}} />);
+    await openSection(S.reading);
+    for (const [name, key] of [
+      [uk.settings.startInZen, 'startInZen'],
+      [uk.settings.breakSuggestion, 'breakSuggestion']
+    ] as const) {
+      const sw = screen.getByRole('checkbox', { name }) as HTMLInputElement;
+      expect(sw.checked).toBe(false);
+      await userEvent.click(sw);
+      expect(useSettingsStore.getState()[key]).toBe(true);
+    }
+    act(() => useSettingsStore.getState().updateSettings({ startInZen: false, breakSuggestion: false }));
+  });
+
   it('the time-left switch is on by default and saves', async () => {
     render(<SettingsSheet onClose={() => {}} />);
     await openSection(S.reading);
