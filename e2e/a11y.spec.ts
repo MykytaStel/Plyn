@@ -1,6 +1,7 @@
 import {
   en,
   expect,
+  leaveAndComeBack,
   nextCard,
   openLibrarySettingsSheet,
   openReaderSettings,
@@ -90,6 +91,17 @@ for (const theme of THEMES) {
         await page.getByRole('button', { name: uk.settings.back }).click();
         await expect(page.getByRole('dialog', { name: uk.settings.title })).toBeVisible();
       }
+    });
+
+    test('reader, coming back after a pause', async ({ page }) => {
+      // 0.35: the saved card leads with what came just before.
+      await page.goto('/');
+      await startReading(page, 'Повернення', numberedText(30));
+      await nextCard(page);
+      await nextCard(page);
+      await leaveAndComeBack(page, 'Повернення', 24);
+      await expect(page.locator('.card-context.is-reentry')).toBeVisible();
+      await expectNoA11yIssues(page, `reader, coming back (${theme})`);
     });
 
     test('reader and its sheets', async ({ page }) => {
