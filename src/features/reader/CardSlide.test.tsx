@@ -3,6 +3,8 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReadingCard } from '../../core/models/types';
 import { DEFAULT_SETTINGS } from '../../services/storage/settingsStorage';
 import { useSettingsStore } from '../../store/useSettingsStore';
+import { en } from '../../i18n/locales/en';
+import { uk } from '../../i18n/locales/uk';
 import { CardSlide } from './CardSlide';
 
 vi.mock('../../services/speech/tts', () => ({ speakSingleWord: vi.fn() }));
@@ -111,5 +113,53 @@ describe('CardSlide syllable hints (0.33)', () => {
     useSettingsStore.setState({ syllableHints: true });
     const { container } = renderCard('Understanding responsibility matters.');
     expect(container.querySelector('.syl')).toBeNull();
+  });
+});
+
+describe('CardSlide re-entry line (0.35)', () => {
+  it('shows the labelled sentence and lets a screen reader hear it', () => {
+    const { container } = renderCard('Ранок був тихий.', {
+      previousSnippet: 'хвіст попередньої',
+      reentrySentence: 'Дощ ішов.'
+    });
+    const lines = container.querySelectorAll('.card-context');
+    expect(lines).toHaveLength(1);
+    const line = lines[0];
+    expect(line.classList.contains('is-reentry')).toBe(true);
+    expect(line.textContent).toBe(`${uk.reader.reentryLabel} Дощ ішов.`);
+    expect(line.getAttribute('aria-hidden')).toBeNull();
+  });
+
+  it('keeps the quiet tail line otherwise', () => {
+    const { container } = renderCard('Ранок був тихий.', { previousSnippet: 'хвіст' });
+    const line = container.querySelector('.card-context')!;
+    expect(line.classList.contains('is-reentry')).toBe(false);
+    expect(line.textContent).toBe('…хвіст');
+    expect(line.getAttribute('aria-hidden')).toBe('true');
+  });
+});
+
+describe('CardSlide re-entry line language', () => {
+  it('takes its lang from the sentence, not from the card', () => {
+    const { container } = renderCard('A calm reader for long texts, one card at a time.', {
+      reentrySentence: 'Їх читають одну за одною, спокійно і без поспіху.'
+    });
+    expect(container.querySelector('.card-slide')?.getAttribute('lang')).toBe('en');
+    // The label is UI copy; the sentence is content.
+    expect(container.querySelector('.card-context.is-reentry')?.getAttribute('lang')).toBe('uk');
+    expect(container.querySelector('.card-context.is-reentry > span[lang]:not(.card-context-label)')?.getAttribute('lang')).toBe('uk');
+  });
+});
+
+describe('CardSlide re-entry line in an English UI', () => {
+  it('keeps the label in the UI language and the sentence in its own', () => {
+    useSettingsStore.setState({ ...DEFAULT_SETTINGS, language: 'en' });
+    const { container } = renderCard('Ранок був тихий.', {
+      reentrySentence: 'Їх читають одну за одною, спокійно і без поспіху.'
+    });
+    const line = container.querySelector('.card-context.is-reentry')!;
+    expect(line.getAttribute('lang')).toBe('en');
+    expect(line.textContent?.startsWith(en.reader.reentryLabel)).toBe(true);
+    expect(line.querySelector('span:not(.card-context-label)')?.getAttribute('lang')).toBe('uk');
   });
 });

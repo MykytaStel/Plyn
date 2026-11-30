@@ -1,5 +1,7 @@
 import {
   expect,
+  leaveAndComeBack,
+  nextCard,
   openLibrarySettingsSheet,
   openSettingsSection,
   reader,
@@ -58,6 +60,17 @@ for (const theme of THEMES) {
         await expect(page.getByRole('main', { name: uk.library.mainLabel })).toBeVisible();
         await settle(page);
         await expect(page).toHaveScreenshot(`library-empty-${theme}.png`);
+      });
+
+      test('reader card, coming back', async ({ page }) => {
+        // 0.35: after a long pause the saved card shows what came just before.
+        await page.goto('/');
+        await startReading(page, 'Візуальна перевірка', MIXED_TEXT);
+        await nextCard(page);
+        await leaveAndComeBack(page, 'Візуальна перевірка', 24);
+        await expect(page.locator('.card-context.is-reentry')).toBeVisible();
+        await settle(page);
+        await expect(reader(page)).toHaveScreenshot(`reader-coming-back-${theme}.png`);
       });
 
       test.describe('spoken word', () => {

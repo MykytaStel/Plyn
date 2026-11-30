@@ -37,3 +37,18 @@
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
 }
+
+/* 0.35: after a long pause, the saved card shows what came just before. */
+.card-context.is-reentry {
+  /* Never clamped: the end of the sentence is the part that matters, and
+     REENTRY_MAX_CHARS keeps the line to about three lines on a phone. */
+  white-space: normal;
+  font-size: 0.875rem;
+  line-height: 1.45;
+  opacity: 1;
+}
+
+.card-context-label {
+  font-weight: 600;
+  color: var(--text);
+}

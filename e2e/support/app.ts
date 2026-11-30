@@ -234,3 +234,55 @@ export async function savedFile(
     () => (window as unknown as { __sharedFile: Promise<{ name: string; text: string }> }).__sharedFile
   );
 }
+
+/**
+ * 0.35: the reader leaves a text and comes back `hours` later. The app only
+ * learns about time through the document's `updatedAt` and `Date.now()`, so
+ * the stored `updatedAt` (and the progress journal's `at`, the time of the
+ * last move, if a place is still journaled) is moved back by `hours`, then the app starts again
+ * (a reload, as after a night) and the text is opened from the library.
+ * A faked page clock is avoided on purpose: `clock.install()` also fakes
+ * requestAnimationFrame (the scroll to the saved card then races the real
+ * IntersectionObserver), and `clock.setFixedTime()` freezes `Date.now()`,
+ * which the reader uses to tell keys from scrolling.
+ */
+export async function leaveAndComeBack(page: Page, title: string, hours: number): Promise<void> {
+  const offset = await visibleCardOffset(page, title);
+  await page.getByRole('button', { name: uk.reader.library, exact: true }).click();
+  await expect(page.getByRole('main', { name: uk.library.mainLabel })).toBeVisible();
+  // Leaving writes the place; age it only after that write has landed.
+  await expectStoredOffset(page, title, offset);
+  const doc = (await storedDocs(page)).find((d) => d.title === title);
+  if (!doc) throw new Error(`no stored document "${title}"`);
+  await page.evaluate(
+    ({ id, ms }) =>
+      new Promise<void>((resolve, reject) => {
+        const key = 'plyn_progress_journal_v1';
+        const journal = localStorage.getItem(key);
+        if (journal) {
+          const entry = JSON.parse(journal) as { at: number };
+          localStorage.setItem(key, JSON.stringify({ ...entry, at: entry.at - ms }));
+        }
+        const open = indexedDB.open('plyn_library_v2');
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction('documents', 'readwrite');
+          const store = tx.objectStore('documents');
+          const get = store.get(id);
+          get.onsuccess = () => store.put({ ...get.result, updatedAt: get.result.updatedAt - ms });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+    { id: doc.id, ms: hours * 60 * 60 * 1000 }
+  );
+  await page.reload();
+  const library = page.getByRole('main', { name: uk.library.mainLabel });
+  await expect(library).toBeVisible();
+  await library.getByRole('button', { name: new RegExp(title) }).first().click();
+  await expect(reader(page)).toBeVisible();
+}

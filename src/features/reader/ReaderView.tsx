@@ -12,7 +12,7 @@ import {
   Square,
   Volume2
 } from 'lucide-react';
-import type { CardLengthPreset } from '../../core/models/types';
+import type { CardLengthPreset, ReadingCard } from '../../core/models/types';
 import {
   chapterEndFromStarts,
   chapterStartIndices,
@@ -70,6 +70,11 @@ function getPreviousTailSnippet(prevText?: string): string | undefined {
   return (firstSpace > 0 ? slice.slice(firstSpace + 1) : slice).trim();
 }
 
+/** Whether the card holds this character offset (re-entry follows the place, not an index). */
+function holdsOffset(card: ReadingCard, offset: number): boolean {
+  return offset >= card.startOffset && offset < card.endOffset;
+}
+
 /** Composition of the reader: state lives in the hooks under ./hooks (IMP-08). */
 export function ReaderView() {
   const i18n = useI18n();
@@ -79,6 +84,8 @@ export function ReaderView() {
   const activeDoc = useReaderStore((s) => s.activeDoc);
   const cards = useReaderStore((s) => s.cards);
   const currentIndex = useReaderStore((s) => s.currentIndex);
+  const reentry = useReaderStore((s) => s.reentry);
+  const clearReentry = useReaderStore((s) => s.clearReentry);
   const microGoalTarget = useReaderStore((s) => s.microGoalTarget);
   const microGoalCount = useReaderStore((s) => s.microGoalCount);
   const microGoalCompleted = useReaderStore((s) => s.microGoalCompleted);
@@ -131,6 +138,10 @@ export function ReaderView() {
     paused: isSpeaking || sheet !== 'none'
   });
   useKeepScreenOn(isSpeaking);
+  // Reading aloud is moving on too: the re-entry line has done its work.
+  useEffect(() => {
+    if (isSpeaking) clearReentry();
+  }, [isSpeaking, clearReentry]);
   const docChapters = activeDoc?.chapters;
   // Per-document work, so a card change does not redo O(n) (0.27).
   const wordPrefix = useMemo(() => cumulativeWords(cards), [cards]);
@@ -176,9 +187,19 @@ export function ReaderView() {
       source
     });
     if (!announce) return;
+    // After a long pause, what came just before is heard first (0.35).
+    const back = useReaderStore.getState().reentry;
+    const context =
+      source === 'open' && back && holdsOffset(card, back.offset)
+        ? `${currentI18n().m.reader.reentryLabel} ${back.sentence}`
+        : null;
     setAnnouncement((prev) => ({
       seq: prev.seq + 1,
-      text: announcementText(card.text, chapterStartingIn(now.docChapters, card)?.title ?? null),
+      text: announcementText(
+        card.text,
+        chapterStartingIn(now.docChapters, card)?.title ?? null,
+        context
+      ),
       lang: detectContentLanguage(card.text)
     }));
   }, [docId, currentIndex]);
@@ -584,6 +605,9 @@ export function ReaderView() {
               card={card}
               previousSnippet={
                 idx > 0 ? getPreviousTailSnippet(cards[idx - 1]?.text) : undefined
+              }
+              reentrySentence={
+                reentry && holdsOffset(card, reentry.offset) ? reentry.sentence : undefined
               }
               total={total}
               anchorMode={anchorMode}

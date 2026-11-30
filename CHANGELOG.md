@@ -2,6 +2,24 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.35.0] — 2026-11-30
+
+Coming back gently: opening a text after a break shows where you were, without hunting.
+
+### Added
+
+- When you open a text after a break of 8 hours or more, the card you stopped on starts with a quiet "Just before:" line: the last full sentence you read. It goes away as soon as you read on. There is nothing to turn on, and your place stays exactly where it was.
+- Screen readers hear that line first, then the card.
+
+### Changed
+
+- Settings → About lists what's new in 0.35.
+
+### Under the hood
+
+- The line comes from the text before your saved place (a character position), never from a card number, so it works with any card length.
+- A new end-to-end journey checks coming back after a day.
+
 ## [0.34.0] — 2026-11-30
 
 No change in the app: groundwork for deciding what 1.0 means.
