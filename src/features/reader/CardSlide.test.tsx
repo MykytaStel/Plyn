@@ -3,6 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { ReadingCard } from '../../core/models/types';
 import { DEFAULT_SETTINGS } from '../../services/storage/settingsStorage';
 import { useSettingsStore } from '../../store/useSettingsStore';
+import { uk } from '../../i18n/locales/uk';
 import { CardSlide } from './CardSlide';
 
 vi.mock('../../services/speech/tts', () => ({ speakSingleWord: vi.fn() }));
@@ -111,5 +112,28 @@ describe('CardSlide syllable hints (0.33)', () => {
     useSettingsStore.setState({ syllableHints: true });
     const { container } = renderCard('Understanding responsibility matters.');
     expect(container.querySelector('.syl')).toBeNull();
+  });
+});
+
+describe('CardSlide re-entry line (0.35)', () => {
+  it('shows the labelled sentence and lets a screen reader hear it', () => {
+    const { container } = renderCard('Ранок був тихий.', {
+      previousSnippet: 'хвіст попередньої',
+      reentrySentence: 'Дощ ішов.'
+    });
+    const lines = container.querySelectorAll('.card-context');
+    expect(lines).toHaveLength(1);
+    const line = lines[0];
+    expect(line.classList.contains('is-reentry')).toBe(true);
+    expect(line.textContent).toBe(`${uk.reader.reentryLabel} Дощ ішов.`);
+    expect(line.getAttribute('aria-hidden')).toBeNull();
+  });
+
+  it('keeps the quiet tail line otherwise', () => {
+    const { container } = renderCard('Ранок був тихий.', { previousSnippet: 'хвіст' });
+    const line = container.querySelector('.card-context')!;
+    expect(line.classList.contains('is-reentry')).toBe(false);
+    expect(line.textContent).toBe('…хвіст');
+    expect(line.getAttribute('aria-hidden')).toBe('true');
   });
 });

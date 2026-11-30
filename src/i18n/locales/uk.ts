@@ -199,6 +199,8 @@ Plyn прибирає це перевантаження. Замість неск
     scrubberTitle: 'Швидкий перехід',
     cardOf: 'Картка {current} з {total}',
     cardRole: 'картка',
+    /** Before the last sentence read, on the saved card after a long pause (0.35). */
+    reentryLabel: 'Перед цим:',
     cardsLabel: 'Картки тексту',
     navLabel: 'Навігація по картках',
     prev: 'Попередня картка',

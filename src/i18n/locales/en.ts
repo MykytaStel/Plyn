@@ -187,6 +187,8 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     scrubberTitle: 'Quick jump',
     cardOf: 'Card {current} of {total}',
     cardRole: 'card',
+    /** Before the last sentence read, on the saved card after a long pause (0.35). */
+    reentryLabel: 'Just before:',
     cardsLabel: 'Text cards',
     navLabel: 'Card navigation',
     prev: 'Previous card',

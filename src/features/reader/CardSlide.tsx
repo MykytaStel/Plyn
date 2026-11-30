@@ -13,6 +13,8 @@ import { SyllableWord } from './SyllableWord';
 interface CardSlideProps {
   card: ReadingCard;
   previousSnippet?: string;
+  /** The last sentence before the saved place, after a long pause (0.35). */
+  reentrySentence?: string;
   total: number;
   anchorMode: boolean;
   sentenceFocus: boolean;
@@ -111,6 +113,7 @@ function sentenceOffsets(text: string, sentences: string[]): number[] {
 export const CardSlide = memo(function CardSlide({
   card,
   previousSnippet,
+  reentrySentence,
   total,
   anchorMode,
   sentenceFocus,
@@ -151,11 +154,16 @@ export const CardSlide = memo(function CardSlide({
       })}
     >
       <div className="card-body">
-        {previousSnippet && (
+        {reentrySentence ? (
+          <p className="card-context is-reentry">
+            <span className="card-context-label">{i18n.m.reader.reentryLabel}</span>{' '}
+            {reentrySentence}
+          </p>
+        ) : previousSnippet ? (
           <p className="card-context" aria-hidden="true">
             …{previousSnippet}
           </p>
-        )}
+        ) : null}
         <p className="card-text">
           {useSentenceHighlight && sentences
             ? sentences.map((sentence, idx) => (
