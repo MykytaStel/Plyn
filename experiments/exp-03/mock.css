@@ -1,0 +1,11 @@
+.mock-bar { position: sticky; top: 0; z-index: 2; background: #222; color: #fff; padding: .6rem 1rem; display: flex; flex-wrap: wrap; gap: .4rem 1rem; align-items: center; font-family: system-ui, sans-serif; }
+.mock-bar button { font: inherit; padding: .3rem .7rem; border-radius: .4rem; border: 1px solid #666; background: #333; color: #fff; cursor: pointer; }
+.mock-bar button[aria-pressed='true'] { background: #fff; color: #000; }
+.mock-theme { background: var(--bg); color: var(--text); padding: 1rem; }
+.mock-theme h1, .mock-cell h2 { margin: 0 0 .5rem; font: 600 .8rem system-ui, sans-serif; color: var(--text-muted); text-transform: uppercase; letter-spacing: .05em; }
+.mock-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(18rem, 1fr)); gap: 1rem; }
+.mock-cell .card-body { max-width: none; }
+
+.mock-word[data-syllables='dot'] .mock-b::before { content: '\2060\00b7\2060'; color: var(--text-muted); }
+.mock-word[data-syllables='gap'] .mock-b { padding-inline: 0.08em; }
+.mock-word[data-syllables='tone'] .mock-even { color: var(--text-muted); }

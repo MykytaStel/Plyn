@@ -266,7 +266,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     timeLeft: 'Show time left',
     timeLeftHint: 'About how long until the end of the chapter or text, at your pace',
     syllableHints: 'Syllables in long words',
-    syllableHintsHint: 'Gently marks the syllables of long words. The text itself doesn’t change',
+    syllableHintsHint: 'Gently sets apart the syllables of long Ukrainian words. Not shown with Anchor',
     aidsOff: 'Off',
     backupSave: 'Save a backup',
     backupRestore: 'Restore from a backup',
@@ -333,10 +333,10 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.32',
+      whatsNewVersion: '0.33',
       whatsNewItems: [
-        'Plyn is now checked in Firefox too, every week.',
-        'The “From URL” field takes focus when you open it, so with a keyboard you don’t have to look for it above.'
+        'Syllables in long words, in Settings → Aids: every other syllable is a little lighter. Ukrainian text only, off by default.',
+        'On iPhone and iPad, read-aloud speeds now sound like their labels: 0.75× is slower, 1.5× is not too fast.'
       ],
       privacy: 'Privacy',
       privacyLines: [

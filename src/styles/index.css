@@ -10,6 +10,7 @@
 @import 'controls.css';
 @import '../features/library/library.css';
 @import '../features/reader/reader.css';
+@import '../features/reader/syllable-hints.css';
 @import '../features/shared/sheets.css';
 @import '../features/achievements/achievements.css';
 @import '../features/reader/bookmarks.css';

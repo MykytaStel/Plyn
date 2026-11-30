@@ -94,6 +94,15 @@ describe('SettingsSheet first screen (0.27)', () => {
     expect(screen.getByRole('button', { name: `${S.aids}, ${sentenceCase(uk.settings.summary.aids.anchor, 'uk')}` })).toBeTruthy();
   });
 
+  it('offers syllable hints in Aids, off by default (0.33)', async () => {
+    render(<SettingsSheet onClose={() => {}} />);
+    await openSection(S.aids);
+    const toggle = screen.getByRole('checkbox', { name: uk.settings.syllableHints });
+    expect((toggle as HTMLInputElement).checked).toBe(false);
+    await userEvent.click(toggle);
+    expect(useSettingsStore.getState().syllableHints).toBe(true);
+  });
+
   it('opens a section with focus on its heading, and back returns focus to the row', async () => {
     render(<SettingsSheet onClose={() => {}} />);
     const heading = await openSection(S.sound);

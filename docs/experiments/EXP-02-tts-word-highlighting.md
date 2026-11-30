@@ -68,3 +68,5 @@ Not covered: rate 1.25 (it lies between rates that worked), English on iOS, a la
 2. Trim trailing punctuation from the highlighted range instead of trusting `charLength` as is.
 3. Hide the highlight for the current utterance if no word event arrives within 3 s of `start`, and remember "unsupported" for that voice for the session. Detect by behaviour, never by user agent.
 4. A static highlight only (no animated movement), off by default, a switch in Settings.
+
+**Follow-up (0.33): iOS speed steps.** The timings above (0.75 → 26 s, 1 → 24 s, 1.5 → 10 s) are now the samples in `src/core/speech/rateCurve.ts`. On iOS and iPadOS (found by feature, not user agent), each preset is turned into the engine rate that gives that speed: 0.75 → 0.19, 1 → 1, 1.25 → 1.09, 1.5 → 1.18. The 0.75 value is extrapolated below the measured range and still needs a listen on an iPhone; if it is off, correct the samples.

@@ -67,3 +67,49 @@ describe('CardSlide spoken word', () => {
     expect(speakSingleWord).toHaveBeenCalledWith('Ранок', 'lesya');
   });
 });
+
+describe('CardSlide syllable hints (0.33)', () => {
+  const UK = 'Самостійність важлива.';
+  const text = (c: HTMLElement) => c.querySelector('.card-text')?.textContent;
+
+  it('draws nothing while the setting is off (the default)', () => {
+    const { container } = renderCard(UK);
+    expect(container.querySelector('.syl')).toBeNull();
+    expect(text(container)).toBe(UK);
+  });
+
+  it('tones every other syllable of a long Ukrainian word, keeping the text', () => {
+    useSettingsStore.setState({ syllableHints: true });
+    const { container } = renderCard(UK);
+    const pieces = [...container.querySelectorAll('.syl')].map((s) => s.textContent);
+    expect(pieces).toEqual(['Са', 'мо', 'стій', 'ність']);
+    expect([...container.querySelectorAll('.syl-even')].map((s) => s.textContent)).toEqual(['мо', 'ність']);
+    // «важлива» has three syllables: below the threshold, left plain.
+    expect(text(container)).toBe(UK);
+  });
+
+  it('keeps the spoken-word mark on a hinted word', () => {
+    useSettingsStore.setState({ syllableHints: true });
+    const { container } = renderCard(UK, { spokenRange: { start: 0, end: 13 } });
+    expect(container.querySelector('.is-spoken')?.textContent).toBe('Самостійність');
+  });
+
+  it('works inside sentence focus', () => {
+    useSettingsStore.setState({ syllableHints: true });
+    const { container } = renderCard('Так. Самостійність важлива.', { sentenceFocus: true });
+    expect(container.querySelectorAll('.sentence-segment')[1].querySelectorAll('.syl')).toHaveLength(4);
+  });
+
+  it('gives way to Anchor', () => {
+    useSettingsStore.setState({ syllableHints: true });
+    const { container } = renderCard(UK, { anchorMode: true });
+    expect(container.querySelector('.syl')).toBeNull();
+    expect(container.querySelector('.anchor-lead')).not.toBeNull();
+  });
+
+  it('leaves English cards alone', () => {
+    useSettingsStore.setState({ syllableHints: true });
+    const { container } = renderCard('Understanding responsibility matters.');
+    expect(container.querySelector('.syl')).toBeNull();
+  });
+});

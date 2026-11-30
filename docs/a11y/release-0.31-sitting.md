@@ -46,6 +46,7 @@ Do it on the installed PWA. `P` pass, `F` fail (write what you saw), `-` not run
 | A15 | Settings → About shows the version; "More about privacy" opens the privacy page, also in airplane mode. |
 | A16 | (Done in part D.) |
 | A17 | With a keyboard on iPad or a Mac (Safari): open and close a sheet; focus returns to the button that opened it. |
+| A18 | (0.33) Read one card aloud at 0.75×, 1× and 1.5×: each step sounds slower / normal / faster, none painfully slow. Turn on Settings → Aids → Syllables: long words show a calm tone, also in all four themes. |
 
 ## B. Screen-reader runs (L13)
 
@@ -114,6 +115,7 @@ A. Release checklist (P / F / -)
 | A14 |  |  |  |
 | A15 |  |  |  |
 | A17 | (iPad/Mac): |  |  |
+| A18 |  |  |  |
 
 B. Screen readers (P / F / -)
 | Platform        | OS | Browser | 1 | 2 | 3 | 4 | 5 | 6 | 7 | 8 | Contrast | Motion | Double-read on swipe? | Notes |

@@ -1,0 +1,6 @@
+/* Syllable hints (EXP-03, 0.33): every other syllable of a long word in a
+   softer tone. Colour only, so nothing reflows. --text-muted is at least 4.5:1
+   on --surface in every theme; forced colours replace it. */
+.syl-even {
+  color: var(--text-muted);
+}

@@ -7,6 +7,8 @@ import { useI18n } from '../../i18n';
 import type { WordRange } from '../../core/speech/wordRange';
 import { speakSingleWord } from '../../services/speech/tts';
 import { useSettingsStore } from '../../store/useSettingsStore';
+import { SYLLABLE_HINT_MIN, syllableBreaks } from '../../core/syllables/syllables';
+import { SyllableWord } from './SyllableWord';
 
 interface CardSlideProps {
   card: ReadingCard;
@@ -39,7 +41,8 @@ function renderInteractiveWords(
   text: string,
   anchorMode: boolean,
   baseOffset = 0,
-  spoken: WordRange | null = null
+  spoken: WordRange | null = null,
+  syllables = false
 ) {
   const tokens = tokenizeWithAnchors(text);
   let pos = baseOffset;
@@ -49,6 +52,8 @@ function renderInteractiveWords(
       const fullWord = `${token.lead}${token.rest}`;
       pos += fullWord.length;
       const isSpoken = overlaps(from, pos, spoken);
+      const breaks = syllables ? syllableBreaks(fullWord) : [];
+      const hinted = breaks.length + 1 >= SYLLABLE_HINT_MIN;
       return (
         // eslint-disable-next-line jsx-a11y/no-static-element-interactions -- double-click to hear a word is a pointer extra; the keyboard reads the whole card (S).
         <span
@@ -59,7 +64,9 @@ function renderInteractiveWords(
             speakWord(fullWord);
           }}
         >
-          {anchorMode ? (
+          {hinted ? (
+            <SyllableWord text={fullWord} breaks={breaks} />
+          ) : anchorMode ? (
             <>
               <span className="anchor-lead">{token.lead}</span>
               {token.rest}
@@ -124,6 +131,9 @@ export const CardSlide = memo(function CardSlide({
   );
 
   const lang = useMemo(() => detectContentLanguage(card.text), [card.text]);
+  const syllableHints = useSettingsStore((s) => s.syllableHints);
+  // Ukrainian cards only; Anchor wins so a word never carries two kinds of emphasis (0.33).
+  const syllables = syllableHints && !anchorMode && lang === 'uk';
 
   const useSentenceHighlight = Boolean(
     sentences && sentences.length > 1 && isActiveCard
@@ -155,11 +165,11 @@ export const CardSlide = memo(function CardSlide({
                     idx === activeSentenceIndex ? 'is-focused' : 'is-dimmed'
                   }`}
                 >
-                  {renderInteractiveWords(sentence, anchorMode, offsets[idx], spokenRange)}
+                  {renderInteractiveWords(sentence, anchorMode, offsets[idx], spokenRange, syllables)}
                   {idx < sentences.length - 1 ? ' ' : ''}
                 </span>
               ))
-            : renderInteractiveWords(card.text, anchorMode, 0, spokenRange)}
+            : renderInteractiveWords(card.text, anchorMode, 0, spokenRange, syllables)}
         </p>
         {card.index === 0 && total > 1 && (
           <div className="card-hint" lang={i18n.locale}>

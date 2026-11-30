@@ -27,8 +27,6 @@ export interface SummaryContext {
   /** "72 kB", or '' while unknown or unsupported. */
   storageLabel: string;
   isReader: boolean;
-  /** Syllable hints are offered (EXP-03); a hidden option is never named. */
-  showSyllables: boolean;
   /** This device's name for a voiceURI, if the voice is here. */
   voiceName?: (uri: string) => string | undefined;
 }
@@ -45,7 +43,7 @@ export function sentenceCase(line: string, locale: string): string {
 export function settingsSummary(
   section: SettingsSection,
   s: UserSettings,
-  { i18n, timerMinutes, storageLabel, isReader, showSyllables, voiceName }: SummaryContext
+  { i18n, timerMinutes, storageLabel, isReader, voiceName }: SummaryContext
 ): string {
   const t = i18n.m.settings;
   const parts: string[] = [];
@@ -62,7 +60,7 @@ export function settingsSummary(
     case 'aids':
       if (s.anchorMode) parts.push(t.summary.aids.anchor);
       if (s.sentenceFocus) parts.push(t.summary.aids.sentenceFocus);
-      if (showSyllables && s.syllableHints) parts.push(t.summary.aids.syllables);
+      if (s.syllableHints) parts.push(t.summary.aids.syllables);
       if (parts.length === 0) parts.push(t.aidsOff);
       break;
     case 'sound': {

@@ -10,6 +10,7 @@ import {
   speakCardText,
   speakPreview,
   speakSingleWord,
+  speechRateCurve,
   stopSpeaking
 } from './tts';
 
@@ -220,5 +221,47 @@ describe('review fixes', () => {
     stopSpeaking();
     vi.advanceTimersByTime(VOICES_WAIT_MS);
     expect(fake.spoken).toHaveLength(0);
+  });
+});
+
+describe('read-aloud speed on iOS (0.33, EXP-02)', () => {
+  /** Pretends to be iPhone / iPad WebKit by its features, not its user agent. */
+  function pretendIos(on: boolean) {
+    vi.stubGlobal('CSS', { supports: (prop: string, value: string) => on && prop === 'font' && value === '-apple-system-body' });
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: on ? 5 : 0, configurable: true });
+  }
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, configurable: true });
+  });
+
+  it('gives a linear engine the preset as is', () => {
+    pretendIos(false);
+    expect(speechRateCurve()).toBe('linear');
+    speakCardText(UK, { rate: 1.5 });
+    expect(fake.spoken[0].rate).toBe(1.5);
+  });
+
+  it('turns each preset into the iOS engine rate for that speed', () => {
+    pretendIos(true);
+    expect(speechRateCurve()).toBe('ios');
+    const rates = ([0.75, 1, 1.25, 1.5] as const).map((rate) => {
+      speakCardText(UK, { rate });
+      return fake.spoken[fake.spoken.length - 1].rate;
+    });
+    expect(rates).toEqual([0.19, 1, 1.09, 1.18]);
+  });
+
+  it('a Mac with the Apple text style but no touch stays linear', () => {
+    pretendIos(true);
+    Object.defineProperty(navigator, 'maxTouchPoints', { value: 0, configurable: true });
+    expect(speechRateCurve()).toBe('linear');
+  });
+
+  it('a queued card uses the same curve', () => {
+    pretendIos(true);
+    speakCardText(UK, { rate: 1.5 });
+    queueCardText(EN, { rate: 1.5 });
+    expect(fake.spoken.map((u) => u.rate)).toEqual([1.18, 1.18]);
   });
 });
