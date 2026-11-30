@@ -344,10 +344,11 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.35',
+      whatsNewVersion: '0.36',
       whatsNewItems: [
-        'Coming back is easier: open a text after a break of 8 hours or more, and the card starts with a quiet "Just before:" line, the last sentence you read.',
-        'The line goes away as soon as you read on. There is nothing to turn on, and your place stays where it was.'
+        'Reading → "Start in clean screen": every text opens without panels. A tap or Esc brings them back.',
+        'Sound → "Noise volume": soft, medium or fuller. The noise now fades in and out more gently, and the W key turns it on while you read.',
+        'Reading → "Gentle break suggestion": after a long read, one quiet note says a pause is fine too. No timers, no counters.'
       ],
       privacy: 'Privacy',
       privacyLines: [

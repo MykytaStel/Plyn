@@ -273,6 +273,38 @@ test('Escape leaves zen first, then the reader', async ({ page }) => {
   await leaveReader(page);
 });
 
+test('W turns brown noise on and off, in either layout (0.36)', async ({ page }) => {
+  await page.goto('/');
+  await startWithKeyboard(page, 'Шум', numberedText(30));
+  await page.keyboard.press('KeyW');
+  await expect(page.getByText(uk.reader.toasts.noiseOn)).toBeVisible();
+  await pressInUkrainianLayout(page, 'KeyW', 'ц');
+  await expect(page.getByText(uk.reader.toasts.noiseOff)).toBeVisible();
+  // The cards still turn: the key did not take focus anywhere.
+  await page.keyboard.press('Space');
+  await expectCard(page, 1);
+  await leaveReader(page);
+});
+
+test.describe('start in quiet mode (0.36)', () => {
+  test.use({ settings: { startInZen: true } });
+
+  test('a text opens without panels; Escape brings them back, Z hides them again', async ({ page }) => {
+    await page.goto('/');
+    await startWithKeyboard(page, 'Тихий старт', numberedText(30));
+    await expect(reader(page)).toHaveClass(/is-zen/);
+    await page.keyboard.press('Space');
+    await expectCard(page, 1);
+    await page.keyboard.press('Escape');
+    await expect(reader(page)).not.toHaveClass(/is-zen/);
+    await expect(page.locator('.reader-header')).toBeVisible();
+    await page.keyboard.press('KeyZ');
+    await expect(reader(page)).toHaveClass(/is-zen/);
+    await page.keyboard.press('Escape');
+    await leaveReader(page);
+  });
+});
+
 test('progress button → scrubber → arrows move the card; the progress is stored', async ({ page }) => {
   await page.goto('/');
   await startWithKeyboard(page, 'Скраббер', numberedText(60));
