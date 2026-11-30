@@ -505,7 +505,8 @@ test.describe('Library', () => {
     await page.goto('/');
     await tabTo(page, uk.library.fromUrl);
     await page.keyboard.press('Enter');
-    await tabTo(page, uk.library.urlLabel);
+    // The field opens above the button and takes focus (0.32, found by Firefox).
+    await expect(page.getByRole('textbox', { name: uk.library.urlLabel })).toBeFocused();
     await page.keyboard.type('https://example.org/article');
     await page.keyboard.press('Enter');
     await expect(page.getByLabel(uk.library.titleLabel)).toHaveValue('Стаття з мережі');
