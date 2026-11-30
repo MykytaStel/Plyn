@@ -1,6 +1,7 @@
 import { act, render, screen, waitFor } from '@testing-library/react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { splitTextIntoCards } from '../../core/splitter/splitter';
+import { en } from '../../i18n/locales/en';
 import { uk } from '../../i18n/locales/uk';
 import { DEFAULT_SETTINGS } from '../../services/storage/settingsStorage';
 import { useReaderStore } from '../../store/useReaderStore';
@@ -68,6 +69,37 @@ describe('reader re-entry line (0.35)', () => {
         `${uk.reader.reentryLabel} Речення перед місцем. ${cards[2].text.trim()}`
       )
     );
+  });
+
+  it('speaks each part in its own language (0.35.1)', async () => {
+    // English UI, a Ukrainian sentence before the place, an English card.
+    useSettingsStore.setState({ ...DEFAULT_SETTINGS, language: 'en' });
+    const enText = 'A calm card in English, read one at a time.';
+    useReaderStore.setState({
+      activeDoc: {
+        id: 'mixed',
+        title: 'T',
+        text: `Їх читають одну за одною. ${enText}`,
+        charOffset: 26,
+        createdAt: 0,
+        updatedAt: 0,
+        bookmarkOffsets: []
+      } as never,
+      cards: [{ index: 0, text: enText, startOffset: 26, endOffset: 26 + enText.length }],
+      currentIndex: 0,
+      reentry: { offset: 26, sentence: 'Їх читають одну за одною.' }
+    });
+    const { container } = render(<ReaderView />);
+    const live = container.querySelector<HTMLElement>('[aria-live="polite"].sr-only')!;
+    await waitFor(() => expect(live.textContent).toContain(enText));
+    expect(live.textContent).toBe(`${en.reader.reentryLabel} Їх читають одну за одною. ${enText}`);
+    expect(live.getAttribute('lang')).toBe('en');
+    const parts = [...live.querySelectorAll('span[lang]')].map((el) => [el.textContent, el.getAttribute('lang')]);
+    expect(parts).toEqual([
+      [en.reader.reentryLabel, 'en'],
+      ['Їх читають одну за одною.', 'uk'],
+      [enText, 'en']
+    ]);
   });
 
   it('is gone after a move to the next card', () => {

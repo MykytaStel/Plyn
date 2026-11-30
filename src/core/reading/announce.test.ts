@@ -83,20 +83,6 @@ describe('announcementText', () => {
     expect(announcementText('Текст картки', null)).toBe('Текст картки');
     expect(announcementText('Текст картки', '  ')).toBe('Текст картки');
   });
-
-  it('leads with the re-entry context when there is one', () => {
-    expect(announcementText('Текст', null, 'Перед цим: Речення.')).toBe(
-      'Перед цим: Речення. Текст'
-    );
-    expect(announcementText('Текст', 'Розділ 2', 'Перед цим: Речення.')).toBe(
-      'Перед цим: Речення. Розділ 2. Текст'
-    );
-  });
-
-  it('ignores a blank context', () => {
-    expect(announcementText('Текст', null, '  ')).toBe('Текст');
-    expect(announcementText('Текст', null, null)).toBe('Текст');
-  });
 });
 
 describe('shouldAnnounceDone', () => {
