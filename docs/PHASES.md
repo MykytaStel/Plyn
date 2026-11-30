@@ -1,6 +1,6 @@
 # Plyn phases: 0.31 → 0.50
 
-Status: draft · 2026-11-30 · current release on `main`: **0.33.0** · part of the [roadmap](ROADMAP.md)
+Status: draft · 2026-11-30 · current release on `main`: **0.34.0** · part of the [roadmap](ROADMAP.md)
 
 This continues [ROADMAP.md](ROADMAP.md) after the 0.30 quality gate. It is a direction, not a promise: the owner can reorder or cut anything, and every rule of the roadmap still holds (calm beats feature-rich, at most one new control on a main screen per release, at most five items per release, tests before change, experiments before risky features).
 
@@ -21,7 +21,7 @@ Each release below has a **prompt for a new chat**. Paste it into a fresh sessio
 | [0.31](#0310--what-people-found) | What people found | fewer bugs | M | bug bash, L13 runs |
 | [0.32](#0320--toolchain-and-firefox) ✓ | Toolchain and Firefox | a little | M | – |
 | [0.33](#0330--syllable-hints-decided) ✓ | Syllable hints decided | maybe | S–M | EXP-03 |
-| [0.34](#0340--what-10-means) | What 1.0 means | a little | M | EXP-08 |
+| [0.34](#0340--what-10-means) ◐ | What 1.0 means | a little | M | EXP-08 |
 | [0.35](#0350--coming-back-gently) | Coming back gently | yes | M | 0.34 |
 | [0.36](#0360--focus-without-noise) | Focus without noise | yes | M | 0.34 |
 | [0.37](#0370--a-calm-library) | A calm library | yes | M | – |
@@ -140,6 +140,8 @@ Then follow the finish protocol in docs/PHASES.md.
 **Work:** a session kit (script, consent text, observation sheet, no recordings of text); a findings summary; `docs/ONE-POINT-ZERO.md` with measurable criteria; small fixes found in sessions; reorder phases B–E here if the sessions say so.
 
 **Done when:** the criteria are written and the owner agrees with them.
+
+**Status (2026-11-30): kit and draft shipped, sessions wait for people.** The session kit is ready ([experiments/exp-08/](experiments/exp-08/README.md)) and [ONE-POINT-ZERO.md](ONE-POINT-ZERO.md) is a first draft for the owner. The sessions, their findings in EXP-08, small fixes, the owner's approval of the criteria and any reorder of phases B–E move to the next free version, like the 0.31 sitting. Until then the order below stands.
 
 ```text
 We are working on Plyn (read AGENTS.md, docs/experiments/EXP-08-reader-sessions.md, docs/ROADMAP.md § After 0.30 and docs/PHASES.md first). Release 0.34 "What 1.0 means".

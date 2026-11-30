@@ -2,6 +2,20 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.34.0] — 2026-11-30
+
+No change in the app: groundwork for deciding what 1.0 means.
+
+### Changed
+
+- Settings → About lists what's new in 0.34.
+
+### Under the hood
+
+- A kit for short reader sessions with people who have ADHD or dyslexia: a 30-minute script in Ukrainian and English, a consent text and an observation sheet. Nothing of what a reader reads is recorded, and there is no audio, video or screenshots.
+- A first draft of what 1.0 means ([docs/ONE-POINT-ZERO.md](docs/ONE-POINT-ZERO.md)): readers finish a text without help and find their place again, no open bug above cosmetic, every test layer enforced, nothing lost, nothing left undecided. It is still a draft for the owner.
+- The sessions themselves haven't happened yet. Their findings, and any small fixes, will ship in a later version.
+
 ## [0.33.0] — 2026-11-30
 
 ### Added
