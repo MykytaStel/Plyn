@@ -18,7 +18,9 @@ Status: updated for 0.30.0 · part of the [roadmap](ROADMAP.md)
 - New in 0.29: L11 is enforced. `e2e/security.spec.ts` checks the security headers on the app, a deep link, the privacy page, the manifest and the service worker, that `dist/_headers` matches, and that inline script is blocked; every journey fails on a CSP violation (fixture in `e2e/support/app.ts`; `wcag.spec.ts` bypasses CSP because it injects test CSS). `npm audit --audit-level=high` blocks the `checks` job. CUJ-18 (About and the privacy page), a CUJ-4 case for a book with a 600 kB chapter, an axe scan of the privacy page in dark and light, and the language-neutral install name. CUJ-11 on iPhone found two slow-write races in the reader store (fixed, `useReaderStore.race.test.ts`).
 - New in 0.30 (quality gate): coverage thresholds block CI (see [Coverage targets](#coverage-targets)); mutation testing with Stryker runs weekly (`.github/workflows/weekly.yml`, L12, [EXP-09](experiments/EXP-09-mutation-testing.md)); the compatibility matrix is complete (Dexie 1, 2 and 3 → 4, every `plyn_settings_v1` shape from git history in `spec/settings/`, every backup fixture). New tests for the reader session (`useReaderStore.session.test.ts`), every `/api/extract` answer (`worker/extract.branches.test.ts`) and untidy EPUBs (`epub.edges.dom.test.ts`). The CUJ-9 WebKit issue is fixed: Safari does not focus a button on click, so sheets now remember the control last pressed (`useDialogFocus`).
 - Known flaky (0.30, once in the full run, 0 of 20 when repeated under load): `keyboard.spec.ts` › a bookmark with a note, Chromium. After a bookmark is chosen, the reader once stayed on the card it was on; likely the smooth scroll racing the sheet closing. Watch it; fix with a failing test if it comes back.
-- Not covered yet: real voices (checked by ear on the PR preview), the audio (brown noise) service, the error screen in a browser (component test only), Firefox.
+- New in 0.32: Firefox runs weekly and does not block pull requests (`firefox` project, only with `PW_FIREFOX=1`; job in `weekly.yml`). First run: 128 passed, 3 failed. One was a real finding (the URL import field opened above its button without taking focus; fixed, `LibraryView.test.tsx`), one a test that read CSP violations from console text Firefox does not send (now the DOM event), one a tool gap (below). ESLint 10.
+- Firefox known gaps (0.32): CUJ-5 is skipped, because Playwright's Firefox offline mode fails the reload (`NS_ERROR_OFFLINE`) before the service worker sees it; offline in Firefox is a hand check. axe, the visual baseline, CPU throttling and the service-worker update run on Chromium only, as on every other non-Chromium project.
+- Not covered yet: real voices (checked by ear on the PR preview), the audio (brown noise) service, the error screen in a browser (component test only).
 - CI: `ci.yml` runs `checks` (lint, typecheck, tests with coverage, build) and then `e2e` (Playwright) on every pull request; `deploy.yml` reuses it, so production deploys only after both. `preview.yml` uploads a Worker version per PR and comments its URL.
 - Lint has no warnings since 0.28: the pointer-only targets (progress bar, card feed, words) are real buttons or have keyboard equivalents.
 
@@ -129,7 +131,7 @@ Status: updated for 0.30.0 · part of the [roadmap](ROADMAP.md)
 ### L7 End-to-end and PWA
 
 - Playwright against `npm run build && npm run preview`, so the real service worker is tested.
-- Projects: Desktop Chromium, Desktop WebKit, Pixel 7 (Chromium), iPhone 14 (WebKit). Firefox runs weekly, not blocking (from 0.30).
+- Projects: Desktop Chromium, Desktop WebKit, Pixel 7 (Chromium), iPhone 14 (WebKit). Firefox (Desktop) runs weekly, not blocking (from 0.32): `PW_FIREFOX=1 npx playwright test --project=firefox`.
 - `/api/extract` is mocked with `page.route`. Fonts are self-hosted, so no external requests are expected: every request to another host is aborted (`e2e/support/app.ts`).
 - Each test starts in a fresh browser context (clean IndexedDB and localStorage). Onboarding is skipped unless a test asks for it (`test.use({ onboarding: true })`); settings can be seeded with `test.use({ settings: {...} })`.
 - The service worker is blocked by default, because it hides requests from `page.route`. CUJ-5 turns it on and waits until it controls the page before going offline.
@@ -246,7 +248,7 @@ On every pull request:
 
 On push to `main`: the same jobs, then deploy. Deploy needs both jobs green.
 
-Weekly (`.github/workflows/weekly.yml`, Monday, also by hand): mutation testing (fails under the floor) and `npm audit`. Dependabot opens grouped update PRs weekly. Not yet: Firefox E2E (the projects are Chromium and WebKit) and a separate full Lighthouse run (Lighthouse runs on every PR).
+Weekly (`.github/workflows/weekly.yml`, Monday, also by hand): mutation testing (fails under the floor) and `npm audit`. Dependabot opens grouped update PRs weekly. Since 0.32 also Firefox E2E (non-blocking). Not yet: a separate full Lighthouse run (Lighthouse runs on every PR).
 
 ## Rules
 

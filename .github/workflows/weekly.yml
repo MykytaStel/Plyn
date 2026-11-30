@@ -45,3 +45,31 @@ jobs:
           name: mutation-report
           path: reports/mutation/
           retention-days: 14
+
+  firefox:
+    runs-on: ubuntu-latest
+    name: End-to-end on Firefox (L7, non-blocking)
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+      - run: npm ci
+      - name: Install Firefox
+        run: npx playwright install --with-deps firefox
+      # 0.32: weekly only, so pull requests never wait for or fail on it. A
+      # failure here is a finding: fix it with a failing test first.
+      - name: Journeys, keyboard and WCAG checks (Firefox)
+        run: npx playwright test --project=firefox
+        env:
+          PW_FIREFOX: '1'
+          CI: 'true'
+      - name: Upload the Firefox report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: firefox-report
+          path: playwright-report/
+          retention-days: 14
