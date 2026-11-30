@@ -18,9 +18,6 @@ import { useBackupActions } from './useBackupActions';
 import { ReadingSection } from './sections/ReadingSection';
 import { SoundSection } from './sections/SoundSection';
 
-/** Syllable hints ship only if EXP-03 passes (Task 11 may flip this). */
-const SHOW_SYLLABLES = false;
-
 /**
  * Reader-only props (brown noise, timer, card re-split) are optional: the
  * library opens the same sheet without a reading session, and those rows hide.
@@ -115,7 +112,6 @@ export function SettingsSheet({
     timerMinutes,
     storageLabel,
     isReader,
-    showSyllables: SHOW_SYLLABLES,
     voiceName: (uri: string) => [...ukVoices, ...enVoices].find((v) => v.uri === uri)?.name
   };
 
@@ -209,7 +205,7 @@ export function SettingsSheet({
                 onTimerSelect={onTimerSelect}
               />
             )}
-            {section === 'aids' && <AidsSection showSyllables={SHOW_SYLLABLES} />}
+            {section === 'aids' && <AidsSection />}
             {section === 'sound' && (
               <SoundSection
                 isReader={isReader}

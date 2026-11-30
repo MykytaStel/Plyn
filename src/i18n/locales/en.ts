@@ -266,7 +266,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     timeLeft: 'Show time left',
     timeLeftHint: 'About how long until the end of the chapter or text, at your pace',
     syllableHints: 'Syllables in long words',
-    syllableHintsHint: 'Gently marks the syllables of long words. The text itself doesn’t change',
+    syllableHintsHint: 'Gently sets apart the syllables of long Ukrainian words. Not shown with Anchor',
     aidsOff: 'Off',
     backupSave: 'Save a backup',
     backupRestore: 'Restore from a backup',

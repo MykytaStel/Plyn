@@ -5,7 +5,7 @@ import { uk } from '../../i18n/locales/uk';
 import { DEFAULT_SETTINGS } from '../../services/storage/settingsStorage';
 import { sentenceCase, settingsSummary } from './settingsSummary';
 
-const ukCtx = { i18n: getI18n('uk'), timerMinutes: 0, storageLabel: '', isReader: false, showSyllables: false };
+const ukCtx = { i18n: getI18n('uk'), timerMinutes: 0, storageLabel: '', isReader: false };
 const base = { ...DEFAULT_SETTINGS };
 
 describe('settingsSummary', () => {
@@ -30,12 +30,9 @@ describe('settingsSummary', () => {
     );
   });
 
-  it('aids: syllables are named only while the option is offered', () => {
+  it('aids: syllables are named when on (0.33)', () => {
     const on = { ...base, anchorMode: false, sentenceFocus: false, syllableHints: true };
-    expect(settingsSummary('aids', on, ukCtx)).toBe(uk.settings.aidsOff);
-    expect(settingsSummary('aids', on, { ...ukCtx, showSyllables: true })).toBe(
-      sentenceCase(uk.settings.summary.aids.syllables, 'uk')
-    );
+    expect(settingsSummary('aids', on, ukCtx)).toBe(sentenceCase(uk.settings.summary.aids.syllables, 'uk'));
   });
 
   it('reading: card length, and the timer only in the reader when it runs', () => {
@@ -79,10 +76,7 @@ describe('settingsSummary', () => {
     expect(settingsSummary('reading', { ...base, cardLength: 'medium' }, enCtx)).toBe('Medium cards');
     expect(settingsSummary('sound', { ...base, ttsRate: 1, ttsVoices: {} }, enCtx)).toBe('1×, browser voice');
     expect(
-      settingsSummary('aids', { ...base, anchorMode: true, sentenceFocus: true, syllableHints: true }, {
-        ...enCtx,
-        showSyllables: true
-      })
+      settingsSummary('aids', { ...base, anchorMode: true, sentenceFocus: true, syllableHints: true }, enCtx)
     ).toBe('Anchor, sentence focus, syllables');
   });
 

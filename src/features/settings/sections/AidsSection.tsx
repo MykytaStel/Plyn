@@ -1,13 +1,8 @@
 import { useI18n } from '../../../i18n';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 
-interface AidsSectionProps {
-  /** Syllable hints ship only if EXP-03 passes (Task 11). */
-  showSyllables: boolean;
-}
-
 /** Підказки: anchor, sentence focus, syllable hints. */
-export function AidsSection({ showSyllables }: AidsSectionProps) {
+export function AidsSection() {
   const t = useI18n().m.settings;
   const { anchorMode, sentenceFocus, syllableHints, updateSettings } = useSettingsStore();
 
@@ -54,25 +49,23 @@ export function AidsSection({ showSyllables }: AidsSectionProps) {
           <span className="switch-slider" />
         </label>
       </div>
-      {showSyllables && (
-        <div className="setting-row-toggle">
-          <div>
-            <label htmlFor="toggle-syllable-hints" className="setting-label">
-              {t.syllableHints}
-            </label>
-            <p className="setting-hint">{t.syllableHintsHint}</p>
-          </div>
-          <label className="switch">
-            <input
-              id="toggle-syllable-hints"
-              type="checkbox"
-              checked={syllableHints}
-              onChange={(e) => updateSettings({ syllableHints: e.target.checked })}
-            />
-            <span className="switch-slider" />
+      <div className="setting-row-toggle">
+        <div>
+          <label htmlFor="toggle-syllable-hints" className="setting-label">
+            {t.syllableHints}
           </label>
+          <p className="setting-hint">{t.syllableHintsHint}</p>
         </div>
-      )}
+        <label className="switch">
+          <input
+            id="toggle-syllable-hints"
+            type="checkbox"
+            checked={syllableHints}
+            onChange={(e) => updateSettings({ syllableHints: e.target.checked })}
+          />
+          <span className="switch-slider" />
+        </label>
+      </div>
     </>
   );
 }
