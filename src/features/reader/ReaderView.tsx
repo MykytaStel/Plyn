@@ -39,7 +39,7 @@ import { CardSlide } from './CardSlide';
 import { DoneSlide } from './DoneSlide';
 import { lastNavSource, useCardNavigation } from './hooks/useCardNavigation';
 import { useCardFit } from './hooks/useCardFit';
-import { CardAnnouncer } from './CardAnnouncer';
+import { CardAnnouncer, type AnnouncePart } from './CardAnnouncer';
 import { detectContentLanguage } from '../../core/language/detectContentLanguage';
 import { chapterStartingIn } from '../../core/reading/chapterBoundary';
 import {
@@ -157,7 +157,12 @@ export function ReaderView() {
   );
 
   // What a screen reader hears when the card changes (0.28).
-  const [announcement, setAnnouncement] = useState({ text: '', lang: 'uk', seq: 0 });
+  const [announcement, setAnnouncement] = useState<{
+    text: string;
+    lang: string;
+    seq: number;
+    parts?: AnnouncePart[];
+  }>({ text: '', lang: 'uk', seq: 0 });
   const announceRef = useRef<{ docId: string | null; index: number | null }>({
     docId: null,
     index: null
@@ -187,20 +192,27 @@ export function ReaderView() {
       source
     });
     if (!announce) return;
-    // After a long pause, what came just before is heard first (0.35).
+    const cardText = announcementText(
+      card.text,
+      chapterStartingIn(now.docChapters, card)?.title ?? null
+    );
+    const lang = detectContentLanguage(card.text);
+    // After a long pause, what came just before is heard first (0.35), each
+    // piece in its own language: the label is UI copy, the rest is content.
     const back = useReaderStore.getState().reentry;
-    const context =
+    const parts: AnnouncePart[] | undefined =
       source === 'open' && back && holdsOffset(card, back.offset)
-        ? `${currentI18n().m.reader.reentryLabel} ${back.sentence}`
-        : null;
+        ? [
+            { text: currentI18n().m.reader.reentryLabel, lang: currentI18n().locale },
+            { text: back.sentence, lang: detectContentLanguage(back.sentence) },
+            { text: cardText, lang }
+          ]
+        : undefined;
     setAnnouncement((prev) => ({
       seq: prev.seq + 1,
-      text: announcementText(
-        card.text,
-        chapterStartingIn(now.docChapters, card)?.title ?? null,
-        context
-      ),
-      lang: detectContentLanguage(card.text)
+      text: parts ? parts.map((p) => p.text).join(' ') : cardText,
+      lang,
+      parts
     }));
   }, [docId, currentIndex]);
 
@@ -221,7 +233,8 @@ export function ReaderView() {
     setAnnouncement((prev) => ({
       seq: prev.seq + 1,
       text: announcementText(i18n.plural(done.summary, total), done.title),
-      lang: i18n.locale
+      lang: i18n.locale,
+      parts: undefined
     }));
   }, [isDoneVisible]);
 
@@ -651,7 +664,12 @@ export function ReaderView() {
         </div>
       )}
 
-      <CardAnnouncer text={announcement.text} lang={announcement.lang} nonce={announcement.seq} />
+      <CardAnnouncer
+        text={announcement.text}
+        lang={announcement.lang}
+        parts={announcement.parts}
+        nonce={announcement.seq}
+      />
 
       <div className="desktop-nav" aria-label={t.navLabel}>
         <button

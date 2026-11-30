@@ -75,7 +75,8 @@ export async function applyProgressJournal(): Promise<boolean> {
       charOffset: entry.charOffset,
       currentIndex: entry.currentIndex,
       totalCards: entry.totalCards,
-      updatedAt: entry.at
+      updatedAt: entry.at,
+      lastReadAt: entry.at
     });
     return true;
   } finally {

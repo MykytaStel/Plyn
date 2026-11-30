@@ -238,7 +238,7 @@ export async function savedFile(
 /**
  * 0.35: the reader leaves a text and comes back `hours` later. The app only
  * learns about time through the document's `updatedAt` and `Date.now()`, so
- * the stored `updatedAt` (and the progress journal's `at`, the time of the
+ * the stored `updatedAt` and `lastReadAt` (and the progress journal's `at`, the time of the
  * last move, if a place is still journaled) is moved back by `hours`, then the app starts again
  * (a reload, as after a night) and the text is opened from the library.
  * A faked page clock is avoided on purpose: `clock.install()` also fakes
@@ -270,7 +270,15 @@ export async function leaveAndComeBack(page: Page, title: string, hours: number)
           const tx = db.transaction('documents', 'readwrite');
           const store = tx.objectStore('documents');
           const get = store.get(id);
-          get.onsuccess = () => store.put({ ...get.result, updatedAt: get.result.updatedAt - ms });
+          get.onsuccess = () => {
+            const doc = get.result;
+            store.put({
+              ...doc,
+              updatedAt: doc.updatedAt - ms,
+              // Since 0.35.1 the pause is counted from lastReadAt.
+              ...(typeof doc.lastReadAt === 'number' ? { lastReadAt: doc.lastReadAt - ms } : {})
+            });
+          };
           tx.oncomplete = () => {
             db.close();
             resolve();

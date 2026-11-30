@@ -145,15 +145,23 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
     seenInSession.add(startIdx);
 
     // Read the pause from the row as it came in: opening saves progress,
-    // which moves updatedAt to now.
+    // which moves it to now. A rename moves updatedAt but not lastReadAt.
     const sentence = reentrySentence({
       text: doc.text,
       charOffset: doc.charOffset,
-      lastReadAt: entry.updatedAt ?? 0,
+      lastReadAt: entry.lastReadAt ?? entry.updatedAt ?? 0,
       now: Date.now(),
       completed: !!doc.completedOnce && startIdx === cards.length - 1
     });
-    const reentry = sentence ? { offset: doc.charOffset, sentence } : null;
+    // The line belongs to the card that opens. A place that falls between two
+    // cards (the space after one) is anchored to that card's start, still an
+    // offset, so a re-split keeps it on the card that holds the place.
+    const opened = cards[startIdx];
+    const anchor =
+      doc.charOffset >= opened.startOffset && doc.charOffset < opened.endOffset
+        ? doc.charOffset
+        : opened.startOffset;
+    const reentry = sentence ? { offset: anchor, sentence } : null;
 
     const syncedDoc: PlynDocument = {
       ...doc,

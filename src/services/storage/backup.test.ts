@@ -143,6 +143,35 @@ describe('backup reading pace (0.27)', () => {
     };
   }
 
+  it('keeps a valid lastReadAt and drops a broken one (0.35.1)', () => {
+    const base = {
+      id: 'd',
+      schemaVersion: 1,
+      title: 'T',
+      text: 'abc',
+      charOffset: 0,
+      currentIndex: 0,
+      totalCards: 1,
+      bookmarkOffsets: [],
+      createdAt: 1,
+      updatedAt: 9
+    };
+    const payload = validateBackupPayload({
+      schemaVersion: 2,
+      exportedAt: 1,
+      stats: null,
+      documents: [
+        { ...base, id: 'ok', lastReadAt: 5 },
+        { ...base, id: 'text', lastReadAt: 'yesterday' },
+        { ...base, id: 'nan', lastReadAt: Number.NaN }
+      ]
+    });
+    const byId = Object.fromEntries(payload.documents.map((d) => [d.id, d]));
+    expect(byId.ok.lastReadAt).toBe(5);
+    expect('lastReadAt' in byId.text).toBe(false);
+    expect('lastReadAt' in byId.nan).toBe(false);
+  });
+
   it('imports v2-0.27 fixture', async () => {
     const result = await importLibraryBackup(structuredClone(fixture027));
     expect((await getProgressStats()).readingPace).toEqual({ wordsPerMinute: 210, samples: 40 });

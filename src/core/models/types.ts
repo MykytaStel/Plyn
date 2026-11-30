@@ -76,6 +76,11 @@ export interface PlynDocument {
   chapters?: DocumentChapter[];
   createdAt: number;
   updatedAt: number;
+  /**
+   * When the text was last read (ms): set by progress saves, not by a rename.
+   * Absent before 0.35.1; then `updatedAt` stands in for it.
+   */
+  lastReadAt?: number;
 }
 
 /**

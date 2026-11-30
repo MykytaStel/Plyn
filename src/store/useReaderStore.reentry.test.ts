@@ -1,6 +1,6 @@
 import 'fake-indexeddb/auto';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import { db } from '../services/storage/db';
+import { db, renameDocument } from '../services/storage/db';
 import { useReaderStore } from './useReaderStore';
 
 /**
@@ -65,6 +65,33 @@ describe('re-entry after a pause', () => {
     expect(cards[currentIndex].startOffset).toBe(meta.charOffset);
     const prev = cards[currentIndex - 1].text.trim();
     expect(prev.endsWith(reentry!.sentence)).toBe(true);
+  });
+
+  it('a rename in the library does not reset the pause (0.35.1)', async () => {
+    await state().startNewDocument('', TEXT, 'short');
+    state().setCurrentIndex(3, false);
+    const id = state().activeDoc!.id;
+    await state().closeReader();
+    vi.setSystemTime(START + 9 * HOUR);
+    await renameDocument(id, 'A new name');
+    await state().openDocument((await db.documents.get(id))!, 'short');
+    expect(state().reentry).not.toBeNull();
+  });
+
+  it('a place between two cards still shows on the card it opens (0.35.1)', async () => {
+    await state().startNewDocument('', TEXT, 'short');
+    const { cards } = state();
+    const gap = cards[3].startOffset - 1; // the space between cards 2 and 3
+    expect(cards.some((c) => gap >= c.startOffset && gap < c.endOffset)).toBe(false);
+    const id = state().activeDoc!.id;
+    await state().closeReader();
+    await db.documents.update(id, { charOffset: gap, lastReadAt: START, updatedAt: START });
+    vi.setSystemTime(START + 9 * HOUR);
+    await state().openDocument((await db.documents.get(id))!, 'short');
+    const { reentry, currentIndex } = state();
+    const open = state().cards[currentIndex];
+    expect(reentry).not.toBeNull();
+    expect(reentry!.offset >= open.startOffset && reentry!.offset < open.endOffset).toBe(true);
   });
 
   it('is off after 2 hours', async () => {

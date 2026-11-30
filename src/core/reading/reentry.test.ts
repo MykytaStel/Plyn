@@ -93,6 +93,16 @@ describe('reentrySentence: where the place is', () => {
     );
   });
 
+  it('marks a sentence that began before the text it looks at with a leading …', () => {
+    // 0.35 review M4: a sentence longer than the look-back window must never
+    // show as if it began where the window happens to start.
+    const words = Array.from({ length: 150 }, (_, i) => `слово${i}`);
+    const text = `Початок. ${words.join(' ')}. Далі.`;
+    const result = reentrySentence(input({ text, charOffset: text.indexOf('Далі') }));
+    expect(result!.startsWith('…')).toBe(true);
+    expect(result!.endsWith('слово149.')).toBe(true);
+  });
+
   it('keeps the end of a long sentence, cut at a word', () => {
     const words = Array.from({ length: 60 }, (_, i) => `слово${i}`);
     const long = `${words.join(' ')}.`;

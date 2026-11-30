@@ -64,6 +64,13 @@ export function validateBackupPayload(raw: unknown): PlynBackupPayload {
       return Boolean(doc && typeof doc.id === 'string' && typeof doc.text === 'string');
     })
     .map((doc) => {
+      // When it was last read (0.35.1) is kept only as a real time.
+      if (!('lastReadAt' in doc) || Number.isFinite(doc.lastReadAt)) return doc;
+      const rest = { ...doc };
+      delete rest.lastReadAt;
+      return rest;
+    })
+    .map((doc) => {
       // A table of contents (0.23) is kept only if it still fits the text.
       if (doc.chapters === undefined) return doc;
       const { chapters, ...rest } = doc;

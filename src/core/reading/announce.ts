@@ -45,18 +45,9 @@ export function shouldAnnounceDone(input: AnnounceSilences): boolean {
   return !isSilenced(input);
 }
 
-/**
- * The chapter title, then the card text; or the card text alone. A re-entry
- * line ("Just before: …", 0.35) goes first when the text opens after a pause.
- */
-export function announcementText(
-  cardText: string,
-  chapterTitle: string | null,
-  context: string | null = null
-): string {
+/** The chapter title, then the card text; or the card text alone. */
+export function announcementText(cardText: string, chapterTitle: string | null): string {
   const text = cardText.trim();
   const title = chapterTitle?.trim();
-  const body = title ? `${title}. ${text}` : text;
-  const lead = context?.trim();
-  return lead ? `${lead} ${body}` : body;
+  return title ? `${title}. ${text}` : text;
 }

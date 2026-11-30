@@ -204,10 +204,13 @@ export async function createDocument(input: {
  * import, so only the light row is written (no re-hashing a whole book).
  */
 export async function updateDocument(doc: PlynDocument): Promise<PlynDocument> {
+  const now = Date.now();
   const updated: PlynDocument = {
     ...doc,
     bookmarkOffsets: [...new Set(doc.bookmarkOffsets)].sort((a, b) => a - b),
-    updatedAt: Date.now()
+    updatedAt: now,
+    // Only the reader saves through here, so this is when it was last read.
+    lastReadAt: now
   };
   await db.transaction('rw', db.documents, db.texts, async () => {
     const existing = await db.documents.get(doc.id);
