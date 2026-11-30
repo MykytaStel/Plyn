@@ -82,7 +82,12 @@ export function useCardFit({
   const sentenceFocus = useSettingsStore((s) => s.sentenceFocus);
 
   const [fitted, setFitted] = useState<CardLengthPreset | null>(null);
-  const [measured, setMeasured] = useState<{ index: number; overflowing: boolean } | null>(
+  const [measured, setMeasured] = useState<{
+    index: number;
+    overflowing: boolean;
+    /** Only the re-entry line (0.35) makes it overflow; the text alone fits. */
+    byLine?: boolean;
+  } | null>(
     null
   );
 
@@ -139,17 +144,21 @@ export function useCardFit({
       );
       if (!body) return;
       const overflowing = body.scrollHeight > body.clientHeight + 1;
-      const shorter = overflowing
+      // The re-entry line (0.35) is there until the first move: it must not
+      // shorten the cards for the whole session, so the text is measured alone.
+      const textOverflowing = body.scrollHeight - reentryLineHeight(body) > body.clientHeight + 1;
+      const shorter = textOverflowing
         ? shorterPreset(effectiveCardLength(live.current.setting, fit.current))
         : null;
       if (shorter) {
         split(shorter, shorter);
         return;
       }
+      const byLine = overflowing && !textOverflowing;
       setMeasured((prev) =>
-        prev && prev.index === index && prev.overflowing === overflowing
+        prev && prev.index === index && prev.overflowing === overflowing && !!prev.byLine === byLine
           ? prev
-          : { index, overflowing }
+          : { index, overflowing, byLine }
       );
     };
 
@@ -248,7 +257,15 @@ export function useCardFit({
     measured !== null &&
     measured.index === currentIndex &&
     measured.overflowing &&
-    shorterPreset(effective) === null;
+    (shorterPreset(effective) === null || measured.byLine === true);
 
   return { effective, overflowingLast, resetTo };
+}
+
+/** Height of the re-entry line in a card body, with its bottom margin; 0 without one. */
+function reentryLineHeight(body: HTMLElement): number {
+  const line = body.querySelector<HTMLElement>('.card-context.is-reentry');
+  if (!line) return 0;
+  const margin = parseFloat(getComputedStyle(line).marginBottom) || 0;
+  return line.getBoundingClientRect().height + margin;
 }

@@ -324,3 +324,32 @@ describe('useCardFit', () => {
     });
   });
 });
+
+describe('useCardFit with the re-entry line (0.35.1)', () => {
+  /** Puts a re-entry line of `height` px on card 0 and makes the body that much taller. */
+  function withReentryLine(height: number, textHeight: number) {
+    const body = feed.querySelector<HTMLElement>('.card-slide[data-index="0"] .card-body')!;
+    const line = document.createElement('p');
+    line.className = 'card-context is-reentry';
+    line.getBoundingClientRect = () => ({ height }) as DOMRect;
+    body.prepend(line);
+    Object.defineProperty(body, 'scrollHeight', { configurable: true, value: textHeight + height });
+  }
+
+  it('does not shorten the cards when only the line makes the card overflow', async () => {
+    withReentryLine(100, 280);
+    const { result } = renderFit('long');
+    await frames();
+    expect(calls()).toEqual([]);
+    expect(result.current.effective).toBe('long');
+    // That one card scrolls inside while the line is there.
+    expect(result.current.overflowingLast).toBe(true);
+  });
+
+  it('still steps down when the text itself overflows', async () => {
+    withReentryLine(100, 600);
+    renderFit('long');
+    await frames();
+    expect(calls()[0]).toBe('medium');
+  });
+});
