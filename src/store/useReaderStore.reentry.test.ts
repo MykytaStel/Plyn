@@ -78,6 +78,22 @@ describe('re-entry after a pause', () => {
     expect(state().reentry).not.toBeNull();
   });
 
+  it('a place between two cards still shows on the card it opens (0.35.1)', async () => {
+    await state().startNewDocument('', TEXT, 'short');
+    const { cards } = state();
+    const gap = cards[3].startOffset - 1; // the space between cards 2 and 3
+    expect(cards.some((c) => gap >= c.startOffset && gap < c.endOffset)).toBe(false);
+    const id = state().activeDoc!.id;
+    await state().closeReader();
+    await db.documents.update(id, { charOffset: gap, lastReadAt: START, updatedAt: START });
+    vi.setSystemTime(START + 9 * HOUR);
+    await state().openDocument((await db.documents.get(id))!, 'short');
+    const { reentry, currentIndex } = state();
+    const open = state().cards[currentIndex];
+    expect(reentry).not.toBeNull();
+    expect(reentry!.offset >= open.startOffset && reentry!.offset < open.endOffset).toBe(true);
+  });
+
   it('is off after 2 hours', async () => {
     await comeBackAfter(2);
     expect(state().reentry).toBeNull();

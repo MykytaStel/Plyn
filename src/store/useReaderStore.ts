@@ -153,7 +153,15 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
       now: Date.now(),
       completed: !!doc.completedOnce && startIdx === cards.length - 1
     });
-    const reentry = sentence ? { offset: doc.charOffset, sentence } : null;
+    // The line belongs to the card that opens. A place that falls between two
+    // cards (the space after one) is anchored to that card's start, still an
+    // offset, so a re-split keeps it on the card that holds the place.
+    const opened = cards[startIdx];
+    const anchor =
+      doc.charOffset >= opened.startOffset && doc.charOffset < opened.endOffset
+        ? doc.charOffset
+        : opened.startOffset;
+    const reentry = sentence ? { offset: anchor, sentence } : null;
 
     const syncedDoc: PlynDocument = {
       ...doc,
