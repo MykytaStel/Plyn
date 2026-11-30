@@ -1,6 +1,6 @@
 # EXP-07 Storage durability
 
-Status: partly done (0.21 ships the calls; the device soak is pending) · Feeds: [0.21](../ROADMAP.md#0210--your-library-is-safe) · Time box: 1 day of setup + a 2-week soak
+Status: partly done (0.21 ships the calls; the device soak is pending; readout is part C of the [0.31 sitting](../a11y/release-0.31-sitting.md), waiting for people) · Feeds: [0.21](../ROADMAP.md#0210--your-library-is-safe) · Time box: 1 day of setup + a 2-week soak
 
 ## Question
 

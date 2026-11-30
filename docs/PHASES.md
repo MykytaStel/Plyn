@@ -80,6 +80,8 @@ Every prompt below ends with "Follow the finish protocol". It means, in this ord
 
 **Done when:** no open finding above "cosmetic"; EXP-07 and EXP-10 have a final decision line.
 
+**Status (2026-11-30): waiting for people.** The one-sitting checklist is ready ([a11y/release-0.31-sitting.md](a11y/release-0.31-sitting.md)), but no one can run it yet. Releases that need no people (0.32, 0.33) go first; when the sitting happens, its fixes ship under this name in the next free version.
+
 ```text
 We are working on Plyn (read AGENTS.md, docs/ROADMAP.md and docs/PHASES.md § 0.31 first). Release 0.31 "What people found".
 1. Branch feat/v0.31 from an up-to-date main.
