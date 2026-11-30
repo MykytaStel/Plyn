@@ -2,6 +2,24 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.32.0] — 2026-11-30
+
+No new features: tools updated, and Plyn is now checked in Firefox.
+
+### Fixed
+
+- The “From URL” field takes keyboard focus when you open it, and its button tells a screen reader whether the field is open. The field opens above the button, so with a keyboard you used to have to go back to find it. Found by the first Firefox run.
+
+### Changed
+
+- Settings → About lists what's new in 0.32.
+
+### Under the hood
+
+- The end-to-end tests run in Firefox every week. They don't block a release; what they find gets fixed. One journey (offline after a reload) can't run in Firefox's test mode, so offline in Firefox is checked by hand.
+- ESLint 10, with the same bug-catching rules. TypeScript 7 waits until the lint tooling supports it.
+- 0.31 (the bug bash on real devices and the screen-reader runs) waits for people. The checklist is ready, and its fixes will ship when the runs are done.
+
 ## [0.30.0] — 2026-11-29
 
 No new features: a quality gate before deciding what 1.0 means.

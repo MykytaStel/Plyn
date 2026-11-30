@@ -13,6 +13,9 @@ const isCI = Boolean(process.env.CI);
 const chromiumLaunch = process.env.PW_CHROMIUM_EXECUTABLE
   ? { launchOptions: { executablePath: process.env.PW_CHROMIUM_EXECUTABLE } }
   : {};
+// Firefox (0.32): weekly and non-blocking (.github/workflows/weekly.yml sets
+// PW_FIREFOX=1). Pull requests run the four projects below only.
+const firefox = process.env.PW_FIREFOX === '1' ? [{ name: 'firefox', use: { ...devices['Desktop Firefox'] } }] : [];
 
 export default defineConfig({
   testDir: './e2e',
@@ -40,7 +43,8 @@ export default defineConfig({
     { name: 'chromium', use: { ...devices['Desktop Chrome'], ...chromiumLaunch } },
     { name: 'webkit', use: { ...devices['Desktop Safari'] } },
     { name: 'phone', use: { ...devices['Pixel 7'], ...chromiumLaunch } },
-    { name: 'iphone', use: { ...devices['iPhone 14'] } }
+    { name: 'iphone', use: { ...devices['iPhone 14'] } },
+    ...firefox
   ],
   webServer: {
     command: `npm run build && npx vite preview --port ${PORT} --strictPort`,

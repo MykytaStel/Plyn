@@ -1,5 +1,5 @@
 import { test as base } from '@playwright/test';
-import { CSP_MESSAGE, expect, test } from './support/app';
+import { expect, test } from './support/app';
 import { SECURITY_HEADERS } from '../worker/securityHeaders';
 
 /**
@@ -39,19 +39,19 @@ test('the app starts under the CSP without a violation', async ({ page }) => {
 });
 
 base('the CSP is enforced: inline script does not run', async ({ page }) => {
-  const violations: string[] = [];
-  page.on('console', (msg) => {
-    if (CSP_MESSAGE.test(msg.text())) violations.push(msg.text());
-  });
   await page.goto('/');
-  const ran = await page.evaluate(async () => {
+  // The DOM event, not console text: Firefox does not report CSP blocks to
+  // the page console (0.32).
+  const { ran, violations } = await page.evaluate(async () => {
     const w = window as unknown as { __inlineRan?: boolean };
+    let count = 0;
+    document.addEventListener('securitypolicyviolation', () => (count += 1));
     const script = document.createElement('script');
     script.textContent = 'window.__inlineRan = true';
     document.head.append(script);
-    await new Promise((resolve) => setTimeout(resolve, 100));
-    return Boolean(w.__inlineRan);
+    await new Promise((resolve) => setTimeout(resolve, 200));
+    return { ran: Boolean(w.__inlineRan), violations: count };
   });
   expect(ran).toBe(false);
-  await expect.poll(() => violations.length).toBeGreaterThan(0);
+  expect(violations).toBeGreaterThan(0);
 });

@@ -74,7 +74,7 @@ function splitLongSentence(text: string, sentence: Span, maxChars: number): Span
 
   while (sentence.end - pos > maxChars) {
     const remaining = text.slice(pos, sentence.end);
-    let sliceEnd = maxChars;
+    let sliceEnd: number;
     const windowText = remaining.slice(0, maxChars + 1);
 
     const softBreak = Math.max(

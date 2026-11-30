@@ -387,7 +387,7 @@ export async function handleExtract(
     }
   }
 
-  let rawUrl = '';
+  let rawUrl: string;
   try {
     const data = (await request.json()) as { url?: string };
     rawUrl = (data.url || '').trim();

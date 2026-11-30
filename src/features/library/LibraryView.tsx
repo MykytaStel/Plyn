@@ -470,6 +470,9 @@ export function LibraryView() {
                   type="url"
                   className="url-input"
                   aria-label={t.urlLabel}
+                  // The field opens above its button: take focus there, or a
+                  // keyboard reader would have to go back to find it (0.32).
+                  autoFocus
                   placeholder="https://example.com/article"
                   value={urlInput}
                   onChange={(e) => setUrlInput(e.target.value)}
@@ -534,6 +537,7 @@ export function LibraryView() {
                   <button
                     className="btn btn-secondary btn-sm"
                     type="button"
+                    aria-expanded={showUrlBar}
                     onClick={() => setShowUrlBar((v) => !v)}
                   >
                     <Link2 size={14} />

@@ -8,7 +8,7 @@ Things that make Plyn safer, faster or easier to change, without being features.
 |---|---|---|---|
 | [IMP-01](#imp-01-harden-apiextract) | Harden `/api/extract` | security | 0.24 ✓ |
 | [IMP-02](#imp-02-security-headers-and-csp) | Security headers and CSP | security | 0.29 ✓ |
-| [IMP-03](#imp-03-dependency-hygiene) | Dependency hygiene and major upgrades | security | 0.19 ✓ (Vitest 5, Dependabot, Node pin), 0.22 ✓ (Vite 8, PWA 2, lucide 1) 0.25 ✓ (dexie-react-hooks 4, TypeScript 6; TypeScript 7 waits for typescript-eslint), 0.29 ✓ (audit gate) |
+| [IMP-03](#imp-03-dependency-hygiene) | Dependency hygiene and major upgrades | security | 0.19 ✓ (Vitest 5, Dependabot, Node pin), 0.22 ✓ (Vite 8, PWA 2, lucide 1) 0.25 ✓ (dexie-react-hooks 4, TypeScript 6; TypeScript 7 waits for typescript-eslint), 0.29 ✓ (audit gate), 0.32 ✓ (ESLint 10; TypeScript 7 still waits) |
 | [IMP-04](#imp-04-atomic-progress-stats) | Atomic progress stats | data | 0.19 ✓ |
 | [IMP-05](#imp-05-backup-v2) | Backup v2 | data | 0.21 ✓ |
 | [IMP-06](#imp-06-split-metadata-from-text) | Split metadata from text | data, performance | 0.25 ✓ |
@@ -60,6 +60,9 @@ Things that make Plyn safer, faster or easier to change, without being features.
 | `lucide-react` | 0.577 | 1.81 | 0.22 ✓ | after the visual baseline, which catches changed icons |
 | `dexie-react-hooks` | 1.1 | 4.4 | 0.25 | same release as the Dexie `version(4)` migration |
 | `typescript` | 5.9 | 7.0 | 0.25 | check `tsc -b` and editor support with the new compiler first |
+| `eslint` + `@eslint/js` | 9.39 | 10.16 | 0.32 ✓ | same rules; the new recommended `no-useless-assignment` found two dead initial values. `eslint-plugin-jsx-a11y` 6.10.2 still declares ESLint ≤ 9 but runs on 10: an `overrides` entry points its peer at our ESLint. Drop the override when jsx-a11y declares 10 |
+| `typescript` | 6.0 | 7.0 | waits (checked in 0.32) | `typescript-eslint` 8.74 (latest and canary, 2026-11-30) accepts TypeScript `>=4.8.4 <6.1.0`; the type-aware rules (floating promises) need it. Upgrade when it widens the range |
+| `@types/node` | 22 | 26 | stays on 22 | it follows the Node version we run (22, `engines` and CI), not the latest; move with the Node pin |
 
 **Change:** Dependabot (or Renovate) with weekly grouped PRs for minor and patch updates; `"engines": { "node": ">=22" }` and `.nvmrc`; `npm audit --audit-level=high` weekly, blocking from 0.29. Major upgrades follow the table above, one per PR, each with its release notes read first.
 

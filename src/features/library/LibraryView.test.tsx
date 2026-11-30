@@ -88,4 +88,15 @@ describe('LibraryView URL import', () => {
     const field = screen.getByRole('textbox', { name: uk.library.urlLabel });
     expect(field.getAttribute('type')).toBe('url');
   });
+
+  it('moves focus into the link field it opens, and says whether it is open', async () => {
+    // 0.32 (found by Firefox): the field appears above the button, so without
+    // this a keyboard reader has to go back to find it.
+    render(<LibraryView />);
+    const toggle = await screen.findByRole('button', { name: uk.library.fromUrl });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    await userEvent.click(toggle);
+    expect(toggle.getAttribute('aria-expanded')).toBe('true');
+    expect(document.activeElement).toBe(screen.getByRole('textbox', { name: uk.library.urlLabel }));
+  });
 });
