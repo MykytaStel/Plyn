@@ -134,6 +134,11 @@ export const CardSlide = memo(function CardSlide({
   );
 
   const lang = useMemo(() => detectContentLanguage(card.text), [card.text]);
+  // The sentence comes from an earlier card and may be in another language.
+  const reentryLang = useMemo(
+    () => (reentrySentence ? detectContentLanguage(reentrySentence) : undefined),
+    [reentrySentence]
+  );
   const syllableHints = useSettingsStore((s) => s.syllableHints);
   // Ukrainian cards only; Anchor wins so a word never carries two kinds of emphasis (0.33).
   const syllables = syllableHints && !anchorMode && lang === 'uk';
@@ -155,9 +160,9 @@ export const CardSlide = memo(function CardSlide({
     >
       <div className="card-body">
         {reentrySentence ? (
-          <p className="card-context is-reentry">
+          <p className="card-context is-reentry" lang={i18n.locale}>
             <span className="card-context-label">{i18n.m.reader.reentryLabel}</span>{' '}
-            {reentrySentence}
+            <span lang={reentryLang}>{reentrySentence}</span>
           </p>
         ) : previousSnippet ? (
           <p className="card-context" aria-hidden="true">
