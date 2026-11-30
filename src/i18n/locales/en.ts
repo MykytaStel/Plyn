@@ -335,10 +335,10 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.34',
+      whatsNewVersion: '0.35',
       whatsNewItems: [
-        'Nothing changes in the app this time. We prepared short, calm sessions with readers who have ADHD or dyslexia, to learn what really helps.',
-        'We wrote down what Plyn 1.0 will mean: you finish a text without help, find your place again, and nothing is lost.'
+        'Coming back is easier: open a text after a break of 8 hours or more, and the card starts with a quiet "Just before:" line, the last sentence you read.',
+        'The line goes away as soon as you read on. There is nothing to turn on, and your place stays where it was.'
       ],
       privacy: 'Privacy',
       privacyLines: [

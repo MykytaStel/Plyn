@@ -22,7 +22,7 @@ Each release below has a **prompt for a new chat**. Paste it into a fresh sessio
 | [0.32](#0320--toolchain-and-firefox) ✓ | Toolchain and Firefox | a little | M | – |
 | [0.33](#0330--syllable-hints-decided) ✓ | Syllable hints decided | maybe | S–M | EXP-03 |
 | [0.34](#0340--what-10-means) ◐ | What 1.0 means | a little | M | EXP-08 |
-| [0.35](#0350--coming-back-gently) | Coming back gently | yes | M | 0.34 |
+| [0.35](#0350--coming-back-gently) ✓ | Coming back gently | yes | M | 0.34 |
 | [0.36](#0360--focus-without-noise) | Focus without noise | yes | M | 0.34 |
 | [0.37](#0370--a-calm-library) | A calm library | yes | M | – |
 | [0.38](#0380--highlights-and-quotes) | Highlights and quotes | yes | M–L | – |
@@ -167,6 +167,8 @@ The order inside this phase follows the reader sessions; the themes come from wh
 **Readers get (candidates, pick at most three):** a quiet "you were here" line with the last sentence of the previous card when returning after a long pause; "continue reading" on the library's first document; a short re-entry of one card back that never moves the saved offset.
 
 **Tests:** progress stays a character offset (invariant 1); unit tests for the "long pause" rule; CUJ for returning after a day (fake clock).
+
+**Status (2026-11-30): shipped one of the three.** After a pause of 8 h or more, the saved card's context line becomes "Just before: <last full sentence>" until the first move ([spec](superpowers/specs/2026-11-30-v0.35-coming-back-gently-design.md)). "Continue reading" on the library is not needed: the Easy start banner already offers the last unfinished text. "One card back" is rejected: it would fight the progress save and move the reader off their place. EXP-08 had no sessions yet, so nothing was ranked by readers; revisit after the sessions. The CUJ (CUJ-19) ages the stored time instead of faking the page clock (a faked clock also fakes `requestAnimationFrame`); the rule's unit tests use a fake clock.
 
 ```text
 We are working on Plyn (read AGENTS.md, docs/PHASES.md § 0.35 and the EXP-08 findings first). Release 0.35 "Coming back gently".
