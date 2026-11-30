@@ -2,6 +2,20 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.33.0] — 2026-11-30
+
+### Added
+
+- Syllables in long words (Settings → Aids, off by default). In Ukrainian text, every other syllable of a long word is a little lighter, for example са**мо**стій**ність**. Nothing is added to the word, so copying, search and read-aloud stay the same. It is not shown together with Anchor.
+
+### Fixed
+
+- Read-aloud speeds on iPhone and iPad. There, 0.75× was hardly slower than normal and 1.5× was more than twice as fast. Each step now asks the voice for the speed it names. 0.75× is based on fewer measurements, so tell us if it sounds too slow.
+
+### Changed
+
+- Settings → About lists what's new in 0.33.
+
 ## [0.32.0] — 2026-11-30
 
 No new features: tools updated, and Plyn is now checked in Firefox.

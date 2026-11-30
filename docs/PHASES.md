@@ -1,6 +1,6 @@
 # Plyn phases: 0.31 → 0.50
 
-Status: draft · 2026-11-30 · current release on `main`: **0.32.0** · part of the [roadmap](ROADMAP.md)
+Status: draft · 2026-11-30 · current release on `main`: **0.33.0** · part of the [roadmap](ROADMAP.md)
 
 This continues [ROADMAP.md](ROADMAP.md) after the 0.30 quality gate. It is a direction, not a promise: the owner can reorder or cut anything, and every rule of the roadmap still holds (calm beats feature-rich, at most one new control on a main screen per release, at most five items per release, tests before change, experiments before risky features).
 
@@ -20,7 +20,7 @@ Each release below has a **prompt for a new chat**. Paste it into a fresh sessio
 |---|---|---|---|---|
 | [0.31](#0310--what-people-found) | What people found | fewer bugs | M | bug bash, L13 runs |
 | [0.32](#0320--toolchain-and-firefox) ✓ | Toolchain and Firefox | a little | M | – |
-| [0.33](#0330--syllable-hints-decided) | Syllable hints decided | maybe | S–M | EXP-03 |
+| [0.33](#0330--syllable-hints-decided) ✓ | Syllable hints decided | maybe | S–M | EXP-03 |
 | [0.34](#0340--what-10-means) | What 1.0 means | a little | M | EXP-08 |
 | [0.35](#0350--coming-back-gently) | Coming back gently | yes | M | 0.34 |
 | [0.36](#0360--focus-without-noise) | Focus without noise | yes | M | 0.34 |
@@ -120,6 +120,8 @@ Then follow the finish protocol in docs/PHASES.md.
 **Work:** show me two or three display options side by side; decide; ship or remove; also the iOS rate steps left from 0.26/0.27 (EXP-02 numbers).
 
 **Done when:** EXP-03 says "decided"; no hidden setting is left; `spec/` syllable cases stay green if shipped.
+
+**Status: done (2026-11-30).** Decided: yes, tone (dot and gap mocked and dropped). One switch in Aids, off by default, Ukrainian only, Anchor wins. iOS rate steps come from the EXP-02 timings (`core/speech/rateCurve.ts`); 0.75× is extrapolated and waits for a listen on an iPhone (0.31 sitting). Spec: [2026-11-30-v0.33-syllable-hints-decided-design.md](superpowers/specs/2026-11-30-v0.33-syllable-hints-decided-design.md).
 
 ```text
 We are working on Plyn (read AGENTS.md, docs/experiments/EXP-03-ukrainian-syllable-hints.md, docs/experiments/EXP-02-tts-word-highlighting.md and docs/PHASES.md § 0.33 first). Release 0.33 "Syllable hints decided".

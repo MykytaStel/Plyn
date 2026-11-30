@@ -1,6 +1,6 @@
 # EXP-03 Ukrainian syllable hints
 
-Status: in progress · Feeds: [0.27](../ROADMAP.md#0270--reading-comfort-ii) · Time box: 2 days
+Status: decided: yes (tone) · Feeds: [0.27](../ROADMAP.md#0270--reading-comfort-ii) · Time box: 2 days
 
 ## Question
 
@@ -38,8 +38,22 @@ Reading long words syllable by syllable is a common support technique for dyslex
 
 ## Result
 
-Interim (0.27): the rules and 535 cases are written and the owner accepted them, including the four debatable ones (doubled consonants not split, the apostrophe as й, open syllables, дж / дз never split). The splitter and three display prototypes (`?syllables=dot|gap|tone`) live on the `exp/03-syllable-hints` branch, where this file has the full result: 535 of 535 cases (consistency with the rules, not a dictionary check) and about 0.85 ms per 500-word card.
+- **Cases.** `spec/syllable-cases.json` has 535 words, grouped by rule. The owner reviewed 50 of them (`docs/experiments/exp-03/review-sample.md`) and accepted the rules, including four debatable ones: doubled consonants are not split (зна·ння), the apostrophe acts as й (сім'·я), syllables stay open even where they look odd (е·кскур·сі·я), and дж / дз are never split, even at a prefix boundary.
+- **Accuracy: 100 % (535 of 535).** Read this with care: the list was written from the same rules the splitter implements, and the owner reviewed only a sample. It shows that the code follows the rules, not that the rules match every dictionary. A word list from an outside source would be a stronger test.
+- **Splitter.** `splitSyllables` and `syllableBreaks` in `src/core/syllables/` (pure, no DOM). Words with other letters (Latin, digits) are returned whole, so English is out of scope. Property tests (fixed seed) check that the syllables join back, that each has one vowel, and that none starts with ь or an apostrophe.
+- **Cost.** About 0.85 ms per 500-word card (`node scripts/bench-syllables.mjs`), under the 2 ms target. React creating the extra spans is not included.
+- **Displays (0.33).** Mocked side by side in the dev server ([`experiments/exp-03/`](../../experiments/exp-03/index.html): both languages, four themes, every font, with and without Anchor):
+  - *dot* (`са·мо·стій·ність`): clearest, but busiest, and it makes lines longer (the sample card wrapped to one more line);
+  - *gap*: reads as separate words, which works against word-boundary recognition. Rejected;
+  - *tone* (alternate syllables in the muted text colour): calmest, with no reflow and contrast ≥ 4.5:1 in every theme, but nearly invisible together with Anchor.
+- **Reader criterion** (would 2 of 3 readers keep one display on): not run. The owner decided from the mock.
 
 ## Decision
 
-Pending: the owner picks a display, or none, after trying them on a phone. Not shipped in 0.27; the `syllableHints` setting stays hidden.
+**Yes, tone, in 0.33** (owner, 2026-11-30). Design: [specs/2026-11-30-v0.33-syllable-hints-decided-design.md](../superpowers/specs/2026-11-30-v0.33-syllable-hints-decided-design.md).
+
+1. A switch in Settings → Aids, off by default; the existing `syllableHints` field in `plyn_settings_v1`, so no new key, fixture or backup schema.
+2. Ukrainian cards only, words with 4 or more syllables. Every other syllable is in `--text-muted`; colour only, the word's own characters, nothing added.
+3. Anchor wins: with Anchor on, no syllables are drawn, so a word never carries two kinds of emphasis. The setting's hint says so.
+4. No claims about effects in copy.
+5. Open: ask readers in the EXP-08 sessions whether they keep it on. If no one does, removing it later only needs the settings loader to keep ignoring the field.

@@ -1,6 +1,6 @@
 # Plyn roadmap: 0.19 → 0.30, and after
 
-Status: draft · 2026-11-30 · current release on `main`: **0.32.0** · next: [PHASES.md](PHASES.md) (0.31 → 0.50)
+Status: draft · 2026-11-30 · current release on `main`: **0.33.0** · next: [PHASES.md](PHASES.md) (0.31 → 0.50)
 
 This is a direction, not a promise. Each release gets its own short design in `docs/superpowers/specs/` before work starts, and the owner can reorder or cut anything.
 
@@ -276,7 +276,7 @@ The detailed plan with a prompt per release is in [PHASES.md](PHASES.md).
 
 1. **Finish the gate with people:** the bug bash on iPhone, Android and desktop, the four screen-reader runs, and two or three reader sessions (EXP-08). Their findings decide 0.31. As of 2026-11-30 no one can run them yet; the checklist is ready ([a11y/release-0.31-sitting.md](a11y/release-0.31-sitting.md)) and the releases that need no people go first.
 2. **Toolchain majors** one per PR, as IMP-03 says: ESLint 10, then TypeScript 7 when typescript-eslint supports it.
-3. **Syllable hints:** EXP-03 is built; choose a display or drop it, so the hidden setting does not linger.
+3. **Syllable hints:** ✓ decided in 0.33: tone, off by default.
 4. **Firefox** as a weekly, non-blocking E2E project (TESTING.md § L7).
 5. **1.0 criteria:** written after the bug bash and sessions, not before. A candidate: no open bug above "cosmetic", every layer enforced, and readers in the sessions finish a text without help.
 
