@@ -6,6 +6,8 @@ export type FontFamilyPreset = 'sans' | 'hyperlegible' | 'dyslexic' | 'serif';
 export type LetterSpacingPreset = 'normal' | 'wide' | 'extra';
 export type ColumnWidthPreset = 'narrow' | 'standard';
 export type TtsRatePreset = 0.75 | 1 | 1.25 | 1.5;
+/** Brown noise loudness step (0.36). */
+export type NoiseVolumePreset = 'soft' | 'medium' | 'full';
 /** Interface language (content language is detected separately per text). */
 export type UiLocale = 'uk' | 'en';
 
@@ -32,6 +34,12 @@ export interface UserSettings {
   syllableHints: boolean;
   /** Show the estimated time left in the reader (0.27). */
   showTimeLeft: boolean;
+  /** Open every text in zen (quiet) mode (0.36). */
+  startInZen: boolean;
+  /** Brown noise loudness (0.36). */
+  noiseVolume: NoiseVolumePreset;
+  /** One gentle break suggestion after a long reading session (0.36). */
+  breakSuggestion: boolean;
   language: UiLocale;
 }
 

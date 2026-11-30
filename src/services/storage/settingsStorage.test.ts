@@ -160,3 +160,40 @@ describe('settings 0.27 fields', () => {
     expect(parseSettings({ syllableHints: 'x' })?.syllableHints).toBe(false);
   });
 });
+
+describe('settings 0.36 fields (focus)', () => {
+  let store: Map<string, string>;
+  beforeEach(() => {
+    store = installLocalStorage();
+  });
+  afterEach(() => {
+    delete (globalThis as unknown as { window?: unknown }).window;
+  });
+
+  it('loads 0.35 settings with 0.36 defaults', () => {
+    store.set(KEY, JSON.stringify({ theme: 'paper', showTimeLeft: false }));
+    const s = loadUserSettings();
+    expect(s.startInZen).toBe(false);
+    expect(s.noiseVolume).toBe('medium');
+    expect(s.breakSuggestion).toBe(false);
+  });
+
+  it('falls back on stored garbage', () => {
+    store.set(KEY, JSON.stringify({ startInZen: 'yes', noiseVolume: 'loud', breakSuggestion: 1 }));
+    const s = loadUserSettings();
+    expect(s.startInZen).toBe(false);
+    expect(s.noiseVolume).toBe('medium');
+    expect(s.breakSuggestion).toBe(false);
+  });
+
+  it('keeps the new fields through merge and parse', () => {
+    const patch = { startInZen: true, noiseVolume: 'soft', breakSuggestion: true } as const;
+    const merged = mergeSettings(DEFAULT_SETTINGS, patch);
+    expect(merged).toMatchObject(patch);
+    expect(parseSettings(patch)).toMatchObject(patch);
+    expect(parseSettings({ noiseVolume: 'loud', startInZen: 'yes' })).toMatchObject({
+      noiseVolume: 'medium',
+      startInZen: false
+    });
+  });
+});

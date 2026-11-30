@@ -1,0 +1,26 @@
+{
+  "_note": "plyn_settings_v1 as 0.36: startInZen, noiseVolume, breakSuggestion wrote it (self-written values). Never edit; add a new file for a new shape.",
+  "stored": {
+    "theme": "paper",
+    "fontFamily": "hyperlegible",
+    "letterSpacing": "wide",
+    "columnWidth": "standard",
+    "fontSize": 22,
+    "lineHeight": 1.65,
+    "anchorMode": false,
+    "sentenceFocus": true,
+    "eyeBreakReminder": true,
+    "keepScreenOn": true,
+    "ttsRate": 1,
+    "ttsAutoAdvance": true,
+    "ttsWordHighlight": true,
+    "ttsVoices": {},
+    "cardLength": "medium",
+    "syllableHints": true,
+    "showTimeLeft": true,
+    "startInZen": true,
+    "noiseVolume": "soft",
+    "breakSuggestion": true,
+    "language": "uk"
+  }
+}
