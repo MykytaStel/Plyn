@@ -278,7 +278,7 @@ The detailed plan with a prompt per release is in [PHASES.md](PHASES.md).
 2. **Toolchain majors** one per PR, as IMP-03 says: ESLint 10, then TypeScript 7 when typescript-eslint supports it.
 3. **Syllable hints:** ✓ decided in 0.33: tone, off by default.
 4. **Firefox** as a weekly, non-blocking E2E project (TESTING.md § L7).
-5. **1.0 criteria:** written after the bug bash and sessions, not before. A candidate: no open bug above "cosmetic", every layer enforced, and readers in the sessions finish a text without help.
+5. **1.0 criteria:** ◐ first draft in 0.34 ([ONE-POINT-ZERO.md](ONE-POINT-ZERO.md)), with a session kit ([EXP-08](experiments/EXP-08-reader-sessions.md)). It is finalised after the bug bash and sessions, with the owner's yes.
 
 ## Parked (not planned before 1.0)
 

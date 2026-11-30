@@ -333,10 +333,10 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.33',
+      whatsNewVersion: '0.34',
       whatsNewItems: [
-        'Syllables in long words, in Settings → Aids: every other syllable is a little lighter. Ukrainian text only, off by default.',
-        'On iPhone and iPad, read-aloud speeds now sound like their labels: 0.75× is slower, 1.5× is not too fast.'
+        'Nothing changes in the app this time. We prepared short, calm sessions with readers who have ADHD or dyslexia, to learn what really helps.',
+        'We wrote down what Plyn 1.0 will mean: you finish a text without help, find your place again, and nothing is lost.'
       ],
       privacy: 'Privacy',
       privacyLines: [
