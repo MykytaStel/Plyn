@@ -8,6 +8,7 @@ import type {
   ReadingCard
 } from '../core/models/types';
 import { findCardIndexByOffset } from '../core/splitter/splitter';
+import { reentrySentence } from '../core/reading/reentry';
 import { splitCards } from '../services/splitter/splitCards';
 import {
   createDocument,
@@ -38,6 +39,11 @@ interface ReaderState {
   sessionStartedAt: number;
   /** Thoughts from a session left before the end, shown once in the library. */
   lastSessionThoughts: { count: number; since: number } | null;
+  /**
+   * What came just before the saved place, when the text opened after a long
+   * pause (0.35). Transient: never saved, and gone after the first move.
+   */
+  reentry: { offset: number; sentence: string } | null;
 
   /** Opens a library entry; a light row gets its text loaded first (0.25). */
   openDocument: (
@@ -53,6 +59,8 @@ interface ReaderState {
   ) => Promise<void>;
   closeReader: (opts?: { early?: boolean }) => Promise<void>;
   consumeLastSessionThoughts: () => void;
+  /** Drops the re-entry line (read-aloud started). */
+  clearReentry: () => void;
   setCurrentIndex: (index: number, anchorMode: boolean) => void;
   markDocumentCompleted: () => Promise<void>;
   /** Re-splits the open text; resolves to the card that holds the place. */
@@ -124,6 +132,7 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
   recentUnlocks: [],
   sessionStartedAt: 0,
   lastSessionThoughts: null,
+  reentry: null,
 
   openDocument: async (entry, lengthPreset, microGoalTarget = null) => {
     const doc = 'text' in entry ? entry : await loadDocument(entry.id);
@@ -134,6 +143,17 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
     seenInSession.clear();
     const startIdx = findCardIndexByOffset(cards, doc.charOffset);
     seenInSession.add(startIdx);
+
+    // Read the pause from the row as it came in: opening saves progress,
+    // which moves updatedAt to now.
+    const sentence = reentrySentence({
+      text: doc.text,
+      charOffset: doc.charOffset,
+      lastReadAt: entry.updatedAt ?? 0,
+      now: Date.now(),
+      completed: !!doc.completedOnce && startIdx === cards.length - 1
+    });
+    const reentry = sentence ? { offset: doc.charOffset, sentence } : null;
 
     const syncedDoc: PlynDocument = {
       ...doc,
@@ -148,7 +168,8 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
       currentIndex: startIdx,
       microGoalTarget,
       microGoalCount: microGoalTarget ? 1 : 0,
-      microGoalCompleted: false
+      microGoalCompleted: false,
+      reentry
     });
   },
 
@@ -199,7 +220,8 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
       currentIndex: startIdx,
       microGoalTarget: null,
       microGoalCount: 0,
-      microGoalCompleted: false
+      microGoalCompleted: false,
+      reentry: null
     });
   },
 
@@ -232,11 +254,14 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
       timerEndsAt: 0,
       microGoalTarget: null,
       microGoalCount: 0,
-      microGoalCompleted: false
+      microGoalCompleted: false,
+      reentry: null
     });
   },
 
   consumeLastSessionThoughts: () => set({ lastSessionThoughts: null }),
+
+  clearReentry: () => set({ reentry: null }),
 
   setCurrentIndex: (index, anchorMode) => {
     const { activeDoc, cards, microGoalTarget, microGoalCount, microGoalCompleted } =
@@ -244,6 +269,8 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
     if (!activeDoc || cards.length === 0) return;
 
     const clamped = Math.min(Math.max(0, index), cards.length - 1);
+    // The re-entry line is for the first screen only: the first move ends it.
+    if (clamped !== get().currentIndex && get().reentry) set({ reentry: null });
     const card = cards[clamped];
     const updatedDoc: PlynDocument = {
       ...activeDoc,
