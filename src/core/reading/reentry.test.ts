@@ -24,6 +24,10 @@ function input(patch: Partial<ReentryInput> = {}): ReentryInput {
 }
 
 describe('reentrySentence: the long pause', () => {
+  it('is short enough to show whole on a phone', () => {
+    expect(REENTRY_MAX_CHARS).toBe(120);
+  });
+
   it('is 8 hours', () => {
     expect(REENTRY_PAUSE_MS).toBe(8 * HOUR);
   });
@@ -65,8 +69,14 @@ describe('reentrySentence: where the place is', () => {
     );
   });
 
-  it('skips the unfinished sentence when the place is mid-sentence', () => {
-    expect(reentrySentence(input({ charOffset: TEXT.indexOf('речення тут') }))).toBe(BEFORE);
+  it('shows how the current sentence began when the place is mid-sentence', () => {
+    // A long sentence split across cards: the reader needs its start, not the one before.
+    const text =
+      'Коротке речення. Дуже довге речення, яке розділили між двома картками, бо воно не вміщається, продовжується тут.';
+    const at = text.indexOf('продовжується');
+    expect(reentrySentence(input({ text, charOffset: at }))).toBe(
+      'Дуже довге речення, яке розділили між двома картками, бо воно не вміщається…'
+    );
   });
 
   it('uses the previous paragraph at a paragraph start', () => {

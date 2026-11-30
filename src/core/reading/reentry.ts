@@ -4,7 +4,7 @@ import { splitCardIntoSentences } from '../splitter/sentences';
 export const REENTRY_PAUSE_MS = 8 * 60 * 60 * 1000;
 
 /** The longest re-entry line; a longer sentence keeps its end. */
-export const REENTRY_MAX_CHARS = 160;
+export const REENTRY_MAX_CHARS = 120;
 
 /** Enough text before the place to hold one long sentence. */
 const WINDOW_CHARS = 600;
@@ -32,7 +32,8 @@ function shortenKeepingEnd(sentence: string): string {
 }
 
 /**
- * The last full sentence before the saved place, shown on the saved card
+ * The last full sentence before the saved place (or, when the place is inside
+ * a long sentence split across cards, how that sentence began), shown on the saved card
  * when a text is opened after a long pause; null when no line applies.
  * It is read from the text before `charOffset`, never from a card index.
  */
@@ -41,11 +42,17 @@ export function reentrySentence(input: ReentryInput): string | null {
   if (completed || charOffset <= 0 || lastReadAt <= 0 || lastReadAt > now) return null;
   if (now - lastReadAt < REENTRY_PAUSE_MS) return null;
 
-  const before = text.slice(Math.max(0, charOffset - WINDOW_CHARS), charOffset).trimEnd();
+  const raw = text.slice(Math.max(0, charOffset - WINDOW_CHARS), charOffset);
+  const before = raw.trimEnd();
   const paragraph = before.slice(before.lastIndexOf('\n') + 1).trim();
   const parts = splitCardIntoSentences(paragraph);
-  if (parts.length >= 2 && !SENTENCE_END.test(parts[parts.length - 1])) parts.pop();
+  const last = parts[parts.length - 1];
+  if (!last) return null;
 
-  const sentence = parts[parts.length - 1];
-  return sentence ? shortenKeepingEnd(sentence) : null;
+  // A long sentence split across cards: the place is inside it, so show how
+  // it began rather than the sentence before (0.35 review). A line that ends
+  // a paragraph (a heading, a verse) is complete without punctuation.
+  const insideSentence = !SENTENCE_END.test(last) && !/\n\s*$/.test(raw);
+  const sentence = insideSentence ? `${last.replace(/[\s,;:—–-]+$/, '')}…` : last;
+  return shortenKeepingEnd(sentence);
 }
