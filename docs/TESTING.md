@@ -21,7 +21,7 @@ Status: updated for 0.30.0 · part of the [roadmap](ROADMAP.md)
 - Known flaky (0.32, once in the full run, 0 of 10 when repeated): `keyboard.spec.ts` › progress button → scrubber → arrows, Chromium. The counter still read "1 / 30" after the arrow key; likely the same scroll timing under load. Watch it together with the one above.
 - New in 0.32: Firefox runs weekly and does not block pull requests (`firefox` project, only with `PW_FIREFOX=1`; job in `weekly.yml`). First run: 128 passed, 3 failed. One was a real finding (the URL import field opened above its button without taking focus; fixed, `LibraryView.test.tsx`), one a test that read CSP violations from console text Firefox does not send (now the DOM event), one a tool gap (below). ESLint 10.
 - Firefox known gaps (0.32): CUJ-5 is skipped, because Playwright's Firefox offline mode fails the reload (`NS_ERROR_OFFLINE`) before the service worker sees it; offline in Firefox is a hand check. axe, the visual baseline, CPU throttling and the service-worker update run on Chromium only, as on every other non-Chromium project.
-- Not covered yet: real voices (checked by ear on the PR preview), the audio (brown noise) service, the error screen in a browser (component test only).
+- Not covered yet: real voices (checked by ear on the PR preview), the error screen in a browser (component test only).
 - CI: `ci.yml` runs `checks` (lint, typecheck, tests with coverage, build) and then `e2e` (Playwright) on every pull request; `deploy.yml` reuses it, so production deploys only after both. `preview.yml` uploads a Worker version per PR and comments its URL.
 - Lint has no warnings since 0.28: the pointer-only targets (progress bar, card feed, words) are real buttons or have keyboard equivalents.
 
