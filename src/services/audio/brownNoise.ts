@@ -4,6 +4,7 @@
  */
 
 let audioCtx: AudioContext | null = null;
+let filterNode: BiquadFilterNode | null = null;
 let gainNode: GainNode | null = null;
 let sourceNode: AudioBufferSourceNode | null = null;
 let isPlayingState = false;
@@ -26,7 +27,8 @@ export function startBrownNoise(volume = 0.14): boolean {
     if (!audioCtx) {
       audioCtx = new AudioContextCtor();
     }
-    if (audioCtx.state === 'suspended') {
+    const state = audioCtx.state as string;
+    if (state === 'suspended' || state === 'interrupted') {
       void audioCtx.resume();
     }
 
@@ -68,6 +70,7 @@ export function startBrownNoise(volume = 0.14): boolean {
     source.start();
 
     sourceNode = source;
+    filterNode = filter;
     gainNode = gain;
     isPlayingState = true;
     return true;
@@ -88,10 +91,14 @@ export function stopBrownNoise(): void {
       gainNode.gain.linearRampToValueAtTime(0.0001, now + 0.25);
 
       const nodeToStop = sourceNode;
+      const filterToStop = filterNode;
+      const gainToStop = gainNode;
       window.setTimeout(() => {
         try {
           nodeToStop.stop();
           nodeToStop.disconnect();
+          filterToStop?.disconnect();
+          gainToStop.disconnect();
         } catch {
           // Ігноруємо
         }
@@ -101,6 +108,7 @@ export function stopBrownNoise(): void {
     // Ігноруємо
   } finally {
     sourceNode = null;
+    filterNode = null;
     gainNode = null;
   }
 }

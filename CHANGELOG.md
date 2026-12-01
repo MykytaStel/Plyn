@@ -2,6 +2,25 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.35.2] — 2026-12-02
+
+Listening controls on the lock screen, cleaner web imports, and reliability fixes.
+
+### Added
+
+- Lock-screen and headphone controls (play, pause, stop, previous/next card) while listening via the Media Session API.
+- OpenGraph and Twitter Card meta tags so shared links show a clean preview.
+
+### Fixed
+
+- Web article import now rejects non-text responses (such as PDFs or images) before downloading the body, and decodes emoji and astral Unicode HTML entities properly.
+- Brown noise now resumes cleanly after iOS audio interruptions and disconnects all audio nodes on stop.
+
+### Under the hood
+
+- Enabled the Cloudflare Workers rate limiter binding (`EXTRACT_RATE_LIMITER`, 20 req/min) in `wrangler.jsonc`.
+- Added unit tests for brown noise and Media Session integration.
+
 ## [0.35.1] — 2026-11-30
 
 Small fixes to the "Just before:" line from 0.35.

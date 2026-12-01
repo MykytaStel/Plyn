@@ -19,6 +19,7 @@ interface Options {
   scrollToCard: (index: number, behavior?: ScrollBehavior) => void;
   chapters?: readonly DocumentChapter[];
   showToast?: ShowToast;
+  title?: string;
 }
 
 /** The word being spoken, in the text of card `cardIndex`. */
@@ -39,7 +40,7 @@ export interface Speech {
  * feed follows when the queued card starts. Listening stops before a card
  * where a new chapter begins (0.26).
  */
-export function useSpeech({ scrollToCard, chapters, showToast }: Options): Speech {
+export function useSpeech({ scrollToCard, chapters, showToast, title }: Options): Speech {
   const cards = useReaderStore((s) => s.cards);
   const currentIndex = useReaderStore((s) => s.currentIndex);
   const recordTtsListened = useReaderStore((s) => s.recordTtsListened);
@@ -178,6 +179,43 @@ export function useSpeech({ scrollToCard, chapters, showToast }: Options): Speec
     queuedRef.current = null;
     speakAt(currentIndex, 'now');
   }, [ttsAvailable, isSpeaking, currentIndex, speakAt, stopAll]);
+
+  useEffect(() => {
+    if (!isSpeaking) return;
+    let active = true;
+    let detach: (() => void) | undefined;
+    void import('../../../services/speech/mediaSession').then(({ attachMediaSession }) => {
+      if (!active) return;
+      detach = attachMediaSession(title ?? 'Plyn', {
+        onPlay: () => {
+          if (!isSpeaking) {
+            queuedRef.current = null;
+            speakAt(currentIndex, 'now');
+          }
+        },
+        onPause: stopAll,
+        onStop: stopAll,
+        onPrev:
+          currentIndex > 0
+            ? () => {
+                queuedRef.current = null;
+                scrollToCard(currentIndex - 1);
+              }
+            : undefined,
+        onNext:
+          currentIndex + 1 < cards.length
+            ? () => {
+                queuedRef.current = null;
+                scrollToCard(currentIndex + 1);
+              }
+            : undefined
+      });
+    });
+    return () => {
+      active = false;
+      detach?.();
+    };
+  }, [isSpeaking, title, currentIndex, cards.length, scrollToCard, speakAt, stopAll]);
 
   return { ttsAvailable, isSpeaking, toggleSpeech, spokenRange };
 }
