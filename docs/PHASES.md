@@ -23,7 +23,7 @@ Each release below has a **prompt for a new chat**. Paste it into a fresh sessio
 | [0.33](#0330--syllable-hints-decided) ✓ | Syllable hints decided | maybe | S–M | EXP-03 |
 | [0.34](#0340--what-10-means) ◐ | What 1.0 means | a little | M | EXP-08 |
 | [0.35](#0350--coming-back-gently) ✓ | Coming back gently | yes | M | 0.34 |
-| [0.36](#0360--focus-without-noise) | Focus without noise | yes | M | 0.34 |
+| [0.36](#0360--focus-without-noise) ✓ | Focus without noise | yes | M | 0.34 |
 | [0.37](#0370--a-calm-library) | A calm library | yes | M | – |
 | [0.38](#0380--highlights-and-quotes) | Highlights and quotes | yes | M–L | – |
 | [0.39](#0390--listening-iii) | Listening III | yes | M | – |
@@ -183,6 +183,8 @@ Then follow the finish protocol in docs/PHASES.md.
 ### 0.36.0 — Focus without noise
 
 **Goal:** fewer things on screen while reading, for readers who want that.
+
+**Status: done (2026-11-30).** Three aids, all off by default and in Settings: "Start in clean screen" (zen as a saved default; zen itself already hid the toolbar), brown noise volume in three steps with softer fades and the `W` shortcut, and one gentle break suggestion after about 25 minutes of active reading (gaps capped at 2 min, background time not counted, never over read-aloud). The break suggestion is its own switch next to the eye break, which is unchanged. The audio service now has unit tests. Spec: [2026-11-30-v0.36-focus-without-noise-design.md](superpowers/specs/2026-11-30-v0.36-focus-without-noise-design.md).
 
 **Readers get (candidates):** a "quiet reading" option that hides the toolbar until a tap or key; a gentle, optional break suggestion after a long session (no timers ticking, no pressure); brown noise volume and fade.
 

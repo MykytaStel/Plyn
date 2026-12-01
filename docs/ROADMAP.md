@@ -1,6 +1,6 @@
 # Plyn roadmap: 0.19 → 0.30, and after
 
-Status: draft · 2026-11-30 · current release on `main`: **0.35.0** · next: [PHASES.md](PHASES.md) (0.31 → 0.50)
+Status: draft · 2026-11-30 · current release on `main`: **0.36.0** · next: [PHASES.md](PHASES.md) (0.31 → 0.50)
 
 This is a direction, not a promise. Each release gets its own short design in `docs/superpowers/specs/` before work starts, and the owner can reorder or cut anything.
 
@@ -280,6 +280,7 @@ The detailed plan with a prompt per release is in [PHASES.md](PHASES.md).
 4. **Firefox** as a weekly, non-blocking E2E project (TESTING.md § L7).
 5. **1.0 criteria:** ◐ first draft in 0.34 ([ONE-POINT-ZERO.md](ONE-POINT-ZERO.md)), with a session kit ([EXP-08](experiments/EXP-08-reader-sessions.md)). It is finalised after the bug bash and sessions, with the owner's yes.
 6. **Coming back gently:** ✓ 0.35: a "Just before:" line on the saved card after a pause of 8 h or more (phase B, [PHASES.md](PHASES.md#0350--coming-back-gently)).
+7. **Focus without noise:** ✓ 0.36: start in clean screen, brown noise volume and the `W` key, and one gentle break suggestion, all opt-in ([PHASES.md](PHASES.md#0360--focus-without-noise)).
 
 ## Parked (not planned before 1.0)
 

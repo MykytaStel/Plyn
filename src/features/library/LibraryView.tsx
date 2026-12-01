@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { titleFromFileName } from '../../core/parsers/fileName';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
@@ -21,7 +21,6 @@ import type { PlynDocument } from '../../core/models/types';
 import { db, removeDocument, renameDocument, restoreDocument } from '../../services/storage/db';
 import { useReaderStore } from '../../store/useReaderStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { AchievementsSheet } from '../achievements/AchievementsSheet';
 import {
   isOnboardingDone,
   markOnboardingDone,
@@ -37,6 +36,12 @@ import { effectiveWordsPerMinute } from '../../core/reading/pace';
 import { LibraryCard } from './LibraryCard';
 import { UndoToast } from './UndoToast';
 import { UpdateNotice } from './UpdateNotice';
+
+const AchievementsSheet = lazy(() =>
+  importWithRetry(() => import('../achievements/AchievementsSheet')).then((m) => ({
+    default: m.AchievementsSheet
+  }))
+);
 
 type LibraryFilter = 'all' | 'active' | 'completed' | 'bookmarked';
 
@@ -682,10 +687,12 @@ export function LibraryView() {
             onClick={() => setShowAchievements(false)}
             aria-hidden="true"
           />
-          <AchievementsSheet
-            stats={stats}
-            onClose={() => setShowAchievements(false)}
-          />
+          <Suspense fallback={null}>
+            <AchievementsSheet
+              stats={stats}
+              onClose={() => setShowAchievements(false)}
+            />
+          </Suspense>
         </>
       )}
 

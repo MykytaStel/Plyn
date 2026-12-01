@@ -216,6 +216,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
         other: '{count} cards done! Stop here or keep reading.'
       },
       eyeBreak: 'Eye break (20-20-20): look at something far away for 10 seconds',
+      breakSuggestion: "You've been reading for a while. A short pause is fine too.",
       timerDone: 'Focus time is up — take a break or keep reading',
       timerOn: 'Gentle {minutes}-minute timer on',
       noiseOn: 'Soft brown noise on',
@@ -295,8 +296,16 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     sentenceFocusHint: 'Gently highlights the current sentence (F key)',
     brownNoise: 'Brown noise (offline)',
     brownNoiseHint: 'A soft background sound that quiets stray thoughts',
+    noiseVolume: 'Noise volume',
+    noiseVolumeSoft: 'Soft',
+    noiseVolumeMedium: 'Medium',
+    noiseVolumeFull: 'Fuller',
     eyeBreak: 'Eye break (20-20-20)',
     eyeBreakHint: 'A quiet reminder to look away every 25 cards',
+    breakSuggestion: 'Gentle break suggestion',
+    breakSuggestionHint: 'Once per reading, after a long time with the text. No timers',
+    startInZen: 'Start in clean screen',
+    startInZenHint: 'Every text opens without panels. A tap or Esc brings them back',
     keepScreenOn: 'Keep the screen on',
     keepScreenOnHint: 'While you read or listen. After 10 minutes without moving on, the screen may turn off again',
     autoAdvance: 'Keep listening (auto-advance)',
@@ -335,10 +344,11 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.35',
+      whatsNewVersion: '0.36',
       whatsNewItems: [
-        'Coming back is easier: open a text after a break of 8 hours or more, and the card starts with a quiet "Just before:" line, the last sentence you read.',
-        'The line goes away as soon as you read on. There is nothing to turn on, and your place stays where it was.'
+        'Reading → "Start in clean screen": every text opens without panels. A tap or Esc brings them back.',
+        'Sound → "Noise volume": soft, medium or fuller. The noise now fades in and out more gently, and the W key turns it on while you read.',
+        'Reading → "Gentle break suggestion": after a long read, one quiet note says a pause is fine too. No timers, no counters.'
       ],
       privacy: 'Privacy',
       privacyLines: [
@@ -359,7 +369,8 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       focus: 'focus',
       thought: 'thought',
       speech: 'read aloud',
-      zen: 'clean screen'
+      zen: 'clean screen',
+      noise: 'noise'
     }
   },
   onboarding: {

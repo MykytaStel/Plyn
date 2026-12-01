@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   Bookmark,
   ChevronDown,
@@ -21,7 +21,9 @@ import {
   toTimeLeft
 } from '../../core/reading/timeLeft';
 import {
+  NOISE_GAINS,
   isBrownNoisePlaying,
+  setBrownNoiseVolume,
   startBrownNoise,
   stopBrownNoise
 } from '../../services/audio/brownNoise';
@@ -31,7 +33,7 @@ import { SettingsSheet } from '../settings/SettingsSheet';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../services/storage/db';
 import { ThoughtsSheet } from '../thoughts/ThoughtsSheet';
-import { BookmarksSheet } from './BookmarksSheet';
+import { importWithRetry } from '../../services/pwa/lazyImport';
 import { ReaderToolsSheet } from './ReaderToolsSheet';
 import { currentI18n, useI18n } from '../../i18n';
 import type { ReaderToggle } from './shortcuts';
@@ -58,6 +60,12 @@ import { useSpeech } from './hooks/useSpeech';
 import { useReadingPace } from './hooks/useReadingPace';
 import { useKeepScreenOn } from './hooks/useKeepScreenOn';
 import { useBackLayer } from '../shared/useBackLayer';
+
+const BookmarksSheet = lazy(() =>
+  importWithRetry(() => import('./BookmarksSheet')).then((m) => ({
+    default: m.BookmarksSheet
+  }))
+);
 
 type ActiveSheet = 'none' | 'settings' | 'bookmarks' | 'thoughts' | 'tools';
 
@@ -100,6 +108,7 @@ export function ReaderView() {
   const sentenceFocus = useSettingsStore((s) => s.sentenceFocus);
   const showTimeLeft = useSettingsStore((s) => s.showTimeLeft);
   const cardLength = useSettingsStore((s) => s.cardLength);
+  const noiseVolume = useSettingsStore((s) => s.noiseVolume);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   const sessionThoughts =
@@ -111,12 +120,12 @@ export function ReaderView() {
   const [thoughtsFromDone, setThoughtsFromDone] = useState(false);
   const [sheet, setSheet] = useState<ActiveSheet>('none');
   const [showScrubber, setShowScrubber] = useState(false);
-  const [zenMode, setZenMode] = useState(false);
+  // Quiet mode from Settings: every text opens in zen (0.36), without a toast.
+  const [zenMode, setZenMode] = useState(() => useSettingsStore.getState().startInZen);
   const [brownNoiseOn, setBrownNoiseOn] = useState(() => isBrownNoisePlaying());
   const feedRef = useRef<HTMLDivElement>(null);
 
   const { toast, showToast } = useReaderToast();
-  useReaderNotices(showToast);
   const timerLabel = useFocusTimer(showToast);
   const leaveZen = useCallback(() => setZenMode(false), []);
   const { isDoneVisible, activeSentenceIndex, scrollToCard, advanceStep, retreatStep } =
@@ -136,6 +145,11 @@ export function ReaderView() {
     scrollToCard,
     // Moving the cards would stop the voice, and a sheet hides them: the fit waits.
     paused: isSpeaking || sheet !== 'none'
+  });
+  useReaderNotices(showToast, {
+    speaking: isSpeaking,
+    sheetOpen: sheet !== 'none',
+    onDone: isDoneVisible
   });
   useKeepScreenOn(isSpeaking);
   // Reading aloud is moving on too: the re-entry line has done its work.
@@ -250,7 +264,7 @@ export function ReaderView() {
   const handleToggleBrownNoise = useCallback(
     (enabled: boolean) => {
       if (enabled) {
-        const started = startBrownNoise();
+        const started = startBrownNoise(NOISE_GAINS[useSettingsStore.getState().noiseVolume]);
         setBrownNoiseOn(started);
         if (started) showToast(toasts().noiseOn);
       } else {
@@ -261,6 +275,20 @@ export function ReaderView() {
     },
     [showToast]
   );
+
+  // Each newly opened text starts quiet again when the setting is on.
+  const openedDocRef = useRef(activeDoc?.id ?? null);
+  useEffect(() => {
+    const id = activeDoc?.id ?? null;
+    if (id === openedDocRef.current) return;
+    openedDocRef.current = id;
+    if (id && useSettingsStore.getState().startInZen) setZenMode(true);
+  }, [activeDoc?.id]);
+
+  // A new volume in Settings glides the noise that is playing (0.36).
+  useEffect(() => {
+    setBrownNoiseVolume(NOISE_GAINS[noiseVolume]);
+  }, [noiseVolume]);
 
   const handleToggleZen = useCallback(() => {
     setShowScrubber(false);
@@ -307,6 +335,7 @@ export function ReaderView() {
       else if (toggle === 'speech') handleToggleSpeech();
       else if (toggle === 'zen') handleToggleZen();
       else if (toggle === 'thoughts') openSheet('thoughts');
+      else if (toggle === 'brownNoise') handleToggleBrownNoise(!isBrownNoisePlaying());
     }
   });
 
@@ -714,22 +743,24 @@ export function ReaderView() {
       )}
 
       {sheet === 'bookmarks' && (
-        <BookmarksSheet
-          docTitle={activeDoc.title}
-          cards={cards}
-          bookmarkOffsets={bookmarkOffsets}
-          bookmarkNotes={activeDoc.bookmarkNotes || {}}
-          onSaveNote={(offset, note) => void setBookmarkNote(offset, note)}
-          chapters={chapters}
-          currentOffset={currentCard?.startOffset ?? 0}
-          onSelectCard={(idx) => {
-            setSheet('none');
-            scrollToCard(idx);
-            // Keyboard reading goes on from the card, not from the header button.
-            requestAnimationFrame(() => feedRef.current?.focus({ preventScroll: true }));
-          }}
-          onClose={() => setSheet('none')}
-        />
+        <Suspense fallback={null}>
+          <BookmarksSheet
+            docTitle={activeDoc.title}
+            cards={cards}
+            bookmarkOffsets={bookmarkOffsets}
+            bookmarkNotes={activeDoc.bookmarkNotes || {}}
+            onSaveNote={(offset, note) => void setBookmarkNote(offset, note)}
+            chapters={chapters}
+            currentOffset={currentCard?.startOffset ?? 0}
+            onSelectCard={(idx) => {
+              setSheet('none');
+              scrollToCard(idx);
+              // Keyboard reading goes on from the card, not from the header button.
+              requestAnimationFrame(() => feedRef.current?.focus({ preventScroll: true }));
+            }}
+            onClose={() => setSheet('none')}
+          />
+        </Suspense>
       )}
 
       {sheet === 'tools' && (

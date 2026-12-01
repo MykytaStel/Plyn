@@ -3,6 +3,19 @@
  * 0 КБ аудіофайлів, працює 100% офлайн, допомагає приглушити фоновий шум думок при РДУГ.
  */
 
+import type { NoiseVolumePreset } from '../../core/models/types';
+
+/** Gain per volume step; `medium` is the level before 0.36. */
+export const NOISE_GAINS: Record<NoiseVolumePreset, number> = {
+  soft: 0.08,
+  medium: 0.14,
+  full: 0.22
+};
+/** Seconds: a slow fade in, a softer fade out, a short glide between volumes. */
+export const FADE_IN_S = 1.5;
+export const FADE_OUT_S = 0.8;
+export const VOLUME_RAMP_S = 0.3;
+
 let audioCtx: AudioContext | null = null;
 let filterNode: BiquadFilterNode | null = null;
 let gainNode: GainNode | null = null;
@@ -13,7 +26,7 @@ export function isBrownNoisePlaying(): boolean {
   return isPlayingState;
 }
 
-export function startBrownNoise(volume = 0.14): boolean {
+export function startBrownNoise(volume = NOISE_GAINS.medium): boolean {
   if (typeof window === 'undefined') return false;
   const AudioContextCtor =
     window.AudioContext ||
@@ -62,7 +75,7 @@ export function startBrownNoise(volume = 0.14): boolean {
 
     const gain = audioCtx.createGain();
     gain.gain.setValueAtTime(0.001, audioCtx.currentTime);
-    gain.gain.linearRampToValueAtTime(volume, audioCtx.currentTime + 0.6);
+    gain.gain.linearRampToValueAtTime(volume, audioCtx.currentTime + FADE_IN_S);
 
     source.connect(filter);
     filter.connect(gain);
@@ -88,7 +101,7 @@ export function stopBrownNoise(): void {
       const now = audioCtx.currentTime;
       gainNode.gain.cancelScheduledValues(now);
       gainNode.gain.setValueAtTime(gainNode.gain.value, now);
-      gainNode.gain.linearRampToValueAtTime(0.0001, now + 0.25);
+      gainNode.gain.linearRampToValueAtTime(0.0001, now + FADE_OUT_S);
 
       const nodeToStop = sourceNode;
       const filterToStop = filterNode;
@@ -102,7 +115,7 @@ export function stopBrownNoise(): void {
         } catch {
           // Ігноруємо
         }
-      }, 280);
+      }, FADE_OUT_S * 1000 + 30);
     }
   } catch {
     // Ігноруємо
@@ -111,4 +124,26 @@ export function stopBrownNoise(): void {
     filterNode = null;
     gainNode = null;
   }
+}
+
+/** Glides to a new volume while the noise plays; does nothing while it is off. */
+export function setBrownNoiseVolume(volume: number): void {
+  if (!isPlayingState || !audioCtx || !gainNode) return;
+  try {
+    const now = audioCtx.currentTime;
+    gainNode.gain.cancelScheduledValues(now);
+    gainNode.gain.setValueAtTime(gainNode.gain.value, now);
+    gainNode.gain.linearRampToValueAtTime(volume, now + VOLUME_RAMP_S);
+  } catch {
+    // Ignore: the volume stays as it was.
+  }
+}
+
+/** Tests only: forget the audio context and state between cases. */
+export function resetBrownNoiseForTests(): void {
+  audioCtx = null;
+  filterNode = null;
+  gainNode = null;
+  sourceNode = null;
+  isPlayingState = false;
 }

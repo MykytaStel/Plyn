@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  ANNOUNCE_SCROLL_CHANGES,
   announcementText,
   shouldAnnounceCard,
   shouldAnnounceDone,
@@ -97,5 +98,31 @@ describe('shouldAnnounceDone', () => {
     expect(shouldAnnounceDone({ ...quiet, sheetOpen: true })).toBe(false);
     expect(shouldAnnounceDone({ ...quiet, toastShowing: true })).toBe(false);
     expect(shouldAnnounceDone({ ...quiet, focusInCard: true })).toBe(false);
+  });
+});
+
+describe('focus aids (0.36)', () => {
+  const opened = {
+    index: 0,
+    previousIndex: null,
+    docId: 'd',
+    previousDocId: null,
+    speaking: false,
+    sheetOpen: false,
+    toastShowing: false,
+    focusInCard: false,
+    announceScroll: ANNOUNCE_SCROLL_CHANGES,
+    source: 'open' as const
+  };
+
+  it('a text opened in quiet mode still announces its first card (no toast)', () => {
+    expect(shouldAnnounceCard(opened)).toBe(true);
+  });
+
+  it('a noise or break toast silences the card under it', () => {
+    expect(shouldAnnounceCard({ ...opened, toastShowing: true })).toBe(false);
+    expect(
+      shouldAnnounceCard({ ...opened, previousIndex: 0, index: 1, previousDocId: 'd', source: 'keys', toastShowing: true })
+    ).toBe(false);
   });
 });

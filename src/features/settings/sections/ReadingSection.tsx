@@ -23,7 +23,15 @@ export function ReadingSection({ isReader, onCardLengthChange, onTimerSelect }: 
     value,
     label: value === 0 ? t.timerOff : i18n.format(t.minutesShort, { minutes: value })
   }));
-  const { cardLength, showTimeLeft, eyeBreakReminder, keepScreenOn, updateSettings } =
+  const {
+    cardLength,
+    showTimeLeft,
+    eyeBreakReminder,
+    breakSuggestion,
+    startInZen,
+    keepScreenOn,
+    updateSettings
+  } =
     useSettingsStore();
   const timerMinutes = useReaderStore((s) => s.timerMinutes);
   const wakeLockSupported = screenWakeLock().supported;
@@ -119,6 +127,42 @@ export function ReadingSection({ isReader, onCardLengthChange, onTimerSelect }: 
             onChange={(e) =>
               updateSettings({ eyeBreakReminder: e.target.checked })
             }
+          />
+          <span className="switch-slider" />
+        </label>
+      </div>
+
+      <div className="setting-row-toggle">
+        <div>
+          <label htmlFor="toggle-break-suggestion" className="setting-label">
+            {t.breakSuggestion}
+          </label>
+          <p className="setting-hint">{t.breakSuggestionHint}</p>
+        </div>
+        <label className="switch">
+          <input
+            id="toggle-break-suggestion"
+            type="checkbox"
+            checked={breakSuggestion}
+            onChange={(e) => updateSettings({ breakSuggestion: e.target.checked })}
+          />
+          <span className="switch-slider" />
+        </label>
+      </div>
+
+      <div className="setting-row-toggle">
+        <div>
+          <label htmlFor="toggle-start-in-zen" className="setting-label">
+            {t.startInZen}
+          </label>
+          <p className="setting-hint">{t.startInZenHint}</p>
+        </div>
+        <label className="switch">
+          <input
+            id="toggle-start-in-zen"
+            type="checkbox"
+            checked={startInZen}
+            onChange={(e) => updateSettings({ startInZen: e.target.checked })}
           />
           <span className="switch-slider" />
         </label>

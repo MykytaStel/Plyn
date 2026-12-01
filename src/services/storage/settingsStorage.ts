@@ -22,6 +22,9 @@ export const DEFAULT_SETTINGS: UserSettings = {
   cardLength: 'medium',
   syllableHints: false,
   showTimeLeft: true,
+  startInZen: false,
+  noiseVolume: 'medium',
+  breakSuggestion: false,
   language: 'uk'
 };
 
@@ -36,6 +39,9 @@ export function loadUserSettings(): UserSettings {
     merged.ttsVoices = voicePrefs(merged.ttsVoices);
     merged.syllableHints = bool(merged.syllableHints, DEFAULT_SETTINGS.syllableHints);
     merged.showTimeLeft = bool(merged.showTimeLeft, DEFAULT_SETTINGS.showTimeLeft);
+    merged.startInZen = bool(merged.startInZen, DEFAULT_SETTINGS.startInZen);
+    merged.noiseVolume = oneOf(NOISE_VOLUMES, merged.noiseVolume, DEFAULT_SETTINGS.noiseVolume);
+    merged.breakSuggestion = bool(merged.breakSuggestion, DEFAULT_SETTINGS.breakSuggestion);
     return merged;
   } catch {
     return { ...DEFAULT_SETTINGS };
@@ -68,6 +74,9 @@ export function mergeSettings(
     cardLength: patch.cardLength ?? prev.cardLength,
     syllableHints: patch.syllableHints ?? prev.syllableHints,
     showTimeLeft: patch.showTimeLeft ?? prev.showTimeLeft,
+    startInZen: patch.startInZen ?? prev.startInZen,
+    noiseVolume: patch.noiseVolume ?? prev.noiseVolume,
+    breakSuggestion: patch.breakSuggestion ?? prev.breakSuggestion,
     language: patch.language ?? prev.language
   };
 }
@@ -94,6 +103,7 @@ const FONTS: readonly UserSettings['fontFamily'][] = ['sans', 'hyperlegible', 'd
 const SPACINGS: readonly UserSettings['letterSpacing'][] = ['normal', 'wide', 'extra'];
 const WIDTHS: readonly UserSettings['columnWidth'][] = ['narrow', 'standard'];
 const TTS_RATES: readonly UserSettings['ttsRate'][] = [0.75, 1, 1.25, 1.5];
+const NOISE_VOLUMES: readonly UserSettings['noiseVolume'][] = ['soft', 'medium', 'full'];
 const CARD_LENGTHS: readonly UserSettings['cardLength'][] = ['short', 'medium', 'long'];
 
 function oneOf<T>(allowed: readonly T[], value: unknown, fallback: T): T {
@@ -151,6 +161,9 @@ export function parseSettings(raw: unknown): UserSettings | null {
     cardLength: oneOf(CARD_LENGTHS, r.cardLength, d.cardLength),
     syllableHints: bool(r.syllableHints, d.syllableHints),
     showTimeLeft: bool(r.showTimeLeft, d.showTimeLeft),
+    startInZen: bool(r.startInZen, d.startInZen),
+    noiseVolume: oneOf(NOISE_VOLUMES, r.noiseVolume, d.noiseVolume),
+    breakSuggestion: bool(r.breakSuggestion, d.breakSuggestion),
     language: isLocale(r.language) ? r.language : d.language
   };
 }

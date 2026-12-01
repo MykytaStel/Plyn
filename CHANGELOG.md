@@ -2,6 +2,27 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.36.0] — 2026-12-02
+
+Focus without noise: fewer things on screen and in your ears, only if you want that. Everything new is off until you turn it on.
+
+### Added
+
+- Settings → Reading → "Start in clean screen": every text opens without panels. A tap, Enter or Esc brings them back, and Z hides them again.
+- Settings → Sound → "Noise volume" (soft, medium, fuller), shown while you read. Medium is the level you had before.
+- The W key turns brown noise on and off while you read (the same key on the Ukrainian layout, Ц).
+- Settings → Reading → "Gentle break suggestion": after about 25 minutes of actual reading, one quiet note says a short pause is fine too. It appears once per text you open, never while a text is read aloud, and shows no timer or numbers. Time on one card for a long while, or with the app in the background, doesn't count.
+
+### Changed
+
+- Brown noise fades in and out more gently, without a click.
+- Settings → About lists what's new in 0.36.
+
+### Under the hood
+
+- The brown noise service has its own tests now.
+- Three new settings fields with defaults; settings saved by earlier versions load unchanged, and a new fixture checks the new shape.
+
 ## [0.35.2] — 2026-12-02
 
 Listening controls on the lock screen, cleaner web imports, and reliability fixes.
