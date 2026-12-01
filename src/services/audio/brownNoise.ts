@@ -17,6 +17,7 @@ export const FADE_OUT_S = 0.8;
 export const VOLUME_RAMP_S = 0.3;
 
 let audioCtx: AudioContext | null = null;
+let filterNode: BiquadFilterNode | null = null;
 let gainNode: GainNode | null = null;
 let sourceNode: AudioBufferSourceNode | null = null;
 let isPlayingState = false;
@@ -39,7 +40,8 @@ export function startBrownNoise(volume = NOISE_GAINS.medium): boolean {
     if (!audioCtx) {
       audioCtx = new AudioContextCtor();
     }
-    if (audioCtx.state === 'suspended') {
+    const state = audioCtx.state as string;
+    if (state === 'suspended' || state === 'interrupted') {
       void audioCtx.resume();
     }
 
@@ -81,6 +83,7 @@ export function startBrownNoise(volume = NOISE_GAINS.medium): boolean {
     source.start();
 
     sourceNode = source;
+    filterNode = filter;
     gainNode = gain;
     isPlayingState = true;
     return true;
@@ -101,10 +104,14 @@ export function stopBrownNoise(): void {
       gainNode.gain.linearRampToValueAtTime(0.0001, now + FADE_OUT_S);
 
       const nodeToStop = sourceNode;
+      const filterToStop = filterNode;
+      const gainToStop = gainNode;
       window.setTimeout(() => {
         try {
           nodeToStop.stop();
           nodeToStop.disconnect();
+          filterToStop?.disconnect();
+          gainToStop.disconnect();
         } catch {
           // Ігноруємо
         }
@@ -114,6 +121,7 @@ export function stopBrownNoise(): void {
     // Ігноруємо
   } finally {
     sourceNode = null;
+    filterNode = null;
     gainNode = null;
   }
 }
@@ -134,6 +142,7 @@ export function setBrownNoiseVolume(volume: number): void {
 /** Tests only: forget the audio context and state between cases. */
 export function resetBrownNoiseForTests(): void {
   audioCtx = null;
+  filterNode = null;
   gainNode = null;
   sourceNode = null;
   isPlayingState = false;

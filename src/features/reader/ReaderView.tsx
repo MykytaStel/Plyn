@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
+import { Suspense, lazy, useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from 'react';
 import {
   Bookmark,
   ChevronDown,
@@ -33,7 +33,7 @@ import { SettingsSheet } from '../settings/SettingsSheet';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../services/storage/db';
 import { ThoughtsSheet } from '../thoughts/ThoughtsSheet';
-import { BookmarksSheet } from './BookmarksSheet';
+import { importWithRetry } from '../../services/pwa/lazyImport';
 import { ReaderToolsSheet } from './ReaderToolsSheet';
 import { currentI18n, useI18n } from '../../i18n';
 import type { ReaderToggle } from './shortcuts';
@@ -60,6 +60,12 @@ import { useSpeech } from './hooks/useSpeech';
 import { useReadingPace } from './hooks/useReadingPace';
 import { useKeepScreenOn } from './hooks/useKeepScreenOn';
 import { useBackLayer } from '../shared/useBackLayer';
+
+const BookmarksSheet = lazy(() =>
+  importWithRetry(() => import('./BookmarksSheet')).then((m) => ({
+    default: m.BookmarksSheet
+  }))
+);
 
 type ActiveSheet = 'none' | 'settings' | 'bookmarks' | 'thoughts' | 'tools';
 
@@ -129,7 +135,7 @@ export function ReaderView() {
     isSpeaking,
     toggleSpeech: handleToggleSpeech,
     spokenRange
-  } = useSpeech({ scrollToCard, chapters: activeDoc?.chapters, showToast });
+  } = useSpeech({ scrollToCard, chapters: activeDoc?.chapters, showToast, title: activeDoc?.title });
   // Cards shorten themselves when the text doesn't fit the screen (0.28).
   const { overflowingLast, resetTo: resetCardFit } = useCardFit({
     feedRef,
@@ -737,22 +743,24 @@ export function ReaderView() {
       )}
 
       {sheet === 'bookmarks' && (
-        <BookmarksSheet
-          docTitle={activeDoc.title}
-          cards={cards}
-          bookmarkOffsets={bookmarkOffsets}
-          bookmarkNotes={activeDoc.bookmarkNotes || {}}
-          onSaveNote={(offset, note) => void setBookmarkNote(offset, note)}
-          chapters={chapters}
-          currentOffset={currentCard?.startOffset ?? 0}
-          onSelectCard={(idx) => {
-            setSheet('none');
-            scrollToCard(idx);
-            // Keyboard reading goes on from the card, not from the header button.
-            requestAnimationFrame(() => feedRef.current?.focus({ preventScroll: true }));
-          }}
-          onClose={() => setSheet('none')}
-        />
+        <Suspense fallback={null}>
+          <BookmarksSheet
+            docTitle={activeDoc.title}
+            cards={cards}
+            bookmarkOffsets={bookmarkOffsets}
+            bookmarkNotes={activeDoc.bookmarkNotes || {}}
+            onSaveNote={(offset, note) => void setBookmarkNote(offset, note)}
+            chapters={chapters}
+            currentOffset={currentCard?.startOffset ?? 0}
+            onSelectCard={(idx) => {
+              setSheet('none');
+              scrollToCard(idx);
+              // Keyboard reading goes on from the card, not from the header button.
+              requestAnimationFrame(() => feedRef.current?.focus({ preventScroll: true }));
+            }}
+            onClose={() => setSheet('none')}
+          />
+        </Suspense>
       )}
 
       {sheet === 'tools' && (

@@ -142,18 +142,25 @@ describe('brown noise', () => {
     expect(ctx().sources).toHaveLength(1);
   });
 
-  it('wakes a suspended context', () => {
+  it('wakes a suspended or interrupted context', () => {
     startBrownNoise();
     stopBrownNoise();
     vi.runAllTimers();
     ctx().state = 'suspended';
     startBrownNoise();
-    expect(ctx().resume).toHaveBeenCalled();
+    expect(ctx().resume).toHaveBeenCalledTimes(1);
+
+    stopBrownNoise();
+    vi.runAllTimers();
+    ctx().state = 'interrupted';
+    startBrownNoise();
+    expect(ctx().resume).toHaveBeenCalledTimes(2);
   });
 
-  it('fades out, then stops the source', () => {
+  it('fades out, then stops and disconnects all audio nodes', () => {
     startBrownNoise();
     const [source] = ctx().sources;
+    const [filter] = ctx().filters;
     const [gain] = ctx().gains;
     stopBrownNoise();
     expect(isBrownNoisePlaying()).toBe(false);
@@ -163,6 +170,8 @@ describe('brown noise', () => {
     vi.advanceTimersByTime(200);
     expect(source.stop).toHaveBeenCalled();
     expect(source.disconnect).toHaveBeenCalled();
+    expect(filter.disconnect).toHaveBeenCalled();
+    expect(gain.disconnect).toHaveBeenCalled();
   });
 
   it('stopping twice is harmless', () => {

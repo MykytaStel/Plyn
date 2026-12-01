@@ -2,7 +2,7 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## [0.36.0] — 2026-11-30
+## [0.36.0] — 2026-12-02
 
 Focus without noise: fewer things on screen and in your ears, only if you want that. Everything new is off until you turn it on.
 
@@ -22,6 +22,25 @@ Focus without noise: fewer things on screen and in your ears, only if you want t
 
 - The brown noise service has its own tests now.
 - Three new settings fields with defaults; settings saved by earlier versions load unchanged, and a new fixture checks the new shape.
+
+## [0.35.2] — 2026-12-02
+
+Listening controls on the lock screen, cleaner web imports, and reliability fixes.
+
+### Added
+
+- Lock-screen and headphone controls (play, pause, stop, previous/next card) while listening via the Media Session API.
+- OpenGraph and Twitter Card meta tags so shared links show a clean preview.
+
+### Fixed
+
+- Web article import now rejects non-text responses (such as PDFs or images) before downloading the body, and decodes emoji and astral Unicode HTML entities properly.
+- Brown noise now resumes cleanly after iOS audio interruptions and disconnects all audio nodes on stop.
+
+### Under the hood
+
+- Enabled the Cloudflare Workers rate limiter binding (`EXTRACT_RATE_LIMITER`, 20 req/min) in `wrangler.jsonc`.
+- Added unit tests for brown noise and Media Session integration.
 
 ## [0.35.1] — 2026-11-30
 
