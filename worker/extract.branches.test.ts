@@ -200,4 +200,29 @@ describe('helpers', () => {
       'Just some loose text without any block tags at all.'
     );
   });
+
+  it('decodes astral Unicode HTML entities such as emoji', () => {
+    expect(extractArticleText(`<article><p>${PARA} &#128512; &#x1F680;</p></article>`)).toBe(
+      `${PARA} 😀 🚀`
+    );
+  });
+});
+
+describe('content-type guard', () => {
+  it('rejects binary content types such as application/pdf before reading the body', async () => {
+    const cancel = vi.fn(async () => {});
+    const body = new ReadableStream({
+      cancel
+    });
+    stubFetch(
+      () =>
+        new Response(body, {
+          status: 200,
+          headers: { 'content-type': 'application/pdf' }
+        })
+    );
+    const res = await handleExtract(post('https://example.com/doc.pdf'));
+    expect(res.status).toBe(422);
+    expect(await code(res)).toBe('no_article');
+  });
 });

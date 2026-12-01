@@ -126,7 +126,7 @@ export function ReaderView() {
     isSpeaking,
     toggleSpeech: handleToggleSpeech,
     spokenRange
-  } = useSpeech({ scrollToCard, chapters: activeDoc?.chapters, showToast });
+  } = useSpeech({ scrollToCard, chapters: activeDoc?.chapters, showToast, title: activeDoc?.title });
   // Cards shorten themselves when the text doesn't fit the screen (0.28).
   const { overflowingLast, resetTo: resetCardFit } = useCardFit({
     feedRef,

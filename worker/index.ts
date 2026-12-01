@@ -157,6 +157,12 @@ export function decodeHtmlBytes(
   }
 }
 
+function safeFromCodePoint(cp: number, fallback: string): string {
+  return Number.isInteger(cp) && cp >= 0 && cp <= 0x10ffff
+    ? String.fromCodePoint(cp)
+    : fallback;
+}
+
 function decodeHtmlEntities(str: string): string {
   return str
     .replace(/&nbsp;/gi, ' ')
@@ -170,9 +176,9 @@ function decodeHtmlEntities(str: string): string {
     .replace(/&laquo;/gi, '«')
     .replace(/&raquo;/gi, '»')
     .replace(/&hellip;/gi, '…')
-    .replace(/&#(\d+);/g, (_, code) => String.fromCharCode(Number(code)))
-    .replace(/&#x([0-9a-f]+);/gi, (_, hex) =>
-      String.fromCharCode(parseInt(hex, 16))
+    .replace(/&#(\d+);/g, (match, code) => safeFromCodePoint(Number(code), match))
+    .replace(/&#x([0-9a-f]+);/gi, (match, hex) =>
+      safeFromCodePoint(parseInt(hex, 16), match)
     );
 }
 
@@ -466,6 +472,19 @@ export async function handleExtract(
 
     if (!upstream.ok) {
       return errorResponse('upstream_error', 502, { status: upstream.status });
+    }
+
+    const contentType = upstream.headers.get('content-type');
+    if (contentType) {
+      const mediaType = contentType.split(';')[0].trim().toLowerCase();
+      if (
+        mediaType &&
+        mediaType !== 'text/html' &&
+        mediaType !== 'application/xhtml+xml' &&
+        mediaType !== 'text/plain'
+      ) {
+        return errorResponse('no_article', 422);
+      }
     }
 
     const { bytes, exceeded } = await readBodyWithLimit(
