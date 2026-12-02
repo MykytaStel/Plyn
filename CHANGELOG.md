@@ -2,6 +2,16 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.37.1] — 2026-12-02
+
+Under-the-hood cleanup and test reliability improvements, with no changes to reading or the interface.
+
+### Under the hood
+
+- Extracted import handling (`useLibraryImport`, `LibraryEditor`) from `LibraryView` and screen-reader announcements (`useCardAnnouncement`) and brown noise (`useBrownNoise`) from `ReaderView`.
+- Hardened the keyboard scrubber E2E check against scroll-settling timing.
+- Synced `docs/ROADMAP.md` and `docs/PHASES.md` with the 0.37 release state.
+
 ## [0.37.0] — 2026-12-02
 
 A calm library: a library of many texts stays easy to scan, without adding management clutter.
