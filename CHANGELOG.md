@@ -2,6 +2,19 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.37.0] — 2026-12-02
+
+A calm library: a library of many texts stays easy to scan, without adding management clutter.
+
+### Added
+
+- Finished texts in the "All" tab move into a collapsed-by-default "Finished" group below active texts (when both active and finished texts are present, and no search is active).
+- Simple library sorting (Recent, By title, By progress) in the library header when there are two or more texts, remembered in `localStorage`.
+
+### Changed
+
+- Settings → About lists what's new in 0.37.
+
 ## [0.36.0] — 2026-12-02
 
 Focus without noise: fewer things on screen and in your ears, only if you want that. Everything new is off until you turn it on.

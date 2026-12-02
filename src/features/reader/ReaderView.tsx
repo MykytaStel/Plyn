@@ -29,10 +29,8 @@ import {
 } from '../../services/audio/brownNoise';
 import { useReaderStore } from '../../store/useReaderStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
-import { SettingsSheet } from '../settings/SettingsSheet';
 import { useLiveQuery } from 'dexie-react-hooks';
 import { db } from '../../services/storage/db';
-import { ThoughtsSheet } from '../thoughts/ThoughtsSheet';
 import { importWithRetry } from '../../services/pwa/lazyImport';
 import { ReaderToolsSheet } from './ReaderToolsSheet';
 import { currentI18n, useI18n } from '../../i18n';
@@ -84,6 +82,17 @@ function holdsOffset(card: ReadingCard, offset: number): boolean {
 }
 
 /** Composition of the reader: state lives in the hooks under ./hooks (IMP-08). */
+const ThoughtsSheet = lazy(() =>
+  importWithRetry(() => import('../thoughts/ThoughtsSheet')).then((m) => ({
+    default: m.ThoughtsSheet
+  }))
+);
+const SettingsSheet = lazy(() =>
+  importWithRetry(() => import('../settings/SettingsSheet')).then((m) => ({
+    default: m.SettingsSheet
+  }))
+);
+
 export function ReaderView() {
   const i18n = useI18n();
   const t = i18n.m.reader;
@@ -730,16 +739,18 @@ export function ReaderView() {
       )}
 
       {sheet === 'settings' && (
-        <SettingsSheet
-          brownNoiseOn={brownNoiseOn}
-          onToggleBrownNoise={handleToggleBrownNoise}
-          onCardLengthChange={handleCardLengthChange}
-          onTimerSelect={handleTimerSelect}
-          onPresetApplied={(label) =>
-            showToast(currentI18n().format(toasts().presetOn, { label }))
-          }
-          onClose={() => setSheet('none')}
-        />
+        <Suspense fallback={null}>
+          <SettingsSheet
+            brownNoiseOn={brownNoiseOn}
+            onToggleBrownNoise={handleToggleBrownNoise}
+            onCardLengthChange={handleCardLengthChange}
+            onTimerSelect={handleTimerSelect}
+            onPresetApplied={(label) =>
+              showToast(currentI18n().format(toasts().presetOn, { label }))
+            }
+            onClose={() => setSheet('none')}
+          />
+        </Suspense>
       )}
 
       {sheet === 'bookmarks' && (
@@ -794,13 +805,15 @@ export function ReaderView() {
       )}
 
       {sheet === 'thoughts' && (
-        <ThoughtsSheet
-          currentDocTitle={activeDoc.title}
-          sessionSince={
-            thoughtsFromDone && sessionThoughts > 0 ? sessionStartedAt : undefined
-          }
-          onClose={() => setSheet('none')}
-        />
+        <Suspense fallback={null}>
+          <ThoughtsSheet
+            currentDocTitle={activeDoc.title}
+            sessionSince={
+              thoughtsFromDone && sessionThoughts > 0 ? sessionStartedAt : undefined
+            }
+            onClose={() => setSheet('none')}
+          />
+        </Suspense>
       )}
     </section>
   );
