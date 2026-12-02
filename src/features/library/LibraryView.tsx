@@ -2,6 +2,7 @@ import { Suspense, lazy, useEffect, useMemo, useRef, useState } from 'react';
 import { titleFromFileName } from '../../core/parsers/fileName';
 import { useLiveQuery } from 'dexie-react-hooks';
 import {
+  ChevronDown,
   ChevronUp,
   HelpCircle,
   Lightbulb,
@@ -12,6 +13,13 @@ import {
   SlidersHorizontal,
   Trophy
 } from 'lucide-react';
+import {
+  LIBRARY_SORTS,
+  groupFinishedDocuments,
+  sortDocuments,
+  type LibraryFilter,
+  type LibrarySort
+} from '../../core/library/libraryList';
 import { ACHIEVEMENTS } from '../../core/achievements/achievements';
 import type { ParsedBook } from '../../core/parsers/bookText';
 import { cleanMarkdown } from '../../core/parsers/markdown';
@@ -26,10 +34,8 @@ import {
   markOnboardingDone,
   OnboardingModal
 } from '../onboarding/OnboardingModal';
-import { SettingsSheet } from '../settings/SettingsSheet';
 import { useBackLayer } from '../shared/useBackLayer';
 import { importWithRetry } from '../../services/pwa/lazyImport';
-import { ThoughtsSheet } from '../thoughts/ThoughtsSheet';
 import { currentI18n, useI18n } from '../../i18n';
 import { errorMessage } from '../../i18n/errorMessage';
 import { effectiveWordsPerMinute } from '../../core/reading/pace';
@@ -42,10 +48,37 @@ const AchievementsSheet = lazy(() =>
     default: m.AchievementsSheet
   }))
 );
-
-type LibraryFilter = 'all' | 'active' | 'completed' | 'bookmarked';
+const SettingsSheet = lazy(() =>
+  importWithRetry(() => import('../settings/SettingsSheet')).then((m) => ({
+    default: m.SettingsSheet
+  }))
+);
+const ThoughtsSheet = lazy(() =>
+  importWithRetry(() => import('../thoughts/ThoughtsSheet')).then((m) => ({
+    default: m.ThoughtsSheet
+  }))
+);
 
 const FILTER_VALUES: LibraryFilter[] = ['all', 'active', 'bookmarked', 'completed'];
+const LIBRARY_SORT_KEY = 'plyn_library_sort_v1';
+
+function loadLibrarySort(): LibrarySort {
+  try {
+    const raw = localStorage.getItem(LIBRARY_SORT_KEY);
+    if (raw === 'recent' || raw === 'title' || raw === 'progress') return raw;
+  } catch {
+    // Ignore restricted storage.
+  }
+  return 'recent';
+}
+
+function saveLibrarySort(sort: LibrarySort): void {
+  try {
+    localStorage.setItem(LIBRARY_SORT_KEY, sort);
+  } catch {
+    // Ignore restricted storage.
+  }
+}
 
 
 export function LibraryView() {
@@ -69,6 +102,8 @@ export function LibraryView() {
   const [showOnboarding, setShowOnboarding] = useState(() => !isOnboardingDone());
   const [searchQuery, setSearchQuery] = useState('');
   const [filter, setFilter] = useState<LibraryFilter>('all');
+  const [sort, setSort] = useState<LibrarySort>(() => loadLibrarySort());
+  const [showFinished, setShowFinished] = useState(false);
   /**
    * Author and contents of the book just imported (0.23). Used only if the
    * text is still exactly what the parser returned: an edit moves offsets.
@@ -82,6 +117,7 @@ export function LibraryView() {
   const feedbackTimerRef = useRef<number | undefined>(undefined);
 
   const cardLength = useSettingsStore((s) => s.cardLength);
+  const language = useSettingsStore((s) => s.language);
   const startNewDocument = useReaderStore((s) => s.startNewDocument);
   const openDocument = useReaderStore((s) => s.openDocument);
 
@@ -134,6 +170,31 @@ export function LibraryView() {
       );
     });
   }, [documents, searchQuery, filter, textMatches]);
+
+  const sortedDocuments = useMemo(
+    () => sortDocuments(filteredDocuments, sort, language),
+    [filteredDocuments, sort, language]
+  );
+
+  const groupedDocuments = useMemo(
+    () =>
+      groupFinishedDocuments(sortedDocuments, {
+        filter,
+        hasQuery: Boolean(textQuery)
+      }),
+    [sortedDocuments, filter, textQuery]
+  );
+
+  const renderCard = (doc: (typeof sortedDocuments)[number]) => (
+    <LibraryCard
+      key={doc.id}
+      doc={doc}
+      wordsPerMinute={wpm}
+      onOpen={(d) => void openDocument(d, cardLength)}
+      onRename={(id, newTitle) => void renameDocument(id, newTitle)}
+      onDelete={(id) => void handleDelete(id)}
+    />
+  );
 
   const showFeedback = (msg: string) => {
     setFeedback(msg);
@@ -598,6 +659,24 @@ export function LibraryView() {
                 <span className="library-count">{documents.length}</span>
               )}
             </div>
+            {documents && documents.length >= 2 && (
+              <select
+                className="library-sort-select"
+                aria-label={t.sortLabel}
+                value={sort}
+                onChange={(e) => {
+                  const next = e.target.value as LibrarySort;
+                  setSort(next);
+                  saveLibrarySort(next);
+                }}
+              >
+                {LIBRARY_SORTS.map((value) => (
+                  <option key={value} value={value}>
+                    {t.sorts[value]}
+                  </option>
+                ))}
+              </select>
+            )}
           </div>
 
           {documents && documents.length >= 2 && (
@@ -633,19 +712,36 @@ export function LibraryView() {
             </>
           )}
 
-          {filteredDocuments.length > 0 ? (
-            <div className="library-list">
-              {filteredDocuments.map((doc) => (
-                <LibraryCard
-                  key={doc.id}
-                  doc={doc}
-                  wordsPerMinute={wpm}
-                  onOpen={(d) => void openDocument(d, cardLength)}
-                  onRename={(id, newTitle) => void renameDocument(id, newTitle)}
-                  onDelete={(id) => void handleDelete(id)}
-                />
-              ))}
-            </div>
+          {sortedDocuments.length > 0 ? (
+            <>
+              <div className="library-list">
+                {groupedDocuments.active.map(renderCard)}
+              </div>
+              {groupedDocuments.finished.length > 0 && (
+                <div className="library-finished-group">
+                  <button
+                    type="button"
+                    className="library-finished-toggle"
+                    aria-expanded={showFinished}
+                    onClick={() => setShowFinished((v) => !v)}
+                  >
+                    <span>
+                      {t.finishedGroup} ({groupedDocuments.finished.length})
+                    </span>
+                    {showFinished ? (
+                      <ChevronUp size={16} aria-hidden="true" />
+                    ) : (
+                      <ChevronDown size={16} aria-hidden="true" />
+                    )}
+                  </button>
+                  {showFinished && (
+                    <div className="library-list">
+                      {groupedDocuments.finished.map(renderCard)}
+                    </div>
+                  )}
+                </div>
+              )}
+            </>
           ) : (
             documents &&
             documents.length > 0 && (
@@ -703,13 +799,15 @@ export function LibraryView() {
             onClick={() => setShowThoughts(false)}
             aria-hidden="true"
           />
-          <ThoughtsSheet
-            sessionSince={sessionSince}
-            onClose={() => {
-              setShowThoughts(false);
-              setSessionSince(undefined);
-            }}
-          />
+          <Suspense fallback={null}>
+            <ThoughtsSheet
+              sessionSince={sessionSince}
+              onClose={() => {
+                setShowThoughts(false);
+                setSessionSince(undefined);
+              }}
+            />
+          </Suspense>
         </>
       )}
 
@@ -720,7 +818,9 @@ export function LibraryView() {
             onClick={() => setShowSettings(false)}
             aria-hidden="true"
           />
-          <SettingsSheet onClose={() => setShowSettings(false)} />
+          <Suspense fallback={null}>
+            <SettingsSheet onClose={() => setShowSettings(false)} />
+          </Suspense>
         </>
       )}
 

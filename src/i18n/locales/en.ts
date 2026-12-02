@@ -70,6 +70,13 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     },
     start: 'Start reading',
     libraryTitle: 'My library',
+    sortLabel: 'Sort library',
+    sorts: {
+      recent: 'Recent',
+      title: 'By title',
+      progress: 'By progress'
+    },
+    finishedGroup: 'Finished',
     filterLabel: 'Library filter',
     filters: {
       all: 'All',
@@ -344,11 +351,11 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.36',
+      whatsNewVersion: '0.37',
       whatsNewItems: [
-        'Reading → "Start in clean screen": every text opens without panels. A tap or Esc brings them back.',
-        'Sound → "Noise volume": soft, medium or fuller. The noise now fades in and out more gently, and the W key turns it on while you read.',
-        'Reading → "Gentle break suggestion": after a long read, one quiet note says a pause is fine too. No timers, no counters.'
+        'Finished texts in the "All" tab quietly tuck into a collapsed "Finished" group below your active reads.',
+        'Sort your library by recent, title, or progress — your choice is remembered between sessions.',
+        'Searching or switching to "Finished" shows all matching texts right away.'
       ],
       privacy: 'Privacy',
       privacyLines: [
