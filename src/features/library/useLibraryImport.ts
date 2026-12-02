@@ -1,0 +1,229 @@
+import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import type { ParsedBook } from '../../core/parsers/bookText';
+import { titleFromFileName } from '../../core/parsers/fileName';
+import { cleanMarkdown } from '../../core/parsers/markdown';
+import { decodeTextBytes } from '../../core/parsers/textEncoding';
+import { currentI18n, useI18n } from '../../i18n';
+import { errorMessage } from '../../i18n/errorMessage';
+import { extractArticleFromUrl } from '../../services/extract/urlExtractor';
+import { importWithRetry } from '../../services/pwa/lazyImport';
+
+/**
+ * Manages the library editor inputs and all import paths (clipboard, file,
+ * URL extraction, and Web Share Target query params on mount).
+ */
+export function useLibraryImport() {
+  const i18n = useI18n();
+  const t = i18n.m.library;
+
+  const [title, setTitle] = useState('');
+  const [text, setText] = useState('');
+  const [feedback, setFeedback] = useState('');
+  const [showEditor, setShowEditor] = useState(false);
+  const [showUrlBar, setShowUrlBar] = useState(false);
+  const [urlInput, setUrlInput] = useState('');
+  const [isExtracting, setIsExtracting] = useState(false);
+  /**
+   * Author and contents of the book just imported (0.23). Used only if the
+   * text is still exactly what the parser returned: an edit moves offsets.
+   */
+  const [importedBook, setImportedBook] = useState<ParsedBook | null>(null);
+
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const textAreaRef = useRef<HTMLTextAreaElement>(null);
+  const feedbackTimerRef = useRef<number | undefined>(undefined);
+
+  const showFeedback = (msg: string) => {
+    setFeedback(msg);
+    window.clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = window.setTimeout(() => setFeedback(''), 3600);
+  };
+
+  useEffect(() => () => window.clearTimeout(feedbackTimerRef.current), []);
+
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const sharedUrl = params.get('url')?.trim() || '';
+    const sharedText = params.get('text')?.trim() || '';
+    const sharedTitle = params.get('title')?.trim() || '';
+
+    if (!sharedUrl && !sharedText) return;
+
+    // Read once at mount: a language switch must not re-run the share import.
+    const mountI18n = currentI18n();
+    const mountT = mountI18n.m.library;
+
+    window.history.replaceState({}, '', window.location.pathname);
+    setShowEditor(true);
+
+    const urlCandidate =
+      sharedUrl || (sharedText.match(/https?:\/\/\S+/i)?.[0] ?? '');
+
+    if (urlCandidate) {
+      setShowUrlBar(true);
+      setUrlInput(urlCandidate);
+      setIsExtracting(true);
+      showFeedback(mountT.feedback.sharedArticleLoading);
+      void extractArticleFromUrl(urlCandidate)
+        .then((article) => {
+          setTitle(sharedTitle || article.title);
+          setText(article.text);
+          setShowUrlBar(false);
+          setUrlInput('');
+          showFeedback(
+            mountI18n.format(mountT.feedback.articleLoaded, { title: article.title })
+          );
+        })
+        .catch(() => {
+          if (sharedText) {
+            setTitle(sharedTitle);
+            setText(sharedText);
+          }
+          showFeedback(mountT.feedback.sharedArticleFailed);
+        })
+        .finally(() => setIsExtracting(false));
+    } else if (sharedText) {
+      setTitle(sharedTitle);
+      setText(sharedText);
+      showFeedback(mountT.feedback.sharedText);
+    }
+  }, []);
+
+  const handlePaste = async () => {
+    if (!navigator.clipboard?.readText) {
+      showFeedback(t.feedback.pasteManually);
+      textAreaRef.current?.focus();
+      return;
+    }
+    try {
+      const clipText = await navigator.clipboard.readText();
+      if (!clipText.trim()) {
+        showFeedback(t.feedback.clipboardEmpty);
+        return;
+      }
+      setText(clipText);
+      showFeedback(t.feedback.clipboardPasted);
+    } catch {
+      showFeedback(t.feedback.clipboardDenied);
+      textAreaRef.current?.focus();
+    }
+  };
+
+  const handleFileImport = async (e: ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    const lower = file.name.toLowerCase();
+    setImportedBook(null);
+    try {
+      const isFb2 = lower.endsWith('.fb2') || lower.endsWith('.zip');
+      if (lower.endsWith('.epub') || isFb2) {
+        showFeedback(isFb2 ? t.feedback.fb2Loading : t.feedback.epubLoading);
+        // Book parsers and the unzip library load only when a book is opened (0.25).
+        const parsed = isFb2
+          ? await (await importWithRetry(() => import('../../core/parsers/fb2'))).parseFb2File(file)
+          : await (await importWithRetry(() => import('../../core/parsers/epub'))).parseEpubFile(file);
+        setTitle(parsed.title);
+        setText(parsed.text);
+        setImportedBook(parsed);
+        showFeedback(
+          i18n.format(t.feedback.epubLoaded, { title: parsed.title })
+        );
+      } else if (lower.endsWith('.pdf')) {
+        showFeedback(t.feedback.pdfLoading);
+        const { parsePdfFile } = await importWithRetry(() => import('../../core/parsers/pdf'));
+        const parsed = await parsePdfFile(file);
+        setTitle(parsed.title);
+        setText(parsed.text);
+        // A PDF with its own contents behaves like a book (0.25).
+        if (parsed.chapters) setImportedBook(parsed);
+        showFeedback(
+          i18n.format(t.feedback.pdfLoaded, { title: parsed.title })
+        );
+      } else {
+        // Old .txt files are often Windows-1251, KOI8-U or UTF-16 (0.23).
+        const decoded = decodeTextBytes(new Uint8Array(await file.arrayBuffer()));
+        const raw = decoded.text;
+        const prepared = lower.endsWith('.md') ? cleanMarkdown(raw) : raw.trim();
+        if (!prepared) {
+          showFeedback(t.feedback.fileEmpty);
+          return;
+        }
+        setTitle(titleFromFileName(file.name));
+        setText(prepared);
+        showFeedback(
+          i18n.format(
+            decoded.confident ? t.feedback.fileImported : t.feedback.encodingUnsure,
+            { name: file.name }
+          )
+        );
+      }
+    } catch (err) {
+      const msg = errorMessage(err, i18n.m, i18n.m.errors.file_read);
+      showFeedback(msg);
+    } finally {
+      e.target.value = '';
+    }
+  };
+
+  const handleUrlExtract = async () => {
+    if (!urlInput.trim() || isExtracting) return;
+    setIsExtracting(true);
+    showFeedback(t.feedback.articleLoading);
+    try {
+      const article = await extractArticleFromUrl(urlInput);
+      setTitle(article.title);
+      setText(article.text);
+      setUrlInput('');
+      setShowUrlBar(false);
+      showFeedback(
+        i18n.format(
+          article.truncated ? t.feedback.articleTruncated : t.feedback.articleLoaded,
+          { title: article.title }
+        )
+      );
+    } catch (err) {
+      const msg = errorMessage(err, i18n.m, i18n.m.errors.article_read);
+      showFeedback(msg);
+    } finally {
+      setIsExtracting(false);
+    }
+  };
+
+  const loadSample = () => {
+    setTitle(i18n.m.sample.title);
+    setText(i18n.m.sample.text);
+    setImportedBook(null);
+    showFeedback(t.feedback.sampleLoaded);
+  };
+
+  const resetEditor = () => {
+    setTitle('');
+    setText('');
+    setImportedBook(null);
+    setShowEditor(false);
+  };
+
+  return {
+    title,
+    setTitle,
+    text,
+    setText,
+    feedback,
+    showEditor,
+    setShowEditor,
+    showUrlBar,
+    setShowUrlBar,
+    urlInput,
+    setUrlInput,
+    isExtracting,
+    importedBook,
+    fileInputRef,
+    textAreaRef,
+    handlePaste,
+    handleFileImport,
+    handleUrlExtract,
+    loadSample,
+    resetEditor
+  };
+}

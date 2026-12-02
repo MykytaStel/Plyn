@@ -328,8 +328,12 @@ test('progress button → scrubber → arrows move the card; the progress is sto
   await page.keyboard.press('ArrowLeft');
   await expectCard(page, 1);
   await page.keyboard.press('End');
-  const last = (await page.locator('.counter-btn').textContent())!.match(/\d+/g)!.map(Number);
-  expect(last[0]).toBe(last[1]);
+  await expect
+    .poll(async () => {
+      const nums = (await page.locator('.counter-btn').textContent())?.match(/\d+/g)?.map(Number);
+      return nums && nums.length >= 2 && nums[0] === nums[1];
+    })
+    .toBe(true);
   await page.keyboard.press('Home');
   await expectCard(page, 0);
   await page.keyboard.press('ArrowRight');

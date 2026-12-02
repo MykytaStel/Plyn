@@ -20,13 +20,7 @@ import {
   minutesForWordsAt,
   toTimeLeft
 } from '../../core/reading/timeLeft';
-import {
-  NOISE_GAINS,
-  isBrownNoisePlaying,
-  setBrownNoiseVolume,
-  startBrownNoise,
-  stopBrownNoise
-} from '../../services/audio/brownNoise';
+import { isBrownNoisePlaying } from '../../services/audio/brownNoise';
 import { useReaderStore } from '../../store/useReaderStore';
 import { useSettingsStore } from '../../store/useSettingsStore';
 import { useLiveQuery } from 'dexie-react-hooks';
@@ -37,19 +31,12 @@ import { currentI18n, useI18n } from '../../i18n';
 import type { ReaderToggle } from './shortcuts';
 import { CardSlide } from './CardSlide';
 import { DoneSlide } from './DoneSlide';
-import { lastNavSource, useCardNavigation } from './hooks/useCardNavigation';
+import { useCardNavigation } from './hooks/useCardNavigation';
 import { useCardFit } from './hooks/useCardFit';
-import { CardAnnouncer, type AnnouncePart } from './CardAnnouncer';
-import { detectContentLanguage } from '../../core/language/detectContentLanguage';
-import { chapterStartingIn } from '../../core/reading/chapterBoundary';
-import {
-  ANNOUNCE_SCROLL_CHANGES,
-  announcementText,
-  shouldAnnounceCard,
-  shouldAnnounceDone,
-  type AnnounceSource
-} from '../../core/reading/announce';
+import { CardAnnouncer } from './CardAnnouncer';
 import { feedWindow as getFeedWindow } from '../../core/reading/feedWindow';
+import { useBrownNoise } from './hooks/useBrownNoise';
+import { useCardAnnouncement } from './hooks/useCardAnnouncement';
 import { useFocusTimer } from './hooks/useFocusTimer';
 import { useReaderKeyboard } from './hooks/useReaderKeyboard';
 import { useReaderNotices } from './hooks/useReaderNotices';
@@ -117,7 +104,6 @@ export function ReaderView() {
   const sentenceFocus = useSettingsStore((s) => s.sentenceFocus);
   const showTimeLeft = useSettingsStore((s) => s.showTimeLeft);
   const cardLength = useSettingsStore((s) => s.cardLength);
-  const noiseVolume = useSettingsStore((s) => s.noiseVolume);
   const updateSettings = useSettingsStore((s) => s.updateSettings);
 
   const sessionThoughts =
@@ -131,10 +117,14 @@ export function ReaderView() {
   const [showScrubber, setShowScrubber] = useState(false);
   // Quiet mode from Settings: every text opens in zen (0.36), without a toast.
   const [zenMode, setZenMode] = useState(() => useSettingsStore.getState().startInZen);
-  const [brownNoiseOn, setBrownNoiseOn] = useState(() => isBrownNoisePlaying());
   const feedRef = useRef<HTMLDivElement>(null);
 
   const { toast, showToast } = useReaderToast();
+  const {
+    brownNoiseOn,
+    toggleBrownNoise: handleToggleBrownNoise,
+    stopBrownNoise
+  } = useBrownNoise(showToast);
   const timerLabel = useFocusTimer(showToast);
   const leaveZen = useCallback(() => setZenMode(false), []);
   const { isDoneVisible, activeSentenceIndex, scrollToCard, advanceStep, retreatStep } =
@@ -179,111 +169,24 @@ export function ReaderView() {
     [cards, docChapters]
   );
 
-  // What a screen reader hears when the card changes (0.28).
-  const [announcement, setAnnouncement] = useState<{
-    text: string;
-    lang: string;
-    seq: number;
-    parts?: AnnouncePart[];
-  }>({ text: '', lang: 'uk', seq: 0 });
-  const announceRef = useRef<{ docId: string | null; index: number | null }>({
-    docId: null,
-    index: null
+  const announcement = useCardAnnouncement({
+    docId: activeDoc?.id ?? null,
+    currentIndex,
+    isDoneVisible,
+    isSpeaking,
+    sheetOpen: sheet !== 'none',
+    toastShowing: toast !== null,
+    docChapters
   });
-  const announceState = useRef({ isSpeaking, sheet, toast, docChapters });
-  announceState.current = { isSpeaking, sheet, toast, docChapters };
-  const docId = activeDoc?.id ?? null;
-  useEffect(() => {
-    const card = useReaderStore.getState().cards[currentIndex];
-    if (!docId || !card) return;
-    const previous = announceRef.current;
-    announceRef.current = { docId, index: currentIndex };
-    // Read the mark on every change: it uses up a settled re-split's hold.
-    const nav = lastNavSource(currentIndex);
-    const source: AnnounceSource = previous.docId !== docId ? 'open' : nav;
-    const now = announceState.current;
-    const announce = shouldAnnounceCard({
-      index: currentIndex,
-      previousIndex: previous.index,
-      docId,
-      previousDocId: previous.docId,
-      speaking: now.isSpeaking,
-      sheetOpen: now.sheet !== 'none',
-      toastShowing: now.toast !== null,
-      focusInCard: document.activeElement?.closest('.card-slide') != null,
-      announceScroll: ANNOUNCE_SCROLL_CHANGES,
-      source
-    });
-    if (!announce) return;
-    const cardText = announcementText(
-      card.text,
-      chapterStartingIn(now.docChapters, card)?.title ?? null
-    );
-    const lang = detectContentLanguage(card.text);
-    // After a long pause, what came just before is heard first (0.35), each
-    // piece in its own language: the label is UI copy, the rest is content.
-    const back = useReaderStore.getState().reentry;
-    const parts: AnnouncePart[] | undefined =
-      source === 'open' && back && holdsOffset(card, back.offset)
-        ? [
-            { text: currentI18n().m.reader.reentryLabel, lang: currentI18n().locale },
-            { text: back.sentence, lang: detectContentLanguage(back.sentence) },
-            { text: cardText, lang }
-          ]
-        : undefined;
-    setAnnouncement((prev) => ({
-      seq: prev.seq + 1,
-      text: parts ? parts.map((p) => p.text).join(' ') : cardText,
-      lang,
-      parts
-    }));
-  }, [docId, currentIndex]);
-
-  // The done slide is a slide too: it is heard when it comes into view.
-  useEffect(() => {
-    if (!isDoneVisible) return;
-    const now = announceState.current;
-    const announce = shouldAnnounceDone({
-      speaking: now.isSpeaking,
-      sheetOpen: now.sheet !== 'none',
-      toastShowing: now.toast !== null,
-      focusInCard: document.activeElement?.closest('.card-slide') != null
-    });
-    if (!announce) return;
-    const i18n = currentI18n();
-    const done = i18n.m.reader.doneSlide;
-    const total = useReaderStore.getState().cards.length;
-    setAnnouncement((prev) => ({
-      seq: prev.seq + 1,
-      text: announcementText(i18n.plural(done.summary, total), done.title),
-      lang: i18n.locale,
-      parts: undefined
-    }));
-  }, [isDoneVisible]);
 
   const leaveReader = useCallback(() => {
     stopBrownNoise();
     void closeReader({ early: !isDoneVisible });
-  }, [closeReader, isDoneVisible]);
+  }, [closeReader, isDoneVisible, stopBrownNoise]);
 
   // Back closes an open sheet first, then returns to the library (0.22).
   useBackLayer(true, leaveReader);
   useBackLayer(sheet !== 'none', () => setSheet('none'));
-
-  const handleToggleBrownNoise = useCallback(
-    (enabled: boolean) => {
-      if (enabled) {
-        const started = startBrownNoise(NOISE_GAINS[useSettingsStore.getState().noiseVolume]);
-        setBrownNoiseOn(started);
-        if (started) showToast(toasts().noiseOn);
-      } else {
-        stopBrownNoise();
-        setBrownNoiseOn(false);
-        showToast(toasts().noiseOff);
-      }
-    },
-    [showToast]
-  );
 
   // Each newly opened text starts quiet again when the setting is on.
   const openedDocRef = useRef(activeDoc?.id ?? null);
@@ -293,11 +196,6 @@ export function ReaderView() {
     openedDocRef.current = id;
     if (id && useSettingsStore.getState().startInZen) setZenMode(true);
   }, [activeDoc?.id]);
-
-  // A new volume in Settings glides the noise that is playing (0.36).
-  useEffect(() => {
-    setBrownNoiseVolume(NOISE_GAINS[noiseVolume]);
-  }, [noiseVolume]);
 
   const handleToggleZen = useCallback(() => {
     setShowScrubber(false);
