@@ -1,10 +1,6 @@
-import type { ReadingCard } from '../models/types';
+import type { HighlightRange, ReadingCard } from '../models/types';
 
-/** Absolute UTF-16 offsets into the normalized document, not a card index. */
-export interface HighlightRange {
-  start: number;
-  end: number;
-}
+export type { HighlightRange } from '../models/types';
 
 function splitsSurrogatePair(text: string, offset: number): boolean {
   const before = text.charCodeAt(offset - 1);
@@ -33,4 +29,19 @@ export function clipHighlightToCard(range: HighlightRange, card: Pick<ReadingCar
   const start = Math.max(range.start, card.startOffset);
   const end = Math.min(range.end, card.endOffset);
   return start < end ? { start: start - card.startOffset, end: end - card.startOffset } : null;
+}
+
+/** Canonicalize untrusted stored ranges, preserving distinct overlapping passages. */
+export function sanitizeHighlights(text: string, input: unknown): HighlightRange[] | undefined {
+  if (!Array.isArray(input)) return undefined;
+  const unique = new Map<string, HighlightRange>();
+  for (const candidate of input) {
+    if (!candidate || typeof candidate !== 'object') continue;
+    const { start, end } = candidate as Partial<HighlightRange>;
+    if (typeof start !== 'number' || typeof end !== 'number') continue;
+    const range = makeHighlight(text, start, end);
+    if (range) unique.set(`${range.start}:${range.end}`, range);
+  }
+  const ranges = [...unique.values()].sort((a, b) => a.start - b.start || a.end - b.end);
+  return ranges.length ? ranges : undefined;
 }

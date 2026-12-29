@@ -1,6 +1,6 @@
 import fc from 'fast-check';
 import { describe, expect, it } from 'vitest';
-import { makeHighlight, highlightText, clipHighlightToCard } from './highlights';
+import { makeHighlight, highlightText, clipHighlightToCard, sanitizeHighlights } from './highlights';
 import { normalizeText, splitTextIntoCards } from '../splitter/splitter';
 
 describe('document highlight ranges', () => {
@@ -52,4 +52,14 @@ describe('document highlight ranges', () => {
       }
     ), { seed: 3800, numRuns: 300 });
   });
+});
+
+it('canonicalizes malformed and duplicate storage inputs without merging distinct overlapping quotes', () => {
+  expect(sanitizeHighlights('one two three', [
+    null, 42, {}, { start: '0', end: 3 }, { start: 4, end: 7 },
+    { start: 0, end: 7 }, { start: 0, end: 4 }, { start: 0, end: 3 },
+    { start: 0, end: 500 }
+  ])).toEqual([{ start: 0, end: 3 }, { start: 0, end: 7 }, { start: 4, end: 7 }]);
+  expect(sanitizeHighlights('abc', { start: 0, end: 3 })).toBeUndefined();
+  expect(sanitizeHighlights('abc', [null, { start: 1, end: 1 }])).toBeUndefined();
 });
