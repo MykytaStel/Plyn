@@ -1,4 +1,5 @@
 import { PlynError } from '../../core/errors';
+import { sanitizeHighlights } from '../../core/reading/highlights';
 import type {
   PlynBackupPayload,
   PlynDocument,
@@ -20,11 +21,11 @@ import {
   saveUserSettings
 } from './settingsStorage';
 
-export const BACKUP_SCHEMA_VERSION = 2;
+export const BACKUP_SCHEMA_VERSION = 3;
 
 /**
  * Експортує всю бібліотеку, закладки, прогрес, нотатки й налаштування в JSON
- * для перенесення між пристроями (schemaVersion 2).
+ * для перенесення між пристроями (schemaVersion 3).
  */
 export async function exportLibraryBackup(): Promise<PlynBackupPayload> {
   const [documents, stats, thoughts] = await Promise.all([
@@ -35,7 +36,7 @@ export async function exportLibraryBackup(): Promise<PlynBackupPayload> {
   ]);
 
   return {
-    schemaVersion: 2,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
     exportedAt: Date.now(),
     documents,
     stats,
@@ -54,7 +55,7 @@ export function validateBackupPayload(raw: unknown): PlynBackupPayload {
   }
   const obj = raw as Record<string, unknown>;
   const version = obj.schemaVersion;
-  if ((version !== 1 && version !== 2) || !Array.isArray(obj.documents)) {
+  if ((version !== 1 && version !== 2 && version !== BACKUP_SCHEMA_VERSION) || !Array.isArray(obj.documents)) {
     throw new PlynError('backup_unsupported');
   }
 
@@ -76,10 +77,18 @@ export function validateBackupPayload(raw: unknown): PlynBackupPayload {
       const { chapters, ...rest } = doc;
       const clean = sanitizeChapters(chapters, doc.text.length);
       return clean ? { ...rest, chapters: clean } : rest;
+    })
+    .map(({ highlights, ...doc }) => {
+      // Only v3 defines highlights. Malformed or out-of-text selections are
+      // never persisted or interpreted as another passage.
+      const clean = version === BACKUP_SCHEMA_VERSION
+        ? sanitizeHighlights(doc.text, highlights)
+        : undefined;
+      return clean ? { ...doc, highlights: clean } : doc;
     });
 
   const thoughts: ThoughtNote[] =
-    version === 2 && Array.isArray(obj.thoughts)
+    version !== 1 && Array.isArray(obj.thoughts)
       ? (obj.thoughts as unknown[]).filter((n): n is ThoughtNote => {
           const note = n as Partial<ThoughtNote> | null;
           return Boolean(
@@ -93,12 +102,12 @@ export function validateBackupPayload(raw: unknown): PlynBackupPayload {
       : [];
 
   return {
-    schemaVersion: 2,
+    schemaVersion: BACKUP_SCHEMA_VERSION,
     exportedAt: typeof obj.exportedAt === 'number' ? obj.exportedAt : Date.now(),
     documents: validDocs,
     stats: (obj.stats as PlynBackupPayload['stats']) ?? null,
     thoughts,
-    settings: version === 2 ? parseSettings(obj.settings) : null
+    settings: version !== 1 ? parseSettings(obj.settings) : null
   };
 }
 
@@ -136,14 +145,26 @@ function morePracticedPace(
  */
 export async function importLibraryBackup(raw: unknown): Promise<BackupImportResult> {
   const payload = validateBackupPayload(raw);
+  // Validation establishes that raw is an object with a supported schema.
+  const legacy = (raw as { schemaVersion: number }).schemaVersion !== BACKUP_SCHEMA_VERSION;
 
   let importedDocs = 0;
   for (const doc of payload.documents) {
-    const existing = await db.documents.get(doc.id);
-    if (!existing || (doc.updatedAt ?? 0) >= (existing.updatedAt ?? 0)) {
-      await putDocument(doc);
-      importedDocs += 1;
-    }
+    const imported = await db.transaction('rw', db.documents, db.texts, async () => {
+      const existing = await db.documents.get(doc.id);
+      if (existing && !((doc.updatedAt ?? 0) >= (existing.updatedAt ?? 0))) return false;
+      if (legacy && existing?.highlights?.length) {
+        const stored = await db.texts.get(doc.id);
+        // Old backups cannot express deletion. Keep local marks only on exact
+        // matching text; a conflicting text must not relocate or erase them.
+        if (stored?.text !== doc.text) return false;
+        await putDocument({ ...doc, highlights: existing.highlights });
+      } else {
+        await putDocument(doc);
+      }
+      return true;
+    });
+    if (imported) importedDocs += 1;
   }
 
   // Thoughts: add the ones this device doesn't have; never overwrite or delete.

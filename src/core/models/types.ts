@@ -169,11 +169,12 @@ export interface AchievementDefinition {
 
 /**
  * A library backup file. v1 (up to 0.20): documents and stats.
- * v2 (0.21+): also Thought Parking notes and settings. Both import forever
+ * v2 (0.21+): also Thought Parking notes and settings.
+ * v3 (0.38): also highlight ranges. All versions import forever
  * (fixtures in spec/backups/).
  */
 export interface PlynBackupPayload {
-  schemaVersion: 2;
+  schemaVersion: 3;
   exportedAt: number;
   documents: PlynDocument[];
   stats: UserProgressStats | null;

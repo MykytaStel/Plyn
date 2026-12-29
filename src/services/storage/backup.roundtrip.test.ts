@@ -7,6 +7,7 @@ import {
   createDocument,
   db,
   getProgressStats,
+  loadDocument,
   putDocument,
   recordProgressDelta,
   updateDocument
@@ -41,12 +42,13 @@ describe('backup export → import', () => {
       ...doc,
       charOffset: 5,
       bookmarkOffsets: [5],
-      bookmarkNotes: { '5': 'note' }
+      bookmarkNotes: { '5': 'note' },
+      highlights: [{ start: 5, end: 9 }]
     });
     await recordProgressDelta({ cardsRead: 7, docsCompleted: 1 });
 
     const backup = JSON.parse(JSON.stringify(await exportLibraryBackup()));
-    expect(backup.schemaVersion).toBe(2);
+    expect(backup.schemaVersion).toBe(3);
 
     await resetDb();
     const result = await importLibraryBackup(backup);
@@ -56,6 +58,7 @@ describe('backup export → import', () => {
     expect(restored?.charOffset).toBe(5);
     expect(restored?.bookmarkOffsets).toEqual([5]);
     expect(restored?.bookmarkNotes).toEqual({ '5': 'note' });
+    expect(restored?.highlights).toEqual([{ start: 5, end: 9 }]);
 
     const stats = await getProgressStats();
     expect(stats.totalCardsRead).toBe(7);
@@ -162,5 +165,37 @@ describe('backup export → import', () => {
     stubLocalStorage();
     const result = await importLibraryBackup({ schemaVersion: 1, documents: [], stats: null });
     expect(result).toEqual({ importedDocs: 0, importedThoughts: 0, appliedSettings: null });
+  });
+});
+
+describe('highlight backup compatibility (0.38)', () => {
+  it.each([1, 2])('keeps local highlights when a newer version %i backup has the same text', async (schemaVersion) => {
+    const doc = await createDocument({ text: 'One. Two.', totalCards: 2, fallbackTitle: 'x' });
+    const saved = await updateDocument({ ...doc, highlights: [{ start: 5, end: 9 }] });
+    const result = await importLibraryBackup({
+      schemaVersion, documents: [{ ...doc, charOffset: 5, updatedAt: saved.updatedAt + 1 }], stats: null
+    });
+    expect(result.importedDocs).toBe(1);
+    expect(await loadDocument(doc.id)).toMatchObject({ charOffset: 5, highlights: [{ start: 5, end: 9 }] });
+  });
+
+  it('keeps an annotated local document if an old backup has different text under the same id', async () => {
+    const doc = await createDocument({ text: 'One. Two.', totalCards: 2, fallbackTitle: 'x' });
+    const saved = await updateDocument({ ...doc, highlights: [{ start: 5, end: 9 }] });
+    const result = await importLibraryBackup({
+      schemaVersion: 2, documents: [{ ...doc, text: 'One. New.', updatedAt: saved.updatedAt + 1 }], stats: null
+    });
+    expect(result.importedDocs).toBe(0);
+    expect(await loadDocument(doc.id)).toEqual(saved);
+  });
+
+  it('allows a newer v3 backup to clear a highlight deliberately', async () => {
+    const doc = await createDocument({ text: 'One. Two.', totalCards: 2, fallbackTitle: 'x' });
+    const saved = await updateDocument({ ...doc, highlights: [{ start: 5, end: 9 }] });
+    const result = await importLibraryBackup({
+      schemaVersion: 3, documents: [{ ...doc, updatedAt: saved.updatedAt + 1 }], stats: null
+    });
+    expect(result.importedDocs).toBe(1);
+    expect(await loadDocument(doc.id)).not.toHaveProperty('highlights');
   });
 });

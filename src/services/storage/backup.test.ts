@@ -86,7 +86,7 @@ describe('backup validation (property)', () => {
           fc.anything(),
           fc.record({ schemaVersion: fc.constant(1), documents: fc.array(fc.anything()) }),
           fc.record({
-            schemaVersion: fc.constant(2),
+            schemaVersion: fc.constantFrom(2, 3),
             documents: fc.array(fc.anything()),
             thoughts: fc.oneof(fc.anything(), fc.array(fc.anything())),
             settings: fc.anything()
@@ -95,7 +95,7 @@ describe('backup validation (property)', () => {
         (raw) => {
         try {
           const payload = validateBackupPayload(raw);
-          expect(payload.schemaVersion).toBe(2);
+          expect(payload.schemaVersion).toBe(3);
           for (const doc of payload.documents) {
             expect(typeof doc.id).toBe('string');
             expect(typeof doc.text).toBe('string');
@@ -207,4 +207,22 @@ describe('backup reading pace (0.27)', () => {
     expect(local.readingPace).toEqual({ wordsPerMinute: 180, samples: 12 });
     expect(local.totalCardsRead).toBeGreaterThanOrEqual(stats026.totalCardsRead);
   });
+});
+
+it('validates v3 highlights, rejects split surrogate pairs, and retains thoughts and settings', () => {
+  const doc = { id: 'example', text: 'a 😀 b', highlights: [
+    { start: 1, end: 5 }, { start: 2, end: 4 }, { start: 3, end: 4 },
+    { start: 2, end: 999 }, null, { start: '2', end: 4 }
+  ] };
+  const payload = validateBackupPayload({
+    schemaVersion: 3, documents: [doc], stats: null,
+    thoughts: [{ id: 't', text: 'Note', createdAt: 1 }], settings: { fontSize: 22 }
+  });
+  expect(payload.schemaVersion).toBe(3);
+  expect(payload.documents[0].highlights).toEqual([{ start: 2, end: 4 }]);
+  expect(payload.thoughts).toHaveLength(1);
+  expect(payload.settings?.fontSize).toBe(22);
+  for (const version of [1, 2]) {
+    expect(validateBackupPayload({ schemaVersion: version, documents: [doc] }).documents[0]).not.toHaveProperty('highlights');
+  }
 });
