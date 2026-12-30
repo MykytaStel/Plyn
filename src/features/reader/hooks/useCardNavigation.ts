@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type RefObject } from 'react';
 import type { ReadingCard } from '../../../core/models/types';
 import { splitCardIntoSentences } from '../../../core/splitter/sentences';
 import { prefersReducedMotion } from '../../../services/screen/motion';
@@ -147,7 +147,7 @@ export function useCardNavigation({
   anchorMode,
   onReachDone
 }: Options): CardNavigation {
-  const activeDocId = useReaderStore((s) => s.activeDoc?.id);
+  const activeDocId = useReaderStore((s) => s.activeDoc?.id ?? null);
   const cards: ReadingCard[] = useReaderStore((s) => s.cards);
   const currentIndex = useReaderStore((s) => s.currentIndex);
   const setCurrentIndex = useReaderStore((s) => s.setCurrentIndex);
@@ -156,6 +156,7 @@ export function useCardNavigation({
   const { start: windowStart, end: windowEnd } = feedWindow(currentIndex, cards.length);
   const [activeSentenceIndex, setActiveSentenceIndex] = useState(0);
   const [isDoneVisible, setIsDoneVisible] = useState(false);
+  const pendingWindowJump = useRef<{ index: number; docId: string | null } | null>(null);
 
   const currentSentenceCount = useMemo(() => {
     const text = cards[currentIndex]?.text;
@@ -179,15 +180,34 @@ export function useCardNavigation({
       // A card outside the rendered window is only a spacer yet: move the
       // window there first, then jump once its slide exists, so scroll snap
       // has the slide to land on.
-      if (target < total && isOutsideFeedWindow(target, state.currentIndex)) {
+      if (target < total && (pendingWindowJump.current || isOutsideFeedWindow(target, state.currentIndex))) {
+        pendingWindowJump.current = { index: target, docId: state.activeDoc?.id ?? null };
         state.setCurrentIndex(target, anchorMode);
-        requestAnimationFrame(() => scroll('instant'));
         return;
       }
+      pendingWindowJump.current = null;
       scroll(behavior);
     },
     [feedRef, anchorMode]
   );
+
+  // A far jump updates the store to render a different window. Scroll in
+  // the layout commit, not in a queued frame that a later key can overtake.
+  // React has now mounted the requested slide, before the next paint.
+  useLayoutEffect(() => {
+    const jump = pendingWindowJump.current;
+    if (!jump) return;
+    if (jump.docId !== activeDocId) {
+      pendingWindowJump.current = null;
+      return;
+    }
+    if (jump.index !== currentIndex) return;
+    const feed = feedRef.current;
+    if (!feed) return;
+    const height = feed.clientHeight || window.innerHeight;
+    feed.scrollTo({ top: jump.index * height, behavior: 'instant' });
+    pendingWindowJump.current = null;
+  }, [activeDocId, currentIndex, feedRef]);
 
   const getVisibleSlideIndex = useCallback(() => {
     const feed = feedRef.current;
@@ -264,12 +284,16 @@ export function useCardNavigation({
     setActiveSentenceIndex(0);
   }, [currentIndex, cards]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const feed = feedRef.current;
     if (!feed || cards.length === 0) return;
+    let observing = true;
 
     const observer = new IntersectionObserver(
       (entries) => {
+        // A disconnected window can still have a queued observation. It
+        // must not undo a newer explicit jump or record the done slide.
+        if (!observing || pendingWindowJump.current) return;
         for (const entry of entries) {
           if (!entry.isIntersecting || entry.intersectionRatio < 0.55) continue;
           const idx = Number((entry.target as HTMLElement).dataset.index);
@@ -290,7 +314,10 @@ export function useCardNavigation({
     );
 
     feed.querySelectorAll('.card-slide').forEach((el) => observer.observe(el));
-    return () => observer.disconnect();
+    return () => {
+      observing = false;
+      observer.disconnect();
+    };
     // The slides in the DOM change with the window, so observe them again.
   }, [feedRef, cards, windowStart, windowEnd, anchorMode, setCurrentIndex, markDocumentCompleted, onReachDone]);
 

@@ -31,12 +31,16 @@ async function seedQuotes(page: Page): Promise<void> {
 
 async function openQuotes(page: Page) {
   const more = page.getByRole('button', { name: uk.reader.tools.more });
+  // Opening a document loads asynchronously. Wait for an actual visible
+  // reader control before choosing between the responsive layouts.
+  const direct = page.getByRole('button', { name: new RegExp(uk.bookmarks.titleWithQuotes) });
+  await expect(more.or(direct).filter({ visible: true })).toBeVisible();
   if (await more.isVisible()) {
     await more.click();
     await page.getByRole('dialog', { name: uk.reader.tools.title })
       .getByRole('button', { name: new RegExp(uk.bookmarks.titleWithQuotes) }).click();
   } else {
-    await page.getByRole('button', { name: new RegExp(uk.bookmarks.titleWithQuotes) }).click();
+    await direct.click();
   }
   const sheet = page.getByRole('dialog', { name: uk.bookmarks.titleWithQuotes });
   await expect(sheet).toBeVisible();
