@@ -30,7 +30,7 @@ describe('attachMediaSession', () => {
     const onPrev = vi.fn();
     const onNext = vi.fn();
 
-    const detach = attachMediaSession('Моя книга', {
+    const attachment = attachMediaSession('Моя книга', {
       onPlay,
       onPause,
       onStop,
@@ -46,7 +46,13 @@ describe('attachMediaSession', () => {
     expect(setActionHandler).toHaveBeenCalledWith('previoustrack', onPrev);
     expect(setActionHandler).toHaveBeenCalledWith('nexttrack', onNext);
 
-    detach();
+    attachment.setPlaybackState('paused');
+    expect(fakeSession.playbackState).toBe('paused');
+    expect(setActionHandler).not.toHaveBeenCalledWith('play', null);
+    attachment.setPlaybackState('playing');
+    expect(fakeSession.playbackState).toBe('playing');
+    attachment.detach();
+    attachment.setPlaybackState('playing');
     expect(fakeSession.playbackState).toBe('none');
     expect(fakeSession.metadata).toBeNull();
     expect(setActionHandler).toHaveBeenCalledWith('play', null);
@@ -63,11 +69,11 @@ describe('attachMediaSession', () => {
     };
     vi.stubGlobal('navigator', { mediaSession: fakeSession });
 
-    const detach = attachMediaSession('', {
+    const attachment = attachMediaSession('', {
       onPlay: vi.fn(),
       onPause: vi.fn(),
       onStop: vi.fn()
     });
-    expect(() => detach()).not.toThrow();
+    expect(() => attachment.detach()).not.toThrow();
   });
 });

@@ -140,6 +140,20 @@ export function stopSpeaking(): void {
   cancelEngine();
 }
 
+/** Stop the current utterance queue, but reserve an interruptible resume
+ * intent for this reader. The caller restarts the card, not an estimated word.
+ * An intervening voice preview, new read-aloud or Stop invalidates the token.
+ */
+export function pauseCardForRestart(onInterrupt: () => void): () => boolean {
+  stopSpeaking();
+  const session = newSession(onInterrupt);
+  return () => {
+    if (session !== currentSessionId || interruptCurrent !== onInterrupt) return false;
+    interruptCurrent = null;
+    return true;
+  };
+}
+
 function createUtterance(
   text: string,
   lang: ContentLanguage,

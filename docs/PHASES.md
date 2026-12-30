@@ -247,6 +247,8 @@ Then follow the finish protocol in docs/PHASES.md.
 
 **Tests:** fake `speechSynthesis` and fake `mediaSession` contract tests; the speech service stays the only module touching `speechSynthesis`.
 
+**Local checkpoint (2026-12-30, isolated from 0.38 release):** Media Session already existed in 0.35.2. Fix the lifecycle rather than add another control: an explicit Media Session Pause cancels the queued utterances and keeps an ephemeral `paused` session; Play restarts the same verified card from its beginning, not a fabricated word position. The resume token is single-use and is invalidated by a new speech session, reader close/stop, manual navigation or a changed document/card range. No autoplay after reopening. The browser-level regression uses fake system media handlers and a stub voice; no actual iPhone/Android lock-screen, headset, system voice or background behavior has been claimed. This is not yet a 0.39 release or a completed sleep timer.
+
 ```text
 We are working on Plyn (read AGENTS.md, docs/superpowers/specs/2026-11-27-v0.26-listening-upgraded-design.md and docs/PHASES.md § 0.39 first). Release 0.39 "Listening III".
 1. Branch feat/v0.39 from an up-to-date main.

@@ -31,14 +31,25 @@ function setAction(
   }
 }
 
+export interface MediaSessionAttachment {
+  setPlaybackState: (state: 'playing' | 'paused') => void;
+  detach: () => void;
+}
+
 export function attachMediaSession(
   title: string,
-  handlers: MediaSessionHandlers
-): () => void {
-  if (typeof navigator === 'undefined' || !('mediaSession' in navigator)) {
-    return () => {};
+  handlers: MediaSessionHandlers,
+  initialState: 'playing' | 'paused' = 'playing'
+): MediaSessionAttachment {
+  const session = typeof navigator === 'undefined' ? undefined : navigator.mediaSession;
+  if (!session || typeof session.setActionHandler !== 'function') {
+    return { setPlaybackState: () => {}, detach: () => {} };
   }
-  const session = navigator.mediaSession;
+  let attached = true;
+  const setPlaybackState = (state: MediaSessionPlaybackState) => {
+    if (!attached) return;
+    try { session.playbackState = state; } catch { /* optional platform capability */ }
+  };
 
   if (typeof MediaMetadata === 'function') {
     session.metadata = new MediaMetadata({
@@ -46,7 +57,7 @@ export function attachMediaSession(
       artist: 'Plyn'
     });
   }
-  session.playbackState = 'playing';
+  setPlaybackState(initialState);
 
   setAction(session, 'play', handlers.onPlay);
   setAction(session, 'pause', handlers.onPause);
@@ -54,11 +65,16 @@ export function attachMediaSession(
   setAction(session, 'previoustrack', handlers.onPrev ?? null);
   setAction(session, 'nexttrack', handlers.onNext ?? null);
 
-  return () => {
-    session.playbackState = 'none';
-    session.metadata = null;
-    for (const action of ACTIONS) {
-      setAction(session, action, null);
+  return {
+    setPlaybackState,
+    detach: () => {
+      if (!attached) return;
+      setPlaybackState('none');
+      attached = false;
+      session.metadata = null;
+      for (const action of ACTIONS) {
+        setAction(session, action, null);
+      }
     }
   };
 }
