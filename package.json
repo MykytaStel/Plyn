@@ -12,6 +12,7 @@
     "test:coverage": "vitest run --coverage",
     "test:mutation": "stryker run",
     "test:e2e": "playwright test",
+    "test:smoke:mobile": "playwright test --project=phone --project=iphone e2e/cuj-1-first-run.spec.ts e2e/cuj-2-resume.spec.ts e2e/cuj-3-card-length.spec.ts e2e/cuj-5-offline.spec.ts e2e/cuj-6-backup-restore.spec.ts e2e/cuj-9-back.spec.ts e2e/cuj-21-quote-list.spec.ts e2e/cuj-22-save-quote.spec.ts e2e/wake-lock.spec.ts",
     "test:visual:update": "playwright test e2e/visual.spec.ts --project=chromium --project=phone --update-snapshots --trace off",
     "typecheck": "tsc -b --noEmit && tsc -p e2e/tsconfig.json",
     "lint": "eslint .",

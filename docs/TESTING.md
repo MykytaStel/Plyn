@@ -274,6 +274,12 @@ spec/                    shared JSON cases and backup fixtures (also for native 
 test/fixtures/           binary and HTML fixtures (epub, pdf, fb2, txt, html)
 ```
 
+## Reproducible mobile smoke
+
+After installing the pinned browser builds (`npx playwright install chromium webkit`), run `npm run test:smoke:mobile`. This subset uses the production build on Pixel 7 (Chromium) and iPhone 14 (WebKit) profiles, including onboarding, reading place, quote selection/export/removal, quote + progress recovery offline, backup/restore, back-navigation and wake-lock behaviour. It is supplemental to the full PR CI gate, not a substitute for it.
+
+These are browser device profiles, not physical phones or the operating system’s installed PWA. A successful automated smoke must not be reported as VoiceOver/TalkBack, native PWA installation, physical screen wake, system share sheet, actual airplane mode or hardware gesture verification. Those remain separate real-device observations and can be recorded after deploy when release proceeds without the owner’s phone.
+
 ## Release checklist
 
 About 20 minutes. Before starting, the PR's `e2e` job must be green: it already covers first run, resume after reload, card length, EPUB/PDF import, offline, axe and the keyboard (CUJ-1…5). This checklist is for what a real phone adds: install, gestures, voices, airplane mode, update from the previous version.
