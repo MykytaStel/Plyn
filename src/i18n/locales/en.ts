@@ -369,11 +369,11 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.38',
+      whatsNewVersion: '0.39',
       whatsNewItems: [
-        'Select a passage or press H while reading to save a quote.',
-        'Find saved quotes alongside bookmarks, jump back to them, or export them as Markdown.',
-        'Quotes stay marked when you change card length and are included in your local backups.'
+        'In Sound, choose a sleep timer: Plyn finishes the current card and stops reading aloud.',
+        'Where the browser supports media controls, Play after Pause restarts the same card from the beginning.',
+        'Pausing does not reset the timer. Read-aloud never starts by itself when you reopen a text.'
       ],
       privacy: 'Privacy',
       privacyLines: [

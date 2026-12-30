@@ -76,4 +76,34 @@ describe('attachMediaSession', () => {
     });
     expect(() => attachment.detach()).not.toThrow();
   });
+
+  it('keeps usable media controls when optional metadata throws, including cleanup', () => {
+    const session = {
+      get metadata() { return null; },
+      set metadata(_value: MediaMetadata | null) { throw new TypeError('metadata unavailable'); },
+      playbackState: 'none' as MediaSessionPlaybackState,
+      setActionHandler: vi.fn()
+    };
+    vi.stubGlobal('MediaMetadata', class {});
+    vi.stubGlobal('navigator', { mediaSession: session });
+    const onPlay = vi.fn();
+    const attachment = attachMediaSession('Book', { onPlay, onPause: vi.fn(), onStop: vi.fn() });
+    expect(session.setActionHandler).toHaveBeenCalledWith('play', onPlay);
+    attachment.setPlaybackState('paused');
+    expect(session.playbackState).toBe('paused');
+    expect(() => attachment.detach()).not.toThrow();
+    expect(session.playbackState).toBe('none');
+    expect(session.setActionHandler).toHaveBeenCalledWith('play', null);
+    expect(session.setActionHandler).toHaveBeenCalledWith('pause', null);
+  });
+
+  it('treats partial or restricted Media Session access as optional', () => {
+    const handlers = { onPlay: vi.fn(), onPause: vi.fn(), onStop: vi.fn() };
+    vi.stubGlobal('navigator', {
+      get mediaSession() { throw new TypeError('not exposed'); }
+    });
+    const unavailable = attachMediaSession('Book', handlers);
+    expect(() => unavailable.setPlaybackState('paused')).not.toThrow();
+    expect(() => unavailable.detach()).not.toThrow();
+  });
 });

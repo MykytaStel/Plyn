@@ -18,6 +18,7 @@ test('CUJ-18: About shows this version; the privacy page opens and answers', asy
 
   await expect(about.getByText(uk.settings.about.version.replace('{version}', pkg.version))).toBeVisible();
   await expect(about.getByText(uk.settings.about.privacyLines[1])).toBeVisible();
+  for (const item of uk.settings.about.whatsNewItems) await expect(about.getByText(item)).toBeVisible();
 
   const [privacy] = await Promise.all([
     context.waitForEvent('page'),
