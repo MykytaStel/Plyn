@@ -57,6 +57,12 @@ describe('CardSlide spoken word', () => {
     expect(segments[1].querySelector('.is-spoken')?.textContent).toBe('Так');
   });
 
+  it('preserves the original whitespace between focused sentences for quote selection', () => {
+    const text = 'Так.  Так!\n\nСамостійність важлива.';
+    const { container } = renderCard(text, { sentenceFocus: true, anchorMode: true });
+    expect(container.querySelector('.card-text')?.textContent).toBe(text);
+  });
+
   it('marks nothing without a range', () => {
     const { container } = renderCard('Ранок був тихий.');
     expect(container.querySelector('.is-spoken')).toBeNull();

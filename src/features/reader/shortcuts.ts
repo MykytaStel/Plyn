@@ -5,7 +5,8 @@ export type ReaderToggle =
   | 'speech'
   | 'zen'
   | 'thoughts'
-  | 'brownNoise';
+  | 'brownNoise'
+  | 'quote';
 
 /**
  * Single-letter reader toggles, matched by physical key (`KeyboardEvent.code`)
@@ -18,7 +19,8 @@ const TOGGLES_BY_CODE: Record<string, ReaderToggle> = {
   KeyS: 'speech',
   KeyZ: 'zen',
   KeyN: 'thoughts',
-  KeyW: 'brownNoise'
+  KeyW: 'brownNoise',
+  KeyH: 'quote'
 };
 
 export function readerToggleFor(e: Pick<KeyboardEvent, 'code'>): ReaderToggle | null {

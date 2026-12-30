@@ -1,0 +1,87 @@
+import type { Page } from '@playwright/test';
+import { counter, expect, startReading, storedDocs, test, uk } from './support/app';
+import { numberedText } from './support/fixtures';
+import { expectNoA11yIssues } from './support/axe';
+
+test.use({ settings: { anchorMode: true, sentenceFocus: true } });
+const TITLE = 'Зберігаємо цитати';
+const TEXT = numberedText(24);
+const PASSAGE = 'Речення 1 розповідає';
+
+async function choosePassage(page: Page, passage: string) {
+  const { index } = await counter(page);
+  return page.locator(`article[data-index="${index}"] .card-text`).evaluate((el, quote) => {
+    const at = el.textContent!.indexOf(quote);
+    if (at < 0) throw new Error('Missing passage');
+    const nodes: Text[] = [];
+    const walker = document.createTreeWalker(el, NodeFilter.SHOW_TEXT);
+    while (walker.nextNode()) nodes.push(walker.currentNode as Text);
+    const point = (offset: number): [Text, number] => {
+      for (const node of nodes) {
+        if (offset <= node.length) return [node, offset];
+        offset -= node.length;
+      }
+      throw new Error('Outside passage');
+    };
+    const range = document.createRange();
+    range.setStart(...point(at));
+    range.setEnd(...point(at + quote.length));
+    const sel = window.getSelection()!;
+    sel.removeAllRanges();
+    sel.addRange(range);
+    return sel.toString();
+  }, passage);
+}
+
+async function saveUsingControl(page: Page) {
+  const more = page.getByRole('button', { name: uk.reader.tools.more });
+  if (await more.isVisible()) {
+    await more.click();
+    await page.getByRole('dialog', { name: uk.reader.tools.title }).getByRole('button', { name: uk.reader.tools.quote }).click();
+  } else {
+    await page.getByRole('button', { name: uk.reader.tools.quote }).click();
+  }
+}
+
+test('CUJ-22: save exactly the selected passage, then a focused sentence', async ({ page, browserName }) => {
+  await page.goto('/');
+  await startReading(page, TITLE, TEXT);
+  expect(await choosePassage(page, PASSAGE)).toBe(PASSAGE);
+  await saveUsingControl(page);
+  await expect(page.getByRole('status').filter({ hasText: uk.reader.toasts.quoteAdded })).toBeVisible();
+  const readHighlights = async () => ((await storedDocs(page))[0] as { highlights?: Array<{ start: number; end: number }> }).highlights;
+  await expect.poll(readHighlights).toEqual([{ start: 0, end: PASSAGE.length }]);
+
+  // The keyboard can save the focused sentence without pointer selection.
+  await page.keyboard.press('h');
+  await expect.poll(readHighlights).toEqual([
+    { start: 0, end: PASSAGE.length },
+    { start: 0, end: TEXT.indexOf('.') + 1 }
+  ]);
+  await page.keyboard.press('h');
+  await expect(page.getByRole('status').filter({ hasText: uk.reader.toasts.quoteExists })).toBeVisible();
+  const more = page.getByRole('button', { name: uk.reader.tools.more });
+  if (await more.isVisible()) await more.click();
+  await page.getByRole('button', { name: new RegExp(uk.bookmarks.titleWithQuotes) }).click();
+  const sheet = page.getByRole('dialog', { name: uk.bookmarks.titleWithQuotes });
+  await expect(sheet.getByRole('listitem')).toHaveCount(2);
+  await expect(sheet.getByRole('button', { name: new RegExp(PASSAGE) })).toHaveCount(2);
+  if (browserName === 'chromium') await expectNoA11yIssues(page, 'created quotes');
+});
+
+test('CUJ-22: an invalid cross-card selection never saves an unrelated quote', async ({ page }) => {
+  await page.goto('/');
+  await startReading(page, TITLE, TEXT);
+  await page.locator('article[data-index="0"] .card-text').evaluate((first) => {
+    const second = document.querySelector('article[data-index="1"] .card-text')!;
+    const range = document.createRange();
+    range.setStart(first, 0);
+    range.setEnd(second, 1);
+    const sel = window.getSelection()!;
+    sel.removeAllRanges();
+    sel.addRange(range);
+  });
+  await saveUsingControl(page);
+  await expect(page.getByRole('status').filter({ hasText: uk.reader.toasts.quoteInvalid })).toBeVisible();
+  expect(((await storedDocs(page))[0] as { highlights?: unknown }).highlights).toBeUndefined();
+});

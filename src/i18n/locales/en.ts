@@ -140,6 +140,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
   },
   reader: {
     tools: {
+      quote: 'Save quote',
       title: 'Reading tools',
       close: 'Close tools',
       more: 'More tools',
@@ -179,6 +180,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     speakHint: 'Read card aloud (S key)',
     bookmarkRemove: 'Remove bookmark',
     bookmarkAdd: 'Add bookmark',
+    quoteHint: 'Save selection, focused sentence or card (H key)',
     bookmarkHint: 'Bookmark (B key)',
     bookmarksList: 'Bookmarks list',
     bookmarksListHint: 'All bookmarks',
@@ -229,6 +231,10 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       noiseOn: 'Soft brown noise on',
       noiseOff: 'Brown noise off',
       zenOn: 'Clean screen — tap the card or press Z to bring the bar back',
+      quoteSaveFailed: 'Could not confirm the quote was saved',
+      quoteAdded: 'Quote saved',
+      quoteExists: 'This quote is already saved',
+      quoteInvalid: 'Select text within the current card to save it',
       bookmarkAdded: 'Card bookmarked',
       bookmarkRemoved: 'Bookmark removed',
       chapterStop: 'New chapter: “{title}”. Turn read-aloud on again to keep listening',
@@ -377,6 +383,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       libraries: 'Libraries'
     },
     shortcuts: {
+      quote: 'quote',
       keyboard: 'Keyboard:',
       next: 'next',
       anchor: 'anchor',

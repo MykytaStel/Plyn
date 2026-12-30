@@ -178,8 +178,9 @@ export const CardSlide = memo(function CardSlide({
                     idx === activeSentenceIndex ? 'is-focused' : 'is-dimmed'
                   }`}
                 >
+                  {idx === 0 ? card.text.slice(0, offsets[0]) : ''}
                   {renderInteractiveWords(sentence, anchorMode, offsets[idx], spokenRange, syllables)}
-                  {idx < sentences.length - 1 ? ' ' : ''}
+                  {card.text.slice(offsets[idx] + sentence.length, offsets[idx + 1] ?? card.text.length)}
                 </span>
               ))
             : renderInteractiveWords(card.text, anchorMode, 0, spokenRange, syllables)}

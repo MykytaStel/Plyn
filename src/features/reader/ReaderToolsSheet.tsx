@@ -3,6 +3,7 @@ import {
   Bookmark,
   EyeOff,
   Focus,
+  Quote,
   SlidersHorizontal,
   Square,
   Volume2,
@@ -25,6 +26,7 @@ interface ReaderToolsSheetProps {
   onSentenceFocus: () => void;
   onZen: () => void;
   onBookmarks: () => void;
+  onQuote?: () => void;
   onSettings: () => void;
   onClose: () => void;
 }
@@ -46,6 +48,7 @@ export function ReaderToolsSheet({
   onSentenceFocus,
   onZen,
   onBookmarks,
+  onQuote,
   onSettings,
   onClose
 }: ReaderToolsSheetProps) {
@@ -100,6 +103,7 @@ export function ReaderToolsSheet({
           onClick={onSentenceFocus}
         />
         <ToolRow icon={<EyeOff size={17} />} label={t.zen} onClick={onZen} />
+        {onQuote && <ToolRow icon={<Quote size={18} />} label={t.quote} onClick={onQuote} />}
         {(bookmarksCount > 0 || hasContents) && (
           <ToolRow
             icon={<Bookmark size={18} />}
