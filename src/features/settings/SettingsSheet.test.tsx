@@ -391,7 +391,7 @@ describe('SettingsSheet listening (0.26)', () => {
       { ...voice('daniel', 'en-GB', false), name: 'Daniel' },
       voice('anna', 'de-DE')
     ]);
-    useSettingsStore.getState().updateSettings({ ttsWordHighlight: false, ttsVoices: {} });
+    useSettingsStore.getState().updateSettings({ ttsWordHighlight: false, ttsVoices: {}, ttsSleepMinutes: 0 });
   });
   afterEach(() => fake.uninstall());
 
@@ -406,6 +406,18 @@ describe('SettingsSheet listening (0.26)', () => {
     expect(sw.checked).toBe(false);
     await userEvent.click(sw);
     expect(useSettingsStore.getState().ttsWordHighlight).toBe(true);
+  });
+
+  it('selects a sleep duration in Sound without speaking or starting a timer', async () => {
+    await renderSound();
+    const select = screen.getByRole('combobox', { name: uk.settings.sleepTimer }) as HTMLSelectElement;
+    expect(select.value).toBe('0');
+    expect(select.getAttribute('aria-describedby')).toBe('tts-sleep-hint');
+    await userEvent.selectOptions(select, '15');
+    expect(useSettingsStore.getState().ttsSleepMinutes).toBe(15);
+    expect(fake.spoken).toHaveLength(0);
+    await userEvent.selectOptions(select, '0');
+    expect(useSettingsStore.getState().ttsSleepMinutes).toBe(0);
   });
 
   it('lists only Ukrainian voices in the Ukrainian select, default first', async () => {
@@ -445,6 +457,7 @@ describe('SettingsSheet listening (0.26)', () => {
   it('disables listening controls without speechSynthesis', async () => {
     fake.uninstall();
     await renderSound();
+    expect((screen.getByRole('combobox', { name: uk.settings.sleepTimer }) as HTMLSelectElement).disabled).toBe(true);
     expect((screen.getByRole('checkbox', { name: uk.settings.wordHighlight }) as HTMLInputElement).disabled).toBe(true);
     expect((screen.getByRole('combobox', { name: uk.settings.voiceUk }) as HTMLSelectElement).disabled).toBe(true);
     expect(screen.getByText(uk.settings.speechUnavailable)).toBeTruthy();

@@ -435,3 +435,99 @@ describe('Media Session contract', () => {
     }
   });
 });
+
+describe('read-aloud sleep timer', () => {
+  it('finishes the card after the deadline without starting a queued next card', () => {
+    let now = 10_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const { hook, showToast } = setup([], { ttsSleepMinutes: 5 });
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      // The active timer cannot prequeue the next card: decide at the boundary.
+      expect(fake.spoken.map((utterance) => utterance.text)).toEqual([TEXTS[0]]);
+      now += 299_000;
+      act(() => fake.end());
+      expect(fake.current()?.text).toBe(TEXTS[1]);
+      act(() => fake.start());
+      now += 10_000;
+      expect(hook.result.current.isSpeaking).toBe(true);
+      expect(fake.current()?.text).toBe(TEXTS[1]);
+      act(() => fake.end());
+      expect(fake.spoken.map((utterance) => utterance.text)).toEqual([TEXTS[0], TEXTS[1]]);
+      expect(fake.current()).toBeUndefined();
+      expect(hook.result.current.isSpeaking).toBe(false);
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(uk.reader.toasts.sleepTimerDone);
+    } finally { hook.unmount(); clock.mockRestore(); }
+  });
+
+
+  it('retains the original deadline across an explicit media pause/resume and setting changes', async () => {
+    let now = 20_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const media = fakeMediaSession();
+    const { hook, showToast } = setup([], { ttsSleepMinutes: 5 });
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      await waitFor(() => expect(media.actions.has('pause')).toBe(true));
+      now += 200_000;
+      act(() => media.actions.get('pause')?.({ action: 'pause' }));
+      act(() => useSettingsStore.setState({ ttsSleepMinutes: 60 }));
+      now += 50_000;
+      act(() => media.actions.get('play')?.({ action: 'play' }));
+      expect(fake.current()?.text).toBe(TEXTS[0]);
+      act(() => fake.start());
+      now += 51_000;
+      act(() => fake.end());
+      expect(fake.spoken.map((utterance) => utterance.text)).toEqual([TEXTS[0], TEXTS[0]]);
+      expect(hook.result.current.isSpeaking).toBe(false);
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(uk.reader.toasts.sleepTimerDone);
+      // A new explicit session uses the new 60-minute preference.
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      now += 301_000;
+      act(() => fake.end());
+      expect(fake.current()?.text).toBe(TEXTS[1]);
+    } finally { hook.unmount(); media.restore(); clock.mockRestore(); }
+  });
+
+  it('an expired paused resume token cannot produce a new utterance', async () => {
+    let now = 30_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const media = fakeMediaSession();
+    const { hook, showToast } = setup([], { ttsSleepMinutes: 5 });
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      await waitFor(() => expect(media.actions.has('pause')).toBe(true));
+      act(() => media.actions.get('pause')?.({ action: 'pause' }));
+      now += 300_001;
+      const play = media.actions.get('play')!;
+      act(() => { play({ action: 'play' }); play({ action: 'play' }); });
+      await waitFor(() => expect(media.actions.size).toBe(0));
+      expect(fake.spoken).toHaveLength(1);
+      expect(fake.current()).toBeUndefined();
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(uk.reader.toasts.sleepTimerDone);
+    } finally { hook.unmount(); media.restore(); clock.mockRestore(); }
+  });
+
+  it('rejects a next-card start delayed past the deadline by a voice engine', () => {
+    let now = 40_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const { hook, showToast } = setup([], { ttsSleepMinutes: 5 });
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      now += 299_999;
+      act(() => fake.end());
+      expect(fake.current()?.text).toBe(TEXTS[1]);
+      now += 2;
+      act(() => fake.start());
+      expect(hook.result.current.isSpeaking).toBe(false);
+      expect(fake.current()).toBeUndefined();
+      expect(fake.spoken).toHaveLength(2);
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(uk.reader.toasts.sleepTimerDone);
+    } finally { hook.unmount(); clock.mockRestore(); }
+  });
+});

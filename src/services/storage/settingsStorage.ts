@@ -17,6 +17,7 @@ export const DEFAULT_SETTINGS: UserSettings = {
   keepScreenOn: true,
   ttsRate: 1,
   ttsAutoAdvance: false,
+  ttsSleepMinutes: 0,
   ttsWordHighlight: false,
   ttsVoices: {},
   cardLength: 'medium',
@@ -35,6 +36,7 @@ export function loadUserSettings(): UserSettings {
     const parsed = JSON.parse(raw) as Partial<UserSettings>;
     const merged = { ...DEFAULT_SETTINGS, ...parsed };
     if (!isLocale(merged.language)) merged.language = DEFAULT_SETTINGS.language;
+    merged.ttsSleepMinutes = oneOf(TTS_SLEEP_MINUTES, merged.ttsSleepMinutes, DEFAULT_SETTINGS.ttsSleepMinutes);
     merged.ttsWordHighlight = bool(merged.ttsWordHighlight, DEFAULT_SETTINGS.ttsWordHighlight);
     merged.ttsVoices = voicePrefs(merged.ttsVoices);
     merged.syllableHints = bool(merged.syllableHints, DEFAULT_SETTINGS.syllableHints);
@@ -69,6 +71,7 @@ export function mergeSettings(
     keepScreenOn: patch.keepScreenOn ?? prev.keepScreenOn,
     ttsRate: patch.ttsRate ?? prev.ttsRate,
     ttsAutoAdvance: patch.ttsAutoAdvance ?? prev.ttsAutoAdvance,
+    ttsSleepMinutes: oneOf(TTS_SLEEP_MINUTES, patch.ttsSleepMinutes ?? prev.ttsSleepMinutes, DEFAULT_SETTINGS.ttsSleepMinutes),
     ttsWordHighlight: patch.ttsWordHighlight ?? prev.ttsWordHighlight,
     ttsVoices: patch.ttsVoices ?? prev.ttsVoices,
     cardLength: patch.cardLength ?? prev.cardLength,
@@ -103,6 +106,7 @@ const FONTS: readonly UserSettings['fontFamily'][] = ['sans', 'hyperlegible', 'd
 const SPACINGS: readonly UserSettings['letterSpacing'][] = ['normal', 'wide', 'extra'];
 const WIDTHS: readonly UserSettings['columnWidth'][] = ['narrow', 'standard'];
 const TTS_RATES: readonly UserSettings['ttsRate'][] = [0.75, 1, 1.25, 1.5];
+export const TTS_SLEEP_MINUTES: readonly UserSettings['ttsSleepMinutes'][] = [0, 5, 15, 30, 60];
 const NOISE_VOLUMES: readonly UserSettings['noiseVolume'][] = ['soft', 'medium', 'full'];
 const CARD_LENGTHS: readonly UserSettings['cardLength'][] = ['short', 'medium', 'long'];
 
@@ -156,6 +160,7 @@ export function parseSettings(raw: unknown): UserSettings | null {
     keepScreenOn: bool(r.keepScreenOn, d.keepScreenOn),
     ttsRate: oneOf(TTS_RATES, r.ttsRate, d.ttsRate),
     ttsAutoAdvance: bool(r.ttsAutoAdvance, d.ttsAutoAdvance),
+    ttsSleepMinutes: oneOf(TTS_SLEEP_MINUTES, r.ttsSleepMinutes, d.ttsSleepMinutes),
     ttsWordHighlight: bool(r.ttsWordHighlight, d.ttsWordHighlight),
     ttsVoices: voicePrefs(r.ttsVoices),
     cardLength: oneOf(CARD_LENGTHS, r.cardLength, d.cardLength),

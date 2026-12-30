@@ -6,6 +6,8 @@ export type FontFamilyPreset = 'sans' | 'hyperlegible' | 'dyslexic' | 'serif';
 export type LetterSpacingPreset = 'normal' | 'wide' | 'extra';
 export type ColumnWidthPreset = 'narrow' | 'standard';
 export type TtsRatePreset = 0.75 | 1 | 1.25 | 1.5;
+/** Minutes per explicitly started listening session; 0 disables the timer. */
+export type TtsSleepMinutes = 0 | 5 | 15 | 30 | 60;
 /** Brown noise loudness step (0.36). */
 export type NoiseVolumePreset = 'soft' | 'medium' | 'full';
 /** Interface language (content language is detected separately per text). */
@@ -25,6 +27,7 @@ export interface UserSettings {
   keepScreenOn: boolean;
   ttsRate: TtsRatePreset;
   ttsAutoAdvance: boolean;
+  ttsSleepMinutes: TtsSleepMinutes;
   /** Highlight the word being spoken, where the voice reports positions (0.26). */
   ttsWordHighlight: boolean;
   /** Chosen voice (voiceURI) per content language; missing = browser default (0.26). */

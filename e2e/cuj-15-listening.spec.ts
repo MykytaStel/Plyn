@@ -3,6 +3,8 @@ import {
   counter,
   expect,
   nextCard,
+  openReaderSettings,
+  openSettingsSection,
   reader,
   startReading,
   storedDocs,
@@ -165,4 +167,44 @@ test('CUJ-15: media Pause retains explicit Play and Stop clears the session', as
   await expect(reader(page)).toBeVisible();
   expect(await hasPlay()).toBe(false);
   await expectSilent(page);
+});
+
+
+/** The actual reader Sound control selects a timer. Only the app clock and
+ * the speech engine are faked: no wait of five real minutes is needed. */
+test('CUJ-15: Sound sleep timer finishes a card before stopping read-aloud', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __sleepClock: number };
+    w.__sleepClock = Date.now();
+    Date.now = () => w.__sleepClock;
+  });
+  await page.goto('/');
+  await startReading(page, 'Таймер читання', numberedText(30));
+  await openReaderSettings(page);
+  await openSettingsSection(page, 'sound');
+  const select = page.getByRole('combobox', { name: uk.settings.sleepTimer });
+  await expect(select).toHaveValue('0');
+  await select.selectOption('5');
+  await expect(select).toHaveValue('5');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(reader(page)).toBeVisible();
+  expect(await speakCount(page)).toBe(0);
+
+  await page.evaluate(() => ((window as unknown as { __speechPause: boolean }).__speechPause = true));
+  await startListening(page);
+  await expect.poll(() => speakCount(page)).toBe(1);
+  await page.evaluate(() => {
+    const w = window as unknown as { __sleepClock: number };
+    w.__sleepClock += 300_001;
+  });
+  // Merely crossing the clock deadline while the card is still speaking does
+  // not cancel it or prepare another utterance.
+  expect(await speakCount(page)).toBe(1);
+  await expect(page.getByText(uk.reader.toasts.sleepTimerDone)).toHaveCount(0);
+  await page.evaluate(() => ((window as unknown as { __speechPause: boolean }).__speechPause = false));
+  await expect(page.getByRole('status').filter({ hasText: uk.reader.toasts.sleepTimerDone })).toBeVisible();
+  await expectSilent(page);
+  expect(await speakCount(page)).toBe(1);
+  expect((await counter(page)).index).toBe(0);
 });
