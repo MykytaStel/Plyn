@@ -97,6 +97,7 @@ export function ReaderView() {
   const sessionStartedAt = useReaderStore((s) => s.sessionStartedAt);
   const toggleBookmarkAtCurrent = useReaderStore((s) => s.toggleBookmarkAtCurrent);
   const setBookmarkNote = useReaderStore((s) => s.setBookmarkNote);
+  const removeHighlight = useReaderStore((s) => s.removeHighlight);
   const setFocusTimer = useReaderStore((s) => s.setFocusTimer);
   const recordZenModeUsed = useReaderStore((s) => s.recordZenModeUsed);
 
@@ -280,8 +281,13 @@ export function ReaderView() {
     : Math.round(((currentIndex + 1) / Math.max(1, total)) * 100);
 
   const bookmarkOffsets = activeDoc.bookmarkOffsets ?? [];
+  const highlights = activeDoc.highlights ?? [];
+  const savedItemsCount = bookmarkOffsets.length + highlights.length;
   const chapters = activeDoc.chapters ?? [];
   const hasContents = chapters.length > 0;
+  const savedItemsLabel = highlights.length > 0
+    ? (hasContents ? i18n.m.bookmarks.titleWithContentsAndQuotes : i18n.m.bookmarks.titleWithQuotes)
+    : (hasContents ? t.contentsList : t.bookmarksList);
   const isCurrentBookmarked = Boolean(
     currentCard &&
       bookmarkOffsets.some(
@@ -428,24 +434,20 @@ export function ReaderView() {
             />
           </button>
 
-          {(bookmarkOffsets.length > 0 || hasContents) && (
+          {(savedItemsCount > 0 || hasContents) && (
             <button
               className="icon-btn icon-btn-badge reader-secondary"
               type="button"
               aria-label={
-                hasContents
-                  ? bookmarkOffsets.length > 0
-                    ? `${t.contentsList}, ${bookmarkOffsets.length}`
-                    : t.contentsList
-                  : `${t.bookmarksList}, ${bookmarkOffsets.length}`
+                savedItemsCount > 0 ? `${savedItemsLabel}, ${savedItemsCount}` : savedItemsLabel
               }
-              title={hasContents ? t.contentsList : t.bookmarksListHint}
+              title={highlights.length ? savedItemsLabel : (hasContents ? t.contentsList : t.bookmarksListHint)}
               onClick={() => {
                 setShowScrubber(false);
                 setSheet('bookmarks');
               }}
             >
-              {bookmarkOffsets.length > 0 ? bookmarkOffsets.length : <ListTree size={17} />}
+              {savedItemsCount > 0 ? savedItemsCount : <ListTree size={17} />}
             </button>
           )}
 
@@ -658,6 +660,7 @@ export function ReaderView() {
             cards={cards}
             bookmarkOffsets={bookmarkOffsets}
             bookmarkNotes={activeDoc.bookmarkNotes || {}}
+            quotes={{ text: activeDoc.text, ranges: highlights, onRemove: (range) => void removeHighlight(range) }}
             onSaveNote={(offset, note) => void setBookmarkNote(offset, note)}
             chapters={chapters}
             currentOffset={currentCard?.startOffset ?? 0}
@@ -678,7 +681,8 @@ export function ReaderView() {
           isSpeaking={isSpeaking}
           anchorMode={anchorMode}
           sentenceFocus={sentenceFocus}
-          bookmarksCount={bookmarkOffsets.length}
+          bookmarksCount={savedItemsCount}
+          hasQuotes={highlights.length > 0}
           hasContents={hasContents}
           onSpeak={() => {
             setSheet('none');

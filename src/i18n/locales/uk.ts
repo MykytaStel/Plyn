@@ -256,6 +256,13 @@ Plyn прибирає це перевантаження. Замість неск
     }
   },
   bookmarks: {
+    titleWithQuotes: 'Закладки й цитати',
+    titleWithContentsAndQuotes: 'Зміст, закладки й цитати',
+    closeWithQuotes: 'Закрити закладки й цитати',
+    closeWithContentsAndQuotes: 'Закрити зміст, закладки й цитати',
+    exportWithQuotesHint: 'Експортувати закладки, нотатки й цитати у Markdown',
+    quotes: 'Цитати',
+    removeQuote: 'Видалити цитату {n}',
     title: 'Закладки',
     exportHint: 'Експортувати закладки й нотатки у Markdown',
     close: 'Закрити закладки',

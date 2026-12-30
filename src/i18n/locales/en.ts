@@ -238,6 +238,13 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     }
   },
   bookmarks: {
+    titleWithQuotes: 'Bookmarks and quotes',
+    titleWithContentsAndQuotes: 'Contents, bookmarks and quotes',
+    closeWithQuotes: 'Close bookmarks and quotes',
+    closeWithContentsAndQuotes: 'Close contents, bookmarks and quotes',
+    exportWithQuotesHint: 'Export bookmarks, notes and quotes as Markdown',
+    quotes: 'Quotes',
+    removeQuote: 'Remove quote {n}',
     title: 'Bookmarks',
     exportHint: 'Export bookmarks and notes as Markdown',
     close: 'Close bookmarks',

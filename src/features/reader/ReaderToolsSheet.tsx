@@ -17,6 +17,7 @@ interface ReaderToolsSheetProps {
   anchorMode: boolean;
   sentenceFocus: boolean;
   bookmarksCount: number;
+  hasQuotes?: boolean;
   /** The open book has a table of contents (0.23). */
   hasContents?: boolean;
   onSpeak: () => void;
@@ -38,6 +39,7 @@ export function ReaderToolsSheet({
   anchorMode,
   sentenceFocus,
   bookmarksCount,
+  hasQuotes = false,
   hasContents = false,
   onSpeak,
   onAnchor,
@@ -101,7 +103,7 @@ export function ReaderToolsSheet({
         {(bookmarksCount > 0 || hasContents) && (
           <ToolRow
             icon={<Bookmark size={18} />}
-            label={hasContents ? t.contents : t.bookmarks}
+            label={hasQuotes ? (hasContents ? i18n.m.bookmarks.titleWithContentsAndQuotes : i18n.m.bookmarks.titleWithQuotes) : (hasContents ? t.contents : t.bookmarks)}
             trailing={bookmarksCount > 0 ? i18n.number(bookmarksCount) : undefined}
             onClick={onBookmarks}
           />
