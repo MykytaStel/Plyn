@@ -623,6 +623,7 @@ export function ReaderView() {
             <CardSlide
               key={idx}
               card={card}
+              highlights={activeDoc.highlights}
               previousSnippet={
                 idx > 0 ? getPreviousTailSnippet(cards[idx - 1]?.text) : undefined
               }

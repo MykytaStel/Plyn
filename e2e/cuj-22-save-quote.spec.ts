@@ -51,6 +51,10 @@ test('CUJ-22: save exactly the selected passage, then a focused sentence', async
   await expect(page.getByRole('status').filter({ hasText: uk.reader.toasts.quoteAdded })).toBeVisible();
   const readHighlights = async () => ((await storedDocs(page))[0] as { highlights?: Array<{ start: number; end: number }> }).highlights;
   await expect.poll(readHighlights).toEqual([{ start: 0, end: PASSAGE.length }]);
+  const cardText = page.locator('article[data-index="0"] .card-text');
+  const markedText = () => cardText.locator('mark.saved-quote').allTextContents().then((parts) => parts.join(''));
+  await expect.poll(markedText).toBe(PASSAGE);
+  expect((await cardText.textContent())?.startsWith(PASSAGE)).toBe(true);
 
   // The keyboard can save the focused sentence without pointer selection.
   await page.keyboard.press('h');
@@ -58,6 +62,7 @@ test('CUJ-22: save exactly the selected passage, then a focused sentence', async
     { start: 0, end: PASSAGE.length },
     { start: 0, end: TEXT.indexOf('.') + 1 }
   ]);
+  await expect.poll(markedText).toBe(TEXT.slice(0, TEXT.indexOf('.') + 1));
   await page.keyboard.press('h');
   await expect(page.getByRole('status').filter({ hasText: uk.reader.toasts.quoteExists })).toBeVisible();
   const more = page.getByRole('button', { name: uk.reader.tools.more });
@@ -67,6 +72,14 @@ test('CUJ-22: save exactly the selected passage, then a focused sentence', async
   await expect(sheet.getByRole('listitem')).toHaveCount(2);
   await expect(sheet.getByRole('button', { name: new RegExp(PASSAGE) })).toHaveCount(2);
   if (browserName === 'chromium') await expectNoA11yIssues(page, 'created quotes');
+  await sheet.getByRole('button', { name: uk.bookmarks.removeQuote.replace('{n}', '2') }).click();
+  await sheet.getByRole('button', { name: uk.bookmarks.closeWithQuotes }).click();
+  await expect.poll(markedText).toBe(PASSAGE);
+  // Reopen the document to verify painting comes from stored data.
+  await page.getByRole('button', { name: uk.reader.library, exact: true }).click();
+  await page.getByRole('main', { name: uk.library.mainLabel }).getByRole('button', { name: new RegExp(TITLE) }).first().click();
+  await expect.poll(markedText).toBe(PASSAGE);
+  if (browserName === 'chromium') await expectNoA11yIssues(page, 'marked quote in reader');
 });
 
 test('CUJ-22: an invalid cross-card selection never saves an unrelated quote', async ({ page }) => {

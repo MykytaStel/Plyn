@@ -1,7 +1,9 @@
 import { memo, useMemo } from 'react';
 import { tokenizeWithAnchors } from '../../core/anchor/anchor';
 import { detectContentLanguage } from '../../core/language/detectContentLanguage';
-import type { ReadingCard } from '../../core/models/types';
+import type { HighlightRange, ReadingCard } from '../../core/models/types';
+import { projectHighlights } from '../../core/reading/highlights';
+import { renderQuoteMark } from './quoteMark';
 import { splitCardIntoSentences } from '../../core/splitter/sentences';
 import { useI18n } from '../../i18n';
 import type { WordRange } from '../../core/speech/wordRange';
@@ -22,6 +24,8 @@ interface CardSlideProps {
   activeSentenceIndex: number;
   /** The word being read aloud, on the active card only (0.26). */
   spokenRange?: WordRange | null;
+  /** Saved absolute document ranges, projected only for this card. */
+  highlights?: readonly HighlightRange[];
   /** Too long for the screen even at the shortest length: scrolls inside. */
   isOverflowing?: boolean;
 }
@@ -44,7 +48,8 @@ function renderInteractiveWords(
   anchorMode: boolean,
   baseOffset = 0,
   spoken: WordRange | null = null,
-  syllables = false
+  syllables = false,
+  marks: readonly HighlightRange[] = []
 ) {
   const tokens = tokenizeWithAnchors(text);
   let pos = baseOffset;
@@ -67,28 +72,28 @@ function renderInteractiveWords(
           }}
         >
           {hinted ? (
-            <SyllableWord text={fullWord} breaks={breaks} />
+            <SyllableWord text={fullWord} breaks={breaks} renderPart={(part, offset) => renderQuoteMark(part, from + offset, marks)} />
           ) : anchorMode ? (
             <>
-              <span className="anchor-lead">{token.lead}</span>
-              {token.rest}
+              <span className="anchor-lead">{renderQuoteMark(token.lead, from, marks)}</span>
+              {renderQuoteMark(token.rest, from + token.lead.length, marks)}
             </>
           ) : (
-            fullWord
+            renderQuoteMark(fullWord, from, marks)
           )}
         </span>
       );
     }
     pos += token.value.length;
-    if (!spoken || !overlaps(from, pos, spoken)) return <span key={i}>{token.value}</span>;
+    if (!spoken || !overlaps(from, pos, spoken)) return <span key={i}>{renderQuoteMark(token.value, from, marks)}</span>;
     // Short words are plain text tokens: mark only the spoken part.
     const a = Math.max(0, spoken.start - from);
     const b = Math.min(token.value.length, spoken.end - from);
     return (
       <span key={i}>
-        {token.value.slice(0, a)}
-        <span className="is-spoken">{token.value.slice(a, b)}</span>
-        {token.value.slice(b)}
+        {renderQuoteMark(token.value.slice(0, a), from, marks)}
+        <span className="is-spoken">{renderQuoteMark(token.value.slice(a, b), from + a, marks)}</span>
+        {renderQuoteMark(token.value.slice(b), from + b, marks)}
       </span>
     );
   });
@@ -120,6 +125,7 @@ export const CardSlide = memo(function CardSlide({
   isActiveCard,
   activeSentenceIndex,
   spokenRange = null,
+  highlights,
   isOverflowing = false
 }: CardSlideProps) {
   const i18n = useI18n();
@@ -132,6 +138,8 @@ export const CardSlide = memo(function CardSlide({
     () => (sentences ? sentenceOffsets(card.text, sentences) : []),
     [sentences, card.text]
   );
+
+  const marks = useMemo(() => projectHighlights(highlights ?? [], card), [highlights, card]);
 
   const lang = useMemo(() => detectContentLanguage(card.text), [card.text]);
   // The sentence comes from an earlier card and may be in another language.
@@ -178,12 +186,12 @@ export const CardSlide = memo(function CardSlide({
                     idx === activeSentenceIndex ? 'is-focused' : 'is-dimmed'
                   }`}
                 >
-                  {idx === 0 ? card.text.slice(0, offsets[0]) : ''}
-                  {renderInteractiveWords(sentence, anchorMode, offsets[idx], spokenRange, syllables)}
-                  {card.text.slice(offsets[idx] + sentence.length, offsets[idx + 1] ?? card.text.length)}
+                  {idx === 0 ? renderQuoteMark(card.text.slice(0, offsets[0]), 0, marks) : ''}
+                  {renderInteractiveWords(sentence, anchorMode, offsets[idx], spokenRange, syllables, marks)}
+                  {renderQuoteMark(card.text.slice(offsets[idx] + sentence.length, offsets[idx + 1] ?? card.text.length), offsets[idx] + sentence.length, marks)}
                 </span>
               ))
-            : renderInteractiveWords(card.text, anchorMode, 0, spokenRange, syllables)}
+            : renderInteractiveWords(card.text, anchorMode, 0, spokenRange, syllables, marks)}
         </p>
         {card.index === 0 && total > 1 && (
           <div className="card-hint" lang={i18n.locale}>

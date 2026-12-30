@@ -45,3 +45,44 @@ export function sanitizeHighlights(text: string, input: unknown): HighlightRange
   const ranges = [...unique.values()].sort((a, b) => a.start - b.start || a.end - b.end);
   return ranges.length ? ranges : undefined;
 }
+
+/** Union only for painting: the individual stored quotes remain untouched. */
+export function projectHighlights(ranges: readonly HighlightRange[], card: ReadingCard): HighlightRange[] {
+  if (card.endOffset - card.startOffset !== card.text.length) return [];
+  const clipped = ranges.flatMap((range) => {
+    const part = clipHighlightToCard(range, card);
+    return part && !splitsSurrogatePair(card.text, part.start) && !splitsSurrogatePair(card.text, part.end)
+      ? [part] : [];
+  }).sort((a, b) => a.start - b.start || a.end - b.end);
+  const result: HighlightRange[] = [];
+  for (const part of clipped) {
+    const last = result[result.length - 1];
+    if (last && part.start <= last.end) last.end = Math.max(last.end, part.end);
+    else result.push(part);
+  }
+  return result;
+}
+
+interface HighlightPiece {
+  text: string;
+  marked: boolean;
+}
+
+/** Divide an existing text span without adding/removing characters. Ranges
+ * are sorted, disjoint card-local projections; offset is this span's start. */
+export function highlightPieces(text: string, offset: number, ranges: readonly HighlightRange[]): HighlightPiece[] {
+  const parts: HighlightPiece[] = [];
+  let cursor = 0;
+  for (const range of ranges) {
+    if (range.end <= offset) continue;
+    if (range.start >= offset + text.length) break;
+    const start = Math.max(cursor, range.start - offset);
+    const end = Math.min(text.length, range.end - offset);
+    if (start >= end) continue;
+    if (cursor < start) parts.push({ text: text.slice(cursor, start), marked: false });
+    parts.push({ text: text.slice(start, end), marked: true });
+    cursor = end;
+  }
+  if (cursor < text.length) parts.push({ text: text.slice(cursor), marked: false });
+  return parts;
+}
