@@ -92,6 +92,40 @@ describe('a card that scrolls inside', () => {
 });
 
 
+describe('opening a reader', () => {
+  it('restores the saved position and keyboard focus before the first key can turn a card', () => {
+    const frames: FrameRequestCallback[] = [];
+    vi.stubGlobal('requestAnimationFrame', (callback: FrameRequestCallback) => {
+      frames.push(callback);
+      return frames.length;
+    });
+    feed.tabIndex = 0;
+    Object.defineProperty(feed, 'clientHeight', { configurable: true, value: 600 });
+    useReaderStore.setState({
+      activeDoc: {
+        id: 'resume', schemaVersion: 1, title: 'Resume', text: 'Card 0.  Card 1.',
+        charOffset: 10, currentIndex: 1, totalCards: 2, bookmarkOffsets: [],
+        createdAt: 0, updatedAt: 0
+      },
+      currentIndex: 1
+    });
+    const ref = { current: feed };
+    const hook = renderHook(() => useCardNavigation({
+      feedRef: ref, sentenceFocus: false, anchorMode: false, onReachDone: () => {}
+    }));
+    try {
+      expect(feed.scrollTo).toHaveBeenLastCalledWith({ top: 600, behavior: 'instant' });
+      expect(document.activeElement).toBe(feed);
+      act(() => hook.result.current.scrollToCard(0, 'instant'));
+      act(() => frames.splice(0).forEach((frame) => frame(0)));
+      expect(feed.scrollTo).toHaveBeenLastCalledWith({ top: 0, behavior: 'instant' });
+    } finally {
+      hook.unmount();
+      useReaderStore.setState({ activeDoc: null, currentIndex: 0 });
+    }
+  });
+});
+
 describe('far jumps with a virtualized feed', () => {
   it('commits the latest window jump before a following key and ignores a stale observer', () => {
     const callbacks: IntersectionObserverCallback[] = [];

@@ -268,15 +268,15 @@ export function useCardNavigation({
   // Only a new text does this: `scrollToCard` changes with `anchorMode`, and
   // toggling the anchor must not pull focus off the button that was used.
   const scrollToCardRef = useRef(scrollToCard);
-  useEffect(() => {
+  useLayoutEffect(() => {
     scrollToCardRef.current = scrollToCard;
   });
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!activeDocId) return;
-    requestAnimationFrame(() => {
-      scrollToCardRef.current(useReaderStore.getState().currentIndex, 'instant');
-      feedRef.current?.focus({ preventScroll: true });
-    });
+    // Restore before paint. A scheduled frame could otherwise overwrite the
+    // reader's first Space press with the old saved position.
+    scrollToCardRef.current(useReaderStore.getState().currentIndex, 'instant');
+    feedRef.current?.focus({ preventScroll: true });
   }, [activeDocId, feedRef]);
 
   // Every new card starts at its first sentence.
