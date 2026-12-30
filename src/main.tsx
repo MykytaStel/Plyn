@@ -15,7 +15,13 @@ import './styles/fonts.css';
 import './styles/index.css';
 import { registerAppServiceWorker } from './services/pwa/registerApp';
 import { startSystemTextSize } from './services/screen/systemTextSize';
+import { db } from './services/storage/db';
+import { useSettingsStore } from './store/useSettingsStore';
 
+// Apply the saved reading theme before the first paint, and start opening
+// local storage without blocking the initial render.
+useSettingsStore.getState().applyToDom();
+void db.open().catch(() => {});
 registerAppServiceWorker();
 startSystemTextSize();
 

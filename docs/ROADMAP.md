@@ -1,6 +1,6 @@
 # Plyn roadmap: 0.19 → 0.30, and after
 
-Status: draft · 2026-12-02 · current release on `main`: **0.37.1** · next: [PHASES.md](PHASES.md) (0.31 → 0.50)
+Status: draft · 2026-12-30 · current release on `main`: **0.37.1** · 0.38.0 local release candidate (not deployed) · next: [PHASES.md](PHASES.md) (0.31 → 0.50)
 
 This is a direction, not a promise. Each release gets its own short design in `docs/superpowers/specs/` before work starts, and the owner can reorder or cut anything.
 

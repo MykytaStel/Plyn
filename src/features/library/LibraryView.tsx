@@ -146,7 +146,10 @@ export function LibraryView() {
   const thoughtsCount = useLiveQuery(() => db.thoughts.count(), []) ?? 0;
 
   const hasLibrary = Boolean(documents && documents.length > 0);
-  const isEditorVisible = !hasLibrary || showEditor;
+  // Unknown is not an empty library: avoid mounting and immediately removing
+  // the import editor while the stored metadata is still loading.
+  const libraryLoaded = documents !== undefined;
+  const isEditorVisible = showEditor || (libraryLoaded && !hasLibrary);
 
   const nextUnfinishedDoc = useMemo(
     () => documents?.find((d) => !d.completedOnce) ?? null,
@@ -323,7 +326,7 @@ export function LibraryView() {
       <UpdateNotice />
 
       <section className="input-container">
-        {!hasLibrary && (
+        {libraryLoaded && !hasLibrary && (
           <div className="hero-copy">
             <h2>{t.heroTitle}</h2>
             <p>{t.heroText}</p>

@@ -2,6 +2,27 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.38.0] — 2026-12-30
+
+Keep the sentences that stay with you, without interrupting your reading.
+
+### Added
+
+- Select a passage on a card or save the focused sentence (the whole card when no sentence is focused). Use the quote action or the H key.
+- Return to saved quotes from the existing bookmarks sheet, remove them, or export them alongside bookmarks and notes as Markdown.
+- Saved passages stay marked when card length changes, and are included in local backups.
+
+### Fixed
+
+- Better contrast for focused sentences, spoken words and saved highlights across reading themes.
+- Keyboard focus returns to the reader when the last saved item disappears; reader controls fit narrow screens.
+- The library no longer flashes an empty import editor on startup; the saved theme is applied before the first paint and local storage opens sooner.
+
+### Under the hood
+
+- Character ranges preserve the original normalized text; older backups still import. New backup schema 3 and database migration 5 are covered by fixtures.
+- Added keyboard, selection, responsive layout, accessibility and visual regression checks.
+
 ## [0.37.1] — 2026-12-02
 
 Under-the-hood cleanup and test reliability improvements, with no changes to reading or the interface.

@@ -34,6 +34,23 @@ beforeEach(async () => {
   await db.texts.clear();
 });
 
+describe('LibraryView initial storage load', () => {
+  it('does not flash an empty-library import editor while saved texts load', async () => {
+    await putDocument(doc('1', false));
+    render(<LibraryView />);
+    expect(screen.queryByRole('button', { name: uk.library.fromUrl })).toBeNull();
+    await screen.findByRole('heading', { level: 3, name: 'Text 1' });
+    expect(screen.queryByRole('button', { name: uk.library.fromUrl })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: uk.library.expandEditor }));
+    expect(await screen.findByRole('button', { name: uk.library.fromUrl })).toBeTruthy();
+  });
+
+  it('shows the import editor once an empty library has loaded', async () => {
+    render(<LibraryView />);
+    expect(await screen.findByRole('button', { name: uk.library.fromUrl })).toBeTruthy();
+  });
+});
+
 describe('LibraryView micro start', () => {
   it('is offered for an unfinished text', async () => {
     await putDocument(doc('1', false));

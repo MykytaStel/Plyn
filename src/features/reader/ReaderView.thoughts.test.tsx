@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto';
-import { render, screen } from '@testing-library/react';
+import { render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { splitTextIntoCards } from '../../core/splitter/splitter';
@@ -53,17 +53,21 @@ describe('reader thoughts sheet heading (0.27)', () => {
   it('is absent when opened from the toolbar', async () => {
     render(<ReaderView />);
     await userEvent.click(screen.getByRole('button', { name: uk.reader.parkThought }));
-    await screen.findByText('parked');
-    expect(screen.queryByRole('heading', { name: uk.thoughts.thisSession })).toBeNull();
-  });
+    // Wait for the actual Suspense dialog, then its asynchronous Dexie contents.
+    // This behavior test does not measure chunk or IDB latency.
+    const dialog = await screen.findByRole('dialog', { name: uk.thoughts.title }, { timeout: 5000 });
+    expect(await within(dialog).findByText('parked', {}, { timeout: 5000 })).toBeTruthy();
+    expect(within(dialog).queryByRole('heading', { name: uk.thoughts.thisSession })).toBeNull();
+  }, 15000);
 
   it('is present when opened from the Done slide', async () => {
     render(<ReaderView />);
     await userEvent.click(
       await screen.findByRole('button', { name: uk.reader.doneSlide.viewThoughts })
     );
+    const dialog = await screen.findByRole('dialog', { name: uk.thoughts.title }, { timeout: 5000 });
     expect(
-      await screen.findByRole('heading', { name: uk.thoughts.thisSession })
+      await within(dialog).findByRole('heading', { name: uk.thoughts.thisSession }, { timeout: 5000 })
     ).toBeTruthy();
-  });
+  }, 15000);
 });
