@@ -90,4 +90,41 @@ describe('slow writes', () => {
     expect(state().activeDoc?.charOffset).toBe(state().cards[4].startOffset);
     expect(state().activeDoc?.completedOnce).toBe(true);
   });
+
+  it('keeps a highlight added just before a debounced progress write', async () => {
+    state().setCurrentIndex(2, false);
+    await wait(240);
+    expect(await state().addHighlight(0, 8)).toBe(true);
+    await wait(400);
+
+    const stored = await db.documents.get(state().activeDoc!.id);
+    expect(stored?.highlights).toEqual([{ start: 0, end: 8 }]);
+    expect(stored?.charOffset).toBe(state().cards[2].startOffset);
+  });
+
+  it('keeps a removal and a swipe during slow saves', async () => {
+    await state().addHighlight(0, 8);
+    await state().addHighlight(0, 15);
+    const removing = state().removeHighlight({ start: 0, end: 8 });
+    state().setCurrentIndex(3, false);
+    expect(await removing).toBe(true);
+    await wait(500);
+    const stored = await db.documents.get(state().activeDoc!.id);
+    expect(stored?.highlights).toEqual([{ start: 0, end: 15 }]);
+    expect(stored?.charOffset).toBe(state().cards[3].startOffset);
+  });
+
+  it('keeps concurrent additions while re-splitting and preserves notes', async () => {
+    await state().toggleBookmarkAtCurrent();
+    await state().setBookmarkNote(0, 'keep me');
+    const first = state().addHighlight(0, 8);
+    const next = state().addHighlight(0, 15);
+    await state().recalculateCards('long');
+    expect(await Promise.all([first, next])).toEqual([true, true]);
+    await wait(500);
+    const stored = await db.documents.get(state().activeDoc!.id);
+    expect(stored?.highlights).toEqual([{ start: 0, end: 8 }, { start: 0, end: 15 }]);
+    expect(stored?.bookmarkNotes).toEqual({ '0': 'keep me' });
+  });
+
 });

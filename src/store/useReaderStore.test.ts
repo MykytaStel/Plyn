@@ -173,3 +173,44 @@ describe('closeReader session thoughts (0.27)', () => {
     expect(useReaderStore.getState().lastSessionThoughts).toBeNull();
   });
 });
+
+
+describe('highlights', () => {
+  const state = () => useReaderStore.getState();
+  const TEXT = 'First idea. 🌱 Second idea.\n\nThird.';
+  beforeEach(() => {
+    vi.stubGlobal('window', globalThis);
+    vi.stubGlobal('localStorage', { getItem: () => null, setItem: () => {}, removeItem: () => {} });
+  });
+  afterEach(async () => {
+    await state().closeReader();
+    vi.unstubAllGlobals();
+  });
+
+  it('rejects empty, split-surrogate, invalid or duplicate selections', async () => {
+    expect(await state().addHighlight(0, 5)).toBe(false);
+    await state().startNewDocument('Test', TEXT, 'short');
+    const doc = state().activeDoc!;
+    expect(await state().addHighlight(0, 0)).toBe(false);
+    expect(await state().addHighlight(-1, 4)).toBe(false);
+    expect(await state().addHighlight(TEXT.indexOf('🌱') + 1, TEXT.length)).toBe(false);
+    expect(await state().addHighlight(0, 12)).toBe(true);
+    expect(await state().addHighlight(0, 11)).toBe(false);
+    expect((await db.documents.get(doc.id))?.highlights).toEqual([{ start: 0, end: 11 }]);
+  });
+
+  it('persists after reopening and removes only the exact range', async () => {
+    await state().startNewDocument('Test', TEXT, 'short');
+    const id = state().activeDoc!.id;
+    await state().addHighlight(0, 11);
+    await state().addHighlight(0, 14);
+    await state().closeReader();
+    await state().openDocument((await db.documents.get(id))!, 'medium');
+    expect(state().activeDoc?.highlights).toEqual([{ start: 0, end: 11 }, { start: 0, end: 14 }]);
+    expect(await state().removeHighlight({ start: 0, end: 10 })).toBe(false);
+    expect(await state().removeHighlight({ start: 0, end: 11 })).toBe(true);
+    expect(state().activeDoc?.highlights).toEqual([{ start: 0, end: 14 }]);
+    expect(await state().removeHighlight({ start: 0, end: 14 })).toBe(true);
+    expect((await db.documents.get(id))?.highlights).toBeUndefined();
+  });
+});
