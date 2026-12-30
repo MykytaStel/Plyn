@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 import { Download, Trash2, X } from 'lucide-react';
 import { formatBookmarksAsMarkdown } from '../../core/export/bookmarksMarkdown';
 import type { DocumentChapter, HighlightRange, ReadingCard } from '../../core/models/types';
@@ -22,6 +22,8 @@ interface BookmarksSheetProps {
   /** Start of the card being read, to mark the current chapter. */
   currentOffset?: number;
   onClose: () => void;
+  /** Reading region to return to if the last saved item removes the opener. */
+  fallbackFocus?: RefObject<HTMLElement | null>;
 }
 
 /** The last chapter that starts at or before `offset`. */
@@ -43,9 +45,10 @@ export function BookmarksSheet({
   onSelectCard,
   chapters,
   currentOffset = 0,
-  onClose
+  onClose,
+  fallbackFocus
 }: BookmarksSheetProps) {
-  const dialogRef = useDialogFocus<HTMLDivElement>();
+  const dialogRef = useDialogFocus<HTMLDivElement>(fallbackFocus);
   const i18n = useI18n();
   const t = i18n.m.bookmarks;
   const hasContents = Boolean(chapters && chapters.length > 0);

@@ -726,6 +726,7 @@ export function ReaderView() {
       {sheet === 'bookmarks' && (
         <Suspense fallback={null}>
           <BookmarksSheet
+            fallbackFocus={feedRef}
             docTitle={activeDoc.title}
             cards={cards}
             bookmarkOffsets={bookmarkOffsets}

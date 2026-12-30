@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
 
 const FOCUSABLE =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
@@ -49,7 +49,7 @@ function focusables(root: HTMLElement): HTMLElement[] {
  * an `autoFocus` field already took it), keeps Tab inside, and goes back to
  * the element that had it, usually the button that opened the sheet.
  */
-export function useDialogFocus<T extends HTMLElement>() {
+export function useDialogFocus<T extends HTMLElement>(fallback?: RefObject<HTMLElement | null>) {
   const ref = useRef<T>(null);
   // Read on the first render, before an autoFocus field inside takes focus.
   const [opener] = useState(findOpener);
@@ -57,6 +57,7 @@ export function useDialogFocus<T extends HTMLElement>() {
   useEffect(() => {
     const dialog = ref.current;
     if (!dialog) return;
+    const fallbackTarget = fallback?.current;
     if (opener) openers.set(dialog, opener);
 
     if (!dialog.contains(document.activeElement)) {
@@ -90,8 +91,13 @@ export function useDialogFocus<T extends HTMLElement>() {
       if (opener?.isConnected) {
         opener.focus({ preventScroll: true });
       }
+      // A dynamic control can disappear (e.g. removing the last saved quote)
+      // or be hidden after a resize. Keep the reader in a usable focus region.
+      if ((!opener?.isConnected || document.activeElement !== opener) && fallbackTarget?.isConnected) {
+        fallbackTarget.focus({ preventScroll: true });
+      }
     };
-  }, [opener]);
+  }, [opener, fallback]);
 
   return ref;
 }
