@@ -13,6 +13,10 @@ import { ReaderView } from './ReaderView';
 const text = Array.from({ length: 300 }, () => 'слово').join(' ') + '.';
 
 beforeEach(async () => {
+  // This tests the heading and real Dexie data, not cold chunk-loading
+  // latency. Prime the actual lazy module before measuring the interaction;
+  // browser journeys still exercise the real cold lazy-load path.
+  await import('../thoughts/ThoughtsSheet');
   vi.stubGlobal(
     'IntersectionObserver',
     class {
