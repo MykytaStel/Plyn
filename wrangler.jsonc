@@ -18,5 +18,19 @@
         "period": 60
       }
     }
-  ]
+  ],
+  // Workers Builds uses Wrangler Previews; their counters must not consume
+  // the production extractor allowance. Keep the same threshold and window.
+  "previews": {
+    "ratelimits": [
+      {
+        "name": "EXTRACT_RATE_LIMITER",
+        "namespace_id": "1038001002",
+        "simple": {
+          "limit": 20,
+          "period": 60
+        }
+      }
+    ]
+  }
 }
