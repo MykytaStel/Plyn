@@ -369,11 +369,11 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.39',
+      whatsNewVersion: '0.40',
       whatsNewItems: [
-        'In Sound, choose a sleep timer: Plyn finishes the current card and stops reading aloud.',
-        'Where the browser supports media controls, Play after Pause restarts the same card from the beginning.',
-        'Pausing does not reset the timer. Read-aloud never starts by itself when you reopen a text.'
+        'If Plyn can’t find readable text in a PDF, it explains what to try next.',
+        'A damaged PDF and a PDF that needs a password have separate messages.',
+        'A failed import leaves the current text and its book contents intact.'
       ],
       privacy: 'Privacy',
       privacyLines: [

@@ -1,6 +1,6 @@
 # Plyn phases: 0.31 → 0.50
 
-Status: draft · 2026-12-31 · current release on `main`: **0.38.0** · separate 0.39.0 candidate (not deployed) · part of the [roadmap](ROADMAP.md)
+Status: draft · 2026-12-31 · current release on `main`: **0.39.0** · separate 0.40.0 fallback candidate (not deployed) · part of the [roadmap](ROADMAP.md)
 
 This continues [ROADMAP.md](ROADMAP.md) after the 0.30 quality gate. It is a direction, not a promise: the owner can reorder or cut anything, and every rule of the roadmap still holds (calm beats feature-rich, at most one new control on a main screen per release, at most five items per release, tests before change, experiments before risky features).
 
@@ -26,8 +26,8 @@ Each release below has a **prompt for a new chat**. Paste it into a fresh sessio
 | [0.36](#0360--focus-without-noise) ✓ | Focus without noise | yes | M | 0.34 |
 | [0.37](#0370--a-calm-library) ✓ | A calm library | yes | M | – |
 | [0.38](#0380--highlights-and-quotes) ✓ | Highlights and quotes | yes | M–L | – |
-| [0.39](#0390--listening-iii) ◐ | Listening III | yes | M | separate PR CI and release approval |
-| [0.40](#0400--scanned-pdfs-decided) | Scanned PDFs decided | maybe | M–L | EXP-05 |
+| [0.39](#0390--listening-iii) ✓ | Listening III | yes | M | released 2026-12-31 |
+| [0.40](#0400--scanned-pdfs-decided) ◐ | Scanned PDFs decided | yes | S | EXP-05 fallback candidate |
 | [0.41](#0410--more-file-formats) | More file formats | yes | M | – |
 | [0.42](#0420--web-import-ii) | Web import II | yes | M | – |
 | [0.43](#0430--content-languages) | Content languages | yes | M | – |
@@ -249,7 +249,7 @@ Then follow the finish protocol in docs/PHASES.md.
 
 **Tests:** fake `speechSynthesis` and fake `mediaSession` contract tests; the speech service stays the only module touching `speechSynthesis`. See the [0.39 candidate readiness and device checklist](a11y/release-0.39-listening-candidate.md) for exact local evidence and open gates.
 
-**Local checkpoint (2026-12-30, isolated from 0.38 release):** Media Session already existed in 0.35.2. Fix the lifecycle rather than add another control: an explicit Media Session Pause cancels the queued utterances and keeps an ephemeral `paused` session; Play restarts the same verified card from its beginning, not a fabricated word position. The resume token is single-use and is invalidated by a new speech session, reader close/stop, manual navigation or a changed document/card range. No autoplay after reopening. The browser-level regression uses fake system media handlers and a stub voice; no actual iPhone/Android lock-screen, headset, system voice or background behavior has been claimed. This is not yet a 0.39 release.
+**Local checkpoint (2026-12-30, isolated from 0.38 release):** Media Session already existed in 0.35.2. Fix the lifecycle rather than add another control: an explicit Media Session Pause cancels the queued utterances and keeps an ephemeral `paused` session; Play restarts the same verified card from its beginning, not a fabricated word position. The resume token is single-use and is invalidated by a new speech session, reader close/stop, manual navigation or a changed document/card range. No autoplay after reopening. The browser-level regression uses fake system media handlers and a stub voice; no actual iPhone/Android lock-screen, headset, system voice or background behavior has been claimed. Released 2026-12-31 as v0.39.0 after hosted CI and production browser-profile smoke; physical-device observations remain open.
 
 **Sleep-timer checkpoint:** one optional 5/15/30/60-minute preference in Sound (off by default). A duration is saved, not an active deadline. Only explicitly starting read-aloud creates a deadline. A timed session deliberately queues one card at a time and decides at each completed card; after the deadline it finishes the current card and stops gently, without auto-next. Untimed gapless queueing is unchanged. Media pause and Play do not reset the deadline; resuming an expired paused session cannot start another utterance, while changing the preference applies to the next explicitly started session. The ordinary reading focus timer is unaffected. No real-device/background or exact OS timer claim.
 

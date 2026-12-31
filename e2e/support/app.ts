@@ -72,8 +72,12 @@ export const test = base.extend<Options>({
 /** Paste a text into the library editor and start reading. */
 export async function startReading(page: Page, title: string, text: string): Promise<void> {
   const editorToggle = page.getByRole('button', { name: uk.library.expandEditor });
+  const titleField = page.getByLabel(uk.library.titleLabel);
+  // The returning library loads IndexedDB metadata asynchronously. Wait for
+  // either the empty-library editor or the populated-library expand action.
+  await expect(titleField.or(editorToggle).first()).toBeVisible();
   if (await editorToggle.isVisible()) await editorToggle.click();
-  await page.getByLabel(uk.library.titleLabel).fill(title);
+  await titleField.fill(title);
   await page.getByLabel(uk.library.textLabel).fill(text);
   await page.getByRole('button', { name: uk.library.start }).click();
   await expect(reader(page)).toBeVisible();

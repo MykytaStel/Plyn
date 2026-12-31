@@ -2,7 +2,22 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## [0.39.0] — Unreleased (local candidate)
+## [0.40.0] — Unreleased (local candidate)
+
+When a PDF cannot be read, know why and what to try next.
+
+### Fixed
+
+- If Plyn finds no readable text, it explains that scan recognition is not available and suggests a PDF with selectable text or pasting the text.
+- A damaged PDF and a PDF requiring a password have their own messages. The explanation stays visible while the reader decides, and clears when the editor is dismissed or another import replaces it.
+- Failed imports preserve the text, title and chapter information of the current draft. A new successful import uses only its own book metadata.
+
+### Under the hood
+
+- PDF worker resources are released after success or failure.
+- EXP-05 found encouraging clean-scan OCR accuracy but unacceptable reading order on a two-column page. No OCR engine, language data, network request, or CSP change ships in this candidate.
+
+## [0.39.0] — 2026-12-31
 
 Listen in your own rhythm, and stop gently without another swipe.
 
