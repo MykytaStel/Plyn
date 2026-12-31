@@ -43,7 +43,7 @@ export { ExtractError } from './extractError';
  */
 export async function extractArticleFromUrl(
   rawUrl: string,
-  followPages = false
+  expectedDigest?: string
 ): Promise<ExtractedArticle> {
   const url = rawUrl.trim();
   if (!/^https?:\/\//i.test(url)) {
@@ -59,7 +59,7 @@ export async function extractArticleFromUrl(
     response = await fetch('/api/extract', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(followPages ? { url, followPages: true } : { url })
+      body: JSON.stringify(expectedDigest ? { url, followPages: true, firstPageDigest: expectedDigest } : { url })
     });
   } catch {
     // fetch rejects only when the request never reached our server

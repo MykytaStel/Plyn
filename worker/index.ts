@@ -425,22 +425,24 @@ export async function handleExtract(request: Request, env?:Partial<Env>):Promise
   }
   try {
     await chargePage();
-    let rawUrl:string,followPages:boolean;
+    let rawUrl:string,followPages:boolean,expectedDigest:string|undefined;
     try{
       const body=await readBodyWithLimit(request,8192,AbortSignal.timeout(remaining(budget)));
       if(body.exceeded)fail('invalid_request',400);
-      const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body.bytes)) as {url?:string;followPages?:boolean};
+      const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body.bytes)) as {url?:string;followPages?:boolean;firstPageDigest?:string};
       rawUrl=(data.url||'').trim();
       if(data.followPages!==undefined&&typeof data.followPages!=='boolean')fail('invalid_request',400);
       followPages=data.followPages===true;
+      expectedDigest=data.firstPageDigest;
+      if(followPages&&(typeof expectedDigest!=='string'||!/^[a-f0-9]{64}$/.test(expectedDigest)))fail('invalid_request',400);
     }catch {return errorResponse('invalid_request',400)}
     const start=checkedUrl(rawUrl);
     // A new ordinary import can follow checked redirects. A continuation
     // reread is already consent-bound to the previously returned final origin.
     const first=await fetchPage(start,budget,followPages?start.origin:undefined);
     const origin=first.url.origin;
-    // Opaque public-source identity. Sent back to the client for comparison;
-    // no draft text or fingerprint is uploaded in a continuation request.
+    // Opaque public-source identity. The reader returns only this public digest
+    // to bind explicit consent before fetching any next page. Never persist it.
     const snapshot=new TextEncoder().encode(JSON.stringify([first.url.href,first.title,first.text,first.author??'',first.publishedAt??'',first.nextHrefs,first.ambiguousNext,first.scanTruncated]));
     const hash=await abortable(crypto.subtle.digest('SHA-256',snapshot),AbortSignal.timeout(remaining(budget)));
     const firstPageDigest=Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
@@ -453,6 +455,7 @@ export async function handleExtract(request: Request, env?:Partial<Env>):Promise
     const earlierBlocks=first.text.split('\n\n');
     const pageTexts=new Set([first.text]);
     while(true){
+      if(followPages&&expectedDigest!==firstPageDigest){continuation='partial';partialReason='unavailable';break}
       const next=nextPage(page,origin);
       if(next.kind==='none'){if(pages>1)continuation='complete';else if(followPages){continuation='partial';partialReason='unavailable'}break}
       if(next.kind==='unsafe'){continuation='partial';partialReason='unsafe_next';break}

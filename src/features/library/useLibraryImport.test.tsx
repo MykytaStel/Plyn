@@ -206,7 +206,7 @@ describe('0.42 explicit link and continuation consent',()=>{
     expect(extractArticleFromUrl).toHaveBeenNthCalledWith(1,url);
     expect(result.current.importedBook).toMatchObject({author:'Author',publishedAt:'2026-12-01'});
     await act(async()=>result.current.handleContinueArticle());
-    expect(extractArticleFromUrl).toHaveBeenNthCalledWith(2,url,true);
+    expect(extractArticleFromUrl).toHaveBeenNthCalledWith(2,url,first.firstPageDigest);
     expect(result.current.text).toBe('First page\n\nSecond page');
     expect(result.current.canContinueArticle).toBe(false);
   });

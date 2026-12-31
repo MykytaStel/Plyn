@@ -31,7 +31,7 @@ test('whole-link paste waits for consent, then continuation is explicit and meta
   expect(requests).toEqual([{url}]);
   await page.getByRole('button',{name:uk.library.continueArticle}).click();
   await expect(text).toHaveValue(first+'\n\n'+second);
-  expect(requests).toEqual([{url},{url,followPages:true}]);
+  expect(requests).toEqual([{url},{url,followPages:true,firstPageDigest:'a'.repeat(64)}]);
   await expect(page.getByRole('button',{name:uk.library.continueArticle})).toHaveCount(0);
   await page.getByRole('button',{name:uk.library.start}).click();
   await expect(reader(page)).toBeVisible();

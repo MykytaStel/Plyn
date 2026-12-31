@@ -65,9 +65,9 @@ describe('0.42 explicit continuation request',()=>{
     const fetchMock=vi.fn().mockImplementation(async()=>new Response(JSON.stringify({title:'T',text:'Body',sourceUrl:'https://example.com/a',pages:1,continuation:'available'})));
     vi.stubGlobal('fetch',fetchMock);
     await extractArticleFromUrl('https://example.com/a');
-    await extractArticleFromUrl('https://example.com/a',true);
+    await extractArticleFromUrl('https://example.com/a','a'.repeat(64));
     const requests=fetchMock.mock.calls.map(([,init])=>JSON.parse(init.body));
-    expect(requests).toEqual([{url:'https://example.com/a'},{url:'https://example.com/a',followPages:true}]);
+    expect(requests).toEqual([{url:'https://example.com/a'},{url:'https://example.com/a',followPages:true,firstPageDigest:'a'.repeat(64)}]);
   });
 });
 

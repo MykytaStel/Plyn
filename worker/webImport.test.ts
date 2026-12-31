@@ -10,8 +10,8 @@ const p = (text: string) => '<p>'+text+'</p>';
 const content = p(first)+p(second)+p(third);
 const article = (body: string, head='') => '<html><head><title>Тиха нотатка</title>'+head+'</head><body><article>'+body+'</article></body></html>';
 const root='https://example.invalid/story';
-function post(url=root, followPages=false):Request {
-  return new Request('https://plyn.test/api/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,followPages})});
+function post(url=root, followPages=false, firstPageDigest?:string):Request {
+  return new Request('https://plyn.test/api/extract',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({url,followPages,firstPageDigest})});
 }
 function mock(pages: Record<string, string|Response>){
   const spy=vi.fn(async(input: RequestInfo | URL)=>{
@@ -23,6 +23,11 @@ function mock(pages: Record<string, string|Response>){
   return spy;
 }
 afterEach(()=>vi.unstubAllGlobals());
+async function continued(url=root){
+  const initial=await (await handleExtract(post(url))).json();
+  vi.mocked(fetch).mockClear();
+  return post(url,true,initial.firstPageDigest);
+}
 
 describe('0.42 single-page article extraction',()=>{
   it('preserves clean controls and substantive wrapper names',()=>{
@@ -63,28 +68,28 @@ describe('0.42 multipage explicit consent',()=>{
   });
   it('only on explicit consent follows same-origin rel-next and deduplicates overlapping paragraphs',async()=>{
     const fetch=mock({[root]:article(p(first)+p(second),'<link rel="next" href="/story?page=2">'),[root+'?page=2']:article(p(second)+p(third))});
-    const res=await (await handleExtract(post(root,true))).json();
+    const res=await (await handleExtract(await continued())).json();
     expect(res).toMatchObject({text:[first,second,third].join('\n\n'),pages:2,continuation:'complete'});
     expect(fetch).toHaveBeenCalledTimes(2);
   });
   it('does not follow cross-origin next links and preserves first-page text',async()=>{
     const fetch=mock({[root]:article(content,'<link rel="next" href="https://elsewhere.invalid/story2">')});
-    const data=await (await handleExtract(post(root,true))).json();
+    const data=await (await handleExtract(await continued())).json();
     expect(data).toMatchObject({continuation:'partial',pages:1,text:[first,second,third].join('\n\n')});expect(fetch).toHaveBeenCalledTimes(1);
   });
   it('stops same-origin continuation redirects before requesting any other origin',async()=>{
     const fetch=mock({[root]:article(content,'<link rel="next" href="/story?page=2">'),[root+'?page=2']:new Response(null,{status:302,headers:{location:'https://example.org/elsewhere'}})});
-    const data=await (await handleExtract(post(root,true))).json();
+    const data=await (await handleExtract(await continued())).json();
     expect(data).toMatchObject({continuation:'partial',pages:1});expect(fetch).toHaveBeenCalledTimes(2);
   });
   it('rejects loop and repeated-page content without pretending it is complete',async()=>{
     const fetch=mock({[root]:article(content,'<link rel="next" href="/story?page=2">'),[root+'?page=2']:article(content,'<link rel="next" href="/story?page=3">')});
-    const data=await (await handleExtract(post(root,true))).json();
+    const data=await (await handleExtract(await continued())).json();
     expect(data).toMatchObject({continuation:'partial',pages:1});expect(fetch).toHaveBeenCalledTimes(2);
   });
   it('retains previously imported text on later login wall, never bypasses it',async()=>{
     const fetch=mock({[root]:article(content,'<link rel="next" href="/story?page=2">'),[root+'?page=2']:new Response('Forbidden',{status:403})});
-    expect(await (await handleExtract(post(root,true))).json()).toMatchObject({text:[first,second,third].join('\n\n'),continuation:'partial',pages:1});
+    expect(await (await handleExtract(await continued())).json()).toMatchObject({text:[first,second,third].join('\n\n'),continuation:'partial',pages:1});
     expect(fetch).toHaveBeenCalledTimes(2);
   });
 });
@@ -102,46 +107,47 @@ describe('bounded continuation and difficult markup',()=>{
   });
   it('conflicting next links are partial, and fragment-only self link stops',async()=>{
     let fetch=mock({[root]:article(content,'<link rel="next" href="/p2"><link rel="next" href="/p3">')});
-    expect(await (await handleExtract(post(root,true))).json()).toMatchObject({continuation:'partial',partialReason:'unsafe_next'});
+    expect(await (await handleExtract(await continued())).json()).toMatchObject({continuation:'partial',partialReason:'unsafe_next'});
     expect(fetch).toHaveBeenCalledTimes(1);
     fetch=mock({[root]:article(content,'<link rel="next" href="#top">')});
-    expect(await (await handleExtract(post(root,true))).json()).toMatchObject({continuation:'partial',partialReason:'cycle'});
+    expect(await (await handleExtract(await continued())).json()).toMatchObject({continuation:'partial',partialReason:'cycle'});
     expect(fetch).toHaveBeenCalledTimes(1);
   });
   it('hard-caps at three genuine pages and charges rate limit for each additional page',async()=>{
     const p2=root+'?page=2',p3=root+'?page=3';
     const fetch=mock({[root]:article(p(first),'<link rel="next" href="?page=2">'),[p2]:article(p(second),'<link rel="next" href="?page=3">'),[p3]:article(p(third),'<link rel="next" href="?page=4">')});
     const limit=vi.fn(async()=>({success:true}));
-    const data=await (await handleExtract(post(root,true),{EXTRACT_RATE_LIMITER:{limit}})).json();
+    const data=await (await handleExtract(await continued(),{EXTRACT_RATE_LIMITER:{limit}})).json();
     expect(data).toMatchObject({pages:3,continuation:'partial',partialReason:'limit',text:[first,second,third].join('\n\n')});
     expect(fetch).toHaveBeenCalledTimes(3);expect(limit).toHaveBeenCalledTimes(3);
   });
   it('does not fetch later page when additional rate charge is refused',async()=>{
     const fetch=mock({[root]:article(content,'<link rel="next" href="/story?page=2">')});
     const limit=vi.fn().mockResolvedValueOnce({success:true}).mockResolvedValueOnce({success:false});
-    const data=await (await handleExtract(post(root,true),{EXTRACT_RATE_LIMITER:{limit}})).json();
+    const data=await (await handleExtract(await continued(),{EXTRACT_RATE_LIMITER:{limit}})).json();
     expect(data).toMatchObject({pages:1,continuation:'partial',partialReason:'unavailable'});expect(fetch).toHaveBeenCalledTimes(1);
   });
   it('caps all six HTTP requests including redirect hops across pages',async()=>{
     const pages:Record<string,string|Response>={[root]:article(p(first),'<link rel="next" href="/p2">')};
     for(let i=2;i<=6;i++)pages['https://example.invalid/p'+i]=new Response(null,{status:302,headers:{location:'/p'+(i+1)}});
     const fetch=mock(pages);
-    expect(await (await handleExtract(post(root,true))).json()).toMatchObject({pages:1,continuation:'partial',partialReason:'limit'});
+    expect(await (await handleExtract(await continued())).json()).toMatchObject({pages:1,continuation:'partial',partialReason:'limit'});
     expect(fetch).toHaveBeenCalledTimes(6);
   });
   it('enforces cumulative streamed body budget, not merely per page',async()=>{
     const padded='<!--'+' '.repeat(1_100_000)+'-->';
     const fetch=mock({[root]:article(content,'<link rel="next" href="?page=2">')+padded,[root+'?page=2']:article(p(third.replace('Останнє','Четверте')))+padded});
-    const data=await (await handleExtract(post(root,true))).json();
+    const data=await (await handleExtract(await continued())).json();
     expect(data).toMatchObject({pages:1,continuation:'partial',partialReason:'limit'});
     expect(fetch).toHaveBeenCalledTimes(2);
   });
   it('stops before extra fetch once wall deadline passes',async()=>{
+    const fetch=mock({[root]:article(content,'<link rel="next" href="?page=2">')});
+    const request=await continued();
     const clock=vi.spyOn(performance,'now');
     let n=0;clock.mockImplementation(()=>n++<6?0:16_000);
     try{
-      const fetch=mock({[root]:article(content,'<link rel="next" href="?page=2">')});
-      const data=await (await handleExtract(post(root,true))).json();
+      const data=await (await handleExtract(request)).json();
       expect(data).toMatchObject({pages:1,continuation:'partial',partialReason:'limit'});
       expect(fetch).toHaveBeenCalledTimes(1);
     }finally{clock.mockRestore()}
@@ -181,7 +187,7 @@ it('keeps intentional repeated non-boundary paragraphs and removes a multi-block
   const fourth='Четвертий абзац додає новий матеріал до нашого навчального прикладу.';
   mock({[root]:article(p(first)+p(second)+p(third),'<link rel="next" href="?page=2">'),
     [root+'?page=2']:article(p(second)+p(third)+p(fourth)+p(first))});
-  expect(await (await handleExtract(post(root,true))).json()).toMatchObject({text:[first,second,third,fourth,first].join('\n\n'),pages:2,continuation:'complete'});
+  expect(await (await handleExtract(await continued())).json()).toMatchObject({text:[first,second,third,fourth,first].join('\n\n'),pages:2,continuation:'complete'});
 });
 it('rejects an unusually large incoming URL request before any upstream fetch',async()=>{
   const fetch=mock({});
@@ -203,7 +209,7 @@ describe('reviewer origin, first-page identity and restricted content',()=>{
     const alternate='https://different.invalid/article';
     const pages={[root]:new Response(null,{status:302,headers:{location:alternate}}),[alternate]:article(content,'<link rel="next" href="?page=2">'),[alternate+'?page=2']:article(p('A genuinely different website could return its own article.'))};
     const fetch=mock(pages);
-    const result=await handleExtract(post(root,true));
+    const result=await handleExtract(post(root,true,'a'.repeat(64)));
     expect(result.status).toBe(400);expect(await result.json()).toMatchObject({code:'blocked_host'});
     expect(fetch.mock.calls.map(([input])=>String(input))).toEqual([root]);
     // Ordinary first import retains the pre-existing checked redirect contract.
@@ -216,14 +222,14 @@ describe('reviewer origin, first-page identity and restricted content',()=>{
     const wall=article(p('Sign in to continue.')+p('Only subscribers may read the rest of this article after they activate their account.')+p(related));
     for(const followed of [false,true]){
       const fetch=mock({[root]:wall});
-      const result=await handleExtract(post(root,followed));
+      const result=await handleExtract(post(root,followed,followed?'a'.repeat(64):undefined));
       expect(result.status).toBe(422);expect(await result.json()).toEqual({code:'login_required'});
       expect(fetch).toHaveBeenCalledTimes(1);
     }
   });
   it('stops before appending later article-shaped subscription wall even if it declares no next page',async()=>{
     const fetch=mock({[root]:article(content,'<link rel="next" href="?page=2">'),[root+'?page=2']:article(p('Subscribe to read this article.')+p(related))});
-    const result=await (await handleExtract(post(root,true))).json();
+    const result=await (await handleExtract(await continued())).json();
     expect(result).toMatchObject({pages:1,continuation:'partial',partialReason:'unavailable',text:[first,second,third].join('\n\n')});
     expect(fetch).toHaveBeenCalledTimes(2);
   });
@@ -231,11 +237,13 @@ describe('reviewer origin, first-page identity and restricted content',()=>{
     const pages={[root]:article(p(first)+p(second),'<link rel="next" href="?page=2">'),[root+'?page=2']:article(p(third))};
     mock(pages);
     const initial=await (await handleExtract(post())).json();
-    const full=await (await handleExtract(post(root,true))).json();
+    const full=await (await handleExtract(post(root,true,initial.firstPageDigest))).json();
     expect(initial.firstPageDigest).toMatch(/^[a-f0-9]{64}$/);
     expect(full.firstPageDigest).toBe(initial.firstPageDigest);
     mock({[root]:article(p(second)+p(first),'<link rel="next" href="?page=2">'),[root+'?page=2']:article(p(third))});
-    expect((await (await handleExtract(post(root,true))).json()).firstPageDigest).not.toBe(initial.firstPageDigest);
+    const result=await (await handleExtract(post(root,true,initial.firstPageDigest))).json();
+    expect(result.firstPageDigest).not.toBe(initial.firstPageDigest);
+    expect(result).toMatchObject({pages:1,continuation:'partial'});
   });
   it('head metadata ignores inert templates, hidden metas and hidden title',async()=>{
     const html='<html><head><title hidden>Fake hidden title</title><title>Real title</title>'+
@@ -255,4 +263,24 @@ it('first-page identity includes the explicit continuation relation, not just te
   const changed=await (await handleExtract(post())).json();
   expect(initial.text).toBe(changed.text);
   expect(initial.firstPageDigest).not.toBe(changed.firstPageDigest);
+});
+
+it('requires a lowercase SHA-256 prior public snapshot before any continuation fetch',async()=>{
+  const fetch=mock({});
+  for(const digest of [undefined,'','abc','A'.repeat(64)]){
+    expect(await (await handleExtract(post(root,true,digest))).json()).toEqual({code:'invalid_request'});
+  }
+  expect(fetch).not.toHaveBeenCalled();
+});
+
+it('does not request changed content or a changed same-origin next relation',async()=>{
+  mock({[root]:article(content,'<link rel="next" href="?page=2">')});
+  const initial=await (await handleExtract(post())).json();
+  for(const html of [article(p(second)+p(first),'<link rel="next" href="?page=2">'),article(content,'<link rel="next" href="/different">')]){
+    const fetch=mock({[root]:html,[root+'?page=2']:article(p(third)),'https://example.invalid/different':article(p(third))});
+    const res=await (await handleExtract(post(root,true,initial.firstPageDigest))).json();
+    expect(res).toMatchObject({pages:1,continuation:'partial',partialReason:'unavailable'});
+    expect(res.firstPageDigest).not.toBe(initial.firstPageDigest);
+    expect(fetch.mock.calls.map(([input])=>String(input))).toEqual([root]);
+  }
 });

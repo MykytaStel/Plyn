@@ -7,10 +7,10 @@ import { errorMessage } from '../../i18n/errorMessage';
 import type { ExtractedArticle } from '../../services/extract/urlExtractor';
 import { importWithRetry } from '../../services/pwa/lazyImport';
 
-async function extractUrl(url:string,followed:boolean,stillCurrent:()=>boolean){
+async function extractUrl(url:string,digest:string|undefined,stillCurrent:()=>boolean){
   const {extractArticleFromUrl}=await importWithRetry(()=>import('../../services/extract/urlExtractor'));
   if(!stillCurrent())return undefined;
-  return followed?extractArticleFromUrl(url,true):extractArticleFromUrl(url);
+  return digest?extractArticleFromUrl(url,digest):extractArticleFromUrl(url);
 }
 
 /**
@@ -128,7 +128,7 @@ export function useLibraryImport() {
       void Promise.resolve().then(async () => {
         if (seq !== importGeneration.current) return;
         shareParams.current=null;
-        const article = await extractUrl(urlCandidate,false,()=>seq===importGeneration.current);
+        const article = await extractUrl(urlCandidate,undefined,()=>seq===importGeneration.current);
         if (!article || seq !== importGeneration.current) return;
           applyArticle(article,mountI18n,sharedTitle||undefined);
         })
@@ -265,7 +265,7 @@ export function useLibraryImport() {
     const seq=beginImport();
     setIsExtracting(true);showFeedback(t.feedback.articleLoading);
     try {
-      const article=await extractUrl(url,followed,()=>seq===importGeneration.current);
+      const article=await extractUrl(url,expectedDigest,()=>seq===importGeneration.current);
       if(!article||seq!==importGeneration.current)return;
       if(followed){
         if(article.firstPageDigest!==expectedDigest){
