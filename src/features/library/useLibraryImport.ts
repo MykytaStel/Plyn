@@ -1,12 +1,17 @@
-import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { PlynError } from '../../core/errors';
+import { wholeWebLink } from '../../core/models/webLink';
 import type { ParsedBook } from '../../core/parsers/bookText';
-import { titleFromFileName } from '../../core/parsers/fileName';
-import { decodeTextBytes } from '../../core/parsers/textEncoding';
 import { currentI18n, useI18n } from '../../i18n';
 import { errorMessage } from '../../i18n/errorMessage';
-import { extractArticleFromUrl } from '../../services/extract/urlExtractor';
+import type { ExtractedArticle } from '../../services/extract/urlExtractor';
 import { importWithRetry } from '../../services/pwa/lazyImport';
+
+async function extractUrl(url:string,followed:boolean,stillCurrent:()=>boolean){
+  const {extractArticleFromUrl}=await importWithRetry(()=>import('../../services/extract/urlExtractor'));
+  if(!stillCurrent())return undefined;
+  return followed?extractArticleFromUrl(url,true):extractArticleFromUrl(url);
+}
 
 /**
  * Manages the library editor inputs and all import paths (clipboard, file,
@@ -23,6 +28,7 @@ export function useLibraryImport() {
   const [showUrlBar, setShowUrlBar] = useState(false);
   const [urlInput, setUrlInput] = useState('');
   const [isExtracting, setIsExtracting] = useState(false);
+  const [continuationUrl,setContinuationUrl]=useState<string>();
   /**
    * Author and contents of the book just imported (0.23). Used only if the
    * text is still exactly what the parser returned: an edit moves offsets.
@@ -34,11 +40,11 @@ export function useLibraryImport() {
   const feedbackTimerRef = useRef<number | undefined>(undefined);
   const importGeneration = useRef(0);
 
-  const showFeedback = (msg: string, persist = false) => {
+  const showFeedback = useCallback((msg: string, persist = false) => {
     setFeedback(msg);
     window.clearTimeout(feedbackTimerRef.current);
     feedbackTimerRef.current = persist ? undefined : window.setTimeout(() => setFeedback(''), 3600);
-  };
+  }, []);
 
   const dismissFeedback = () => {
     window.clearTimeout(feedbackTimerRef.current);
@@ -51,6 +57,7 @@ export function useLibraryImport() {
   const cancelPendingImport = () => {
     importGeneration.current++;
     setIsExtracting(false);
+    setContinuationUrl(undefined);
     dismissFeedback();
   };
   const beginImport = () => {
@@ -61,9 +68,28 @@ export function useLibraryImport() {
   const editText = (value: string) => { cancelPendingImport(); setText(value); };
   const editUrl = (value: string) => { cancelPendingImport(); setUrlInput(value); };
   const changeEditorVisibility = (visible: boolean) => {
-    if (!visible) cancelPendingImport();
+    if (!visible){cancelPendingImport();setUrlInput('');setShowUrlBar(false)}
     setShowEditor(visible);
   };
+
+  const offerPastedLink=(value:string):boolean=>{
+    const url=wholeWebLink(value);
+    if(!url)return false;
+    cancelPendingImport();setUrlInput(url);setShowUrlBar(true);
+    showFeedback(t.feedback.pastedLink,true);
+    return true;
+  };
+  const applyArticle=useCallback((article:ExtractedArticle,locale:ReturnType<typeof currentI18n>,overrideTitle?:string,followed=false)=>{
+    setTitle(overrideTitle||article.title);setText(article.text);
+    setImportedBook(article.author||article.publishedAt?{title:article.title,text:article.text,author:article.author,publishedAt:article.publishedAt}:null);
+    setUrlInput('');setShowUrlBar(false);
+    const next=article.continuation==='available'&&!followed?wholeWebLink(article.sourceUrl??''):undefined;
+    setContinuationUrl(next);
+    const f=locale.m.library.feedback;
+    const partial=article.continuation==='partial'||(article.continuation==='available'&&!next);
+    const partialMessage=article.partialReason==='limit'?f.articleLimit:article.partialReason==='unavailable'?f.articleUnavailable:f.articlePartial;
+    showFeedback(locale.format(next?f.articleContinuation:partial?partialMessage:article.truncated?f.articleTruncated:f.articleLoaded,{title:article.title,pages:locale.number(article.pages??1)}),Boolean(next)||partial);
+  },[showFeedback]);
 
   const shareParams = useRef<URLSearchParams | null>(null);
   useEffect(() => () => {
@@ -99,16 +125,10 @@ export function useLibraryImport() {
       // before its queued request starts; retained params let the replay run.
       void Promise.resolve().then(async () => {
         if (seq !== importGeneration.current) return;
-        const article = await extractArticleFromUrl(urlCandidate);
-        if (seq !== importGeneration.current) return;
-          setTitle(sharedTitle || article.title);
-          setText(article.text);
-          setImportedBook(null);
-          setShowUrlBar(false);
-          setUrlInput('');
-          showFeedback(
-            mountI18n.format(mountT.feedback.articleLoaded, { title: article.title })
-          );
+        shareParams.current=null;
+        const article = await extractUrl(urlCandidate,false,()=>seq===importGeneration.current);
+        if (!article || seq !== importGeneration.current) return;
+          applyArticle(article,mountI18n,sharedTitle);
         })
         .catch(() => {
           if (seq !== importGeneration.current) return;
@@ -126,7 +146,7 @@ export function useLibraryImport() {
       setImportedBook(null);
       showFeedback(mountT.feedback.sharedText);
     }
-  }, []);
+  }, [applyArticle,showFeedback]);
 
   const handlePaste = async () => {
     const seq = beginImport();
@@ -142,6 +162,7 @@ export function useLibraryImport() {
         showFeedback(t.feedback.clipboardEmpty);
         return;
       }
+      if(offerPastedLink(clipText))return;
       setText(clipText);
       setImportedBook(null);
       showFeedback(t.feedback.clipboardPasted);
@@ -207,20 +228,19 @@ export function useLibraryImport() {
       } else {
         if (/\.(?:docm|doc|rtfd)$/.test(lower)) throw new PlynError('format_unsupported');
         // Old .txt files are often Windows-1251, KOI8-U or UTF-16 (0.23).
-        const decoded = decodeTextBytes(new Uint8Array(await file.arrayBuffer()));
-        const raw = decoded.text;
-        const prepared = raw.trim();
+        const {parsePlainTextFile}=await importWithRetry(()=>import('../../core/parsers/plainTextFile'));
+        const parsed=await parsePlainTextFile(file);
         if (seq !== importGeneration.current) return;
-        if (!prepared) {
+        if (!parsed.text) {
           showFeedback(t.feedback.fileEmpty);
           return;
         }
-        setTitle(titleFromFileName(file.name));
-        setText(prepared);
+        setTitle(parsed.title);
+        setText(parsed.text);
         setImportedBook(null);
         showFeedback(
           i18n.format(
-            decoded.confident ? t.feedback.fileImported : t.feedback.encodingUnsure,
+            parsed.confident ? t.feedback.fileImported : t.feedback.encodingUnsure,
             { name: file.name }
           )
         );
@@ -237,36 +257,25 @@ export function useLibraryImport() {
     }
   };
 
-  const handleUrlExtract = async () => {
-    if (!urlInput.trim() || isExtracting) return;
-    const seq = beginImport();
-    setIsExtracting(true);
-    showFeedback(t.feedback.articleLoading);
+  const importUrl=async (url:string,followed=false)=>{
+    if(!url.trim()||isExtracting)return;
+    const seq=beginImport();
+    setIsExtracting(true);showFeedback(t.feedback.articleLoading);
     try {
-      const article = await extractArticleFromUrl(urlInput);
-      if (seq !== importGeneration.current) return;
-      setTitle(article.title);
-      setText(article.text);
-      setImportedBook(null);
-      setUrlInput('');
-      setShowUrlBar(false);
-      showFeedback(
-        i18n.format(
-          article.truncated ? t.feedback.articleTruncated : t.feedback.articleLoaded,
-          { title: article.title }
-        )
-      );
-    } catch (err) {
-      if (seq !== importGeneration.current) return;
-      const msg = errorMessage(err, i18n.m, i18n.m.errors.article_read);
-      showFeedback(msg);
-    } finally {
-      if (seq === importGeneration.current) setIsExtracting(false);
-    }
+      const article=await extractUrl(url,followed,()=>seq===importGeneration.current);
+      if(!article||seq!==importGeneration.current)return;
+      applyArticle(article,i18n,undefined,followed);
+    }catch(err){
+      if(seq!==importGeneration.current)return;
+      if(followed){setContinuationUrl(url);showFeedback(t.feedback.articleContinueFailed,true)}
+      else showFeedback(errorMessage(err,i18n.m,i18n.m.errors.article_read));
+    }finally{if(seq===importGeneration.current)setIsExtracting(false)}
   };
+  const handleUrlExtract=()=>importUrl(urlInput);
+  const handleContinueArticle=async()=>{if(continuationUrl)await importUrl(continuationUrl,true)};
 
   const loadSample = () => {
-    cancelPendingImport();
+    cancelPendingImport();setUrlInput('');setShowUrlBar(false);
     setTitle(i18n.m.sample.title);
     setText(i18n.m.sample.text);
     setImportedBook(null);
@@ -274,7 +283,7 @@ export function useLibraryImport() {
   };
 
   const resetEditor = () => {
-    cancelPendingImport();
+    cancelPendingImport();setUrlInput('');setShowUrlBar(false);
     setTitle('');
     setText('');
     setImportedBook(null);
@@ -299,6 +308,9 @@ export function useLibraryImport() {
     fileInputRef,
     textAreaRef,
     handlePaste,
+    offerPastedLink,
+    canContinueArticle:Boolean(continuationUrl),
+    handleContinueArticle,
     handleFileImport,
     handleUrlExtract,
     loadSample,

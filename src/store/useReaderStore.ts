@@ -57,7 +57,7 @@ interface ReaderState {
     title: string,
     text: string,
     lengthPreset: CardLengthPreset,
-    book?: { author?: string; chapters?: DocumentChapter[] }
+    book?: { author?: string; publishedAt?: string; chapters?: DocumentChapter[] }
   ) => Promise<void>;
   closeReader: (opts?: { early?: boolean }) => Promise<void>;
   consumeLastSessionThoughts: () => void;
@@ -207,6 +207,7 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
       totalCards: cards.length,
       fallbackTitle: currentI18n().m.common.untitled,
       author: book?.author,
+      publishedAt: book?.publishedAt,
       chapters: book?.chapters
     });
 

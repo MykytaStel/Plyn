@@ -88,6 +88,8 @@ export interface PlynDocument {
   completedOnce?: boolean;
   /** Book author from the file's metadata (EPUB, FB2). Since 0.23. */
   author?: string;
+  /** Explicit publication date from web metadata; optional and local. */
+  publishedAt?: string;
   /**
    * The book's table of contents. Offsets point into the normalized text,
    * like bookmarks, so they survive any card length. Since 0.23.

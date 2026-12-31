@@ -96,6 +96,9 @@ export function LibraryView() {
     fileInputRef,
     textAreaRef,
     handlePaste,
+    offerPastedLink,
+    canContinueArticle,
+    handleContinueArticle,
     handleFileImport,
     handleUrlExtract,
     loadSample,
@@ -262,7 +265,7 @@ export function LibraryView() {
     if (!text.trim()) return;
     const book =
       importedBook && importedBook.text === text.trim()
-        ? { author: importedBook.author, chapters: importedBook.chapters }
+        ? { author: importedBook.author, publishedAt: importedBook.publishedAt, chapters: importedBook.chapters }
         : undefined;
     cancelPendingImport();
     await startNewDocument(title, text, cardLength, book);
@@ -392,6 +395,9 @@ export function LibraryView() {
             isExtracting={isExtracting}
             onUrlExtract={() => void handleUrlExtract()}
             onPaste={() => void handlePaste()}
+            onOfferPastedLink={offerPastedLink}
+            canContinueArticle={canContinueArticle}
+            onContinueArticle={() => void handleContinueArticle()}
             onFileImport={(e) => void handleFileImport(e)}
             onLoadSample={loadSample}
             onStart={() => void handleStart()}

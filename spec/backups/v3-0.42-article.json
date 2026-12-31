@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 3,
+  "exportedAt": 1798675200000,
+  "documents": [
+    {
+      "id": "plyn-article-fixture",
+      "schemaVersion": 1,
+      "title": "A quiet article",
+      "author": "Ada Example",
+      "publishedAt": "2026-12-01T10:00:00Z",
+      "text": "A first paragraph.\n\nA second paragraph.",
+      "charOffset": 0,
+      "currentIndex": 0,
+      "totalCards": 2,
+      "bookmarkOffsets": [],
+      "createdAt": 1798675100000,
+      "updatedAt": 1798675200000
+    }
+  ],
+  "stats": null,
+  "thoughts": [],
+  "settings": { "language": "en" }
+}

@@ -6,6 +6,7 @@ import type { DocumentChapter } from '../models/types';
 export interface ParsedBook {
   title: string;
   author?: string;
+  publishedAt?: string;
   text: string;
   /** Present only when the book has at least two entries. */
   chapters?: DocumentChapter[];

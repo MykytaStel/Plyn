@@ -1,3 +1,4 @@
+import { sanitizePublishedAt } from '../../core/models/articleMetadata';
 import { useState } from 'react';
 import { Check, Pencil, Trash2, X } from 'lucide-react';
 import type { DocumentMeta } from '../../core/models/types';
@@ -23,6 +24,8 @@ export function LibraryCard({
 }: LibraryCardProps) {
   const i18n = useI18n();
   const t = i18n.m.libraryCard;
+  const publicationDate=sanitizePublishedAt(doc.publishedAt);
+  const publicationLabel=publicationDate&&new Intl.DateTimeFormat(i18n.locale,{dateStyle:'medium',timeZone:'UTC'}).format(new Date(publicationDate.slice(0,10)+'T00:00:00Z'));
   const showTimeLeft = useSettingsStore((st) => st.showTimeLeft);
   const [isEditing, setIsEditing] = useState(false);
   const [draftTitle, setDraftTitle] = useState(doc.title);
@@ -132,7 +135,7 @@ export function LibraryCard({
         )}
       </div>
 
-      {doc.author && <p className="library-card-author">{doc.author}</p>}
+      {(doc.author||publicationLabel)&&<p className="library-card-author">{doc.author}{doc.author&&publicationLabel?' · ':''}{publicationLabel&&<time dateTime={publicationDate}>{publicationLabel}</time>}</p>}
 
       <div className="library-card-meta">
         <span>

@@ -11,6 +11,7 @@ export interface StoredDoc {
   charOffset: number;
   bookmarkOffsets: number[];
   author?: string;
+  publishedAt?: string;
   chapters?: Array<{ title: string; offset: number; level: number }>;
 }
 

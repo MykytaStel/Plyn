@@ -1,4 +1,5 @@
 import { withSecurityHeaders } from './securityHeaders';
+import { ArticleMarkupLimit, scanArticleMarkup } from './articleMarkup';
 
 interface RateLimitBinding {
   limit(options: { key: string }): Promise<{ success: boolean }>;
@@ -15,6 +16,10 @@ const MAX_REDIRECTS = 5;
 const FETCH_TIMEOUT_MS = 10_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_ARTICLE_CHARS = 120_000;
+const MAX_TOTAL_FETCHES = 6;
+const MAX_PAGES = 3;
+const TOTAL_TIMEOUT_MS = 15_000;
+
 
 export type ExtractErrorCode =
   | 'method_not_allowed'
@@ -164,6 +169,7 @@ function safeFromCodePoint(cp: number, fallback: string): string {
 }
 
 function decodeHtmlEntities(str: string): string {
+  if(!str.includes("&"))return str;
   return str
     .replace(/&nbsp;/gi, ' ')
     .replace(/&amp;/gi, '&')
@@ -183,100 +189,11 @@ function decodeHtmlEntities(str: string): string {
 }
 
 export function extractTitle(html: string): string {
-  const ogMatch =
-    /<meta[^>]+property=["']og:title["'][^>]+content=["']([^"']+)["']/i.exec(
-      html
-    ) ||
-    /<meta[^>]+content=["']([^"']+)["'][^>]+property=["']og:title["']/i.exec(
-      html
-    );
-  if (ogMatch?.[1]) return decodeHtmlEntities(ogMatch[1]).trim();
-
-  const titleMatch = /<title[^>]*>([\s\S]*?)<\/title>/i.exec(html);
-  if (titleMatch?.[1]) {
-    return decodeHtmlEntities(titleMatch[1]).replace(/\s+/g, ' ').trim();
-  }
-  return '';
-}
-
-const NOISE_CONTAINER_ATTR =
-  /(?:related|read[-_]?also|read[-_]?more|chitajte|share|social|comment|cookie|consent|newsletter|subscribe|sidebar|promo|banner|advert|menu|breadcrumb|recommend)/i;
-
-const BOILERPLATE_LINE =
-  /^(?:читайте також|читай також|підписуйтесь на|підписатися на|поділитися|read also|read more|related articles|share this|subscribe to|cookie policy|accept all cookies|sign in to continue|log in to read)/i;
-
-function stripStructuralChrome(html: string): string {
-  return html
-    .replace(/<script\b[\s\S]*?<\/script>/gi, ' ')
-    .replace(/<style\b[\s\S]*?<\/style>/gi, ' ')
-    .replace(/<noscript\b[\s\S]*?<\/noscript>/gi, ' ')
-    .replace(/<svg\b[\s\S]*?<\/svg>/gi, ' ')
-    .replace(/<nav\b[\s\S]*?<\/nav>/gi, ' ')
-    .replace(/<header\b[\s\S]*?<\/header>/gi, ' ')
-    .replace(/<footer\b[\s\S]*?<\/footer>/gi, ' ')
-    .replace(/<aside\b[\s\S]*?<\/aside>/gi, ' ')
-    .replace(/<form\b[\s\S]*?<\/form>/gi, ' ')
-    .replace(/<dialog\b[\s\S]*?<\/dialog>/gi, ' ');
-}
-
-/**
- * Removes flat div/section/ul blocks (no nested tag of the same kind) whose
- * class or id clearly marks related/promo noise. Nested wrappers are kept, so a
- * matching class on an article wrapper can't swallow the text up to its first child.
- */
-function stripNoiseContainers(html: string): string {
-  return html.replace(
-    /<(div|section|ul)\b([^>]*)>((?:(?!<\1\b)[\s\S])*?)<\/\1>/gi,
-    (full, _tag, attrs: string) => {
-      const attrVal = /\b(?:class|id)\s*=\s*["']([^"']*)["']/i.exec(attrs)?.[1];
-      return attrVal && NOISE_CONTAINER_ATTR.test(attrVal) ? ' ' : full;
-    }
-  );
-}
-
-function collectParagraphs(cleaned: string): string[] {
-  const paragraphs: string[] = [];
-  const blockRegex = /<(p|h1|h2|h3|blockquote|li)\b[^>]*>([\s\S]*?)<\/\1>/gi;
-  let match: RegExpExecArray | null;
-  while ((match = blockRegex.exec(cleaned)) !== null) {
-    const rawText = match[2].replace(/<[^>]+>/g, ' ');
-    const text = decodeHtmlEntities(rawText).replace(/\s+/g, ' ').trim();
-    if (text.length >= 25 && !BOILERPLATE_LINE.test(text)) {
-      paragraphs.push(text);
-    }
-  }
-  return paragraphs;
+  return scanArticleMarkup(html,decodeHtmlEntities).title??'';
 }
 
 export function extractArticleText(html: string): string {
-  const articleMatch = /<article\b[^>]*>([\s\S]*?)<\/article>/i.exec(html);
-  const mainMatch =
-    /<main\b[^>]*>([\s\S]*?)<\/main>/i.exec(html) ||
-    /<div\b[^>]*role=["']main["'][^>]*>([\s\S]*?)<\/div>/i.exec(html);
-
-  let scope = html;
-  if (articleMatch && articleMatch[1].length > 350) {
-    scope = articleMatch[1];
-  } else if (mainMatch && mainMatch[1].length > 350) {
-    scope = mainMatch[1];
-  }
-
-  const structural = stripStructuralChrome(scope);
-  const cleaned = stripNoiseContainers(structural);
-
-  // If the noise filter took (almost) everything, the class names lied: use the text without it.
-  let paragraphs = collectParagraphs(cleaned);
-  if (paragraphs.join('').length < 40) {
-    paragraphs = collectParagraphs(structural);
-  }
-
-  if (paragraphs.length > 0) {
-    return paragraphs.join('\n\n');
-  }
-
-  return decodeHtmlEntities(structural.replace(/<[^>]+>/g, ' '))
-    .replace(/\s+/g, ' ')
-    .trim();
+  return scanArticleMarkup(html, decodeHtmlEntities).text;
 }
 
 function detectFailureReason(html: string): 'login_required' | 'js_required' | 'no_article' {
@@ -317,16 +234,18 @@ function trimArticleText(text: string): { text: string; truncated: boolean } {
 }
 
 async function readBodyWithLimit(
-  response: Response,
-  maxBytes: number
+  response: Pick<Response,'body'|'headers'|'arrayBuffer'>,
+  maxBytes: number,
+  signal: AbortSignal
 ): Promise<{ bytes: Uint8Array; exceeded: boolean }> {
   const contentLength = Number(response.headers.get('content-length') || 0);
   if (contentLength > maxBytes) {
+    void response.body?.cancel().catch(() => {});
     return { bytes: new Uint8Array(0), exceeded: true };
   }
 
   if (!response.body) {
-    const buf = new Uint8Array(await response.arrayBuffer());
+    const buf = new Uint8Array(await abortable(response.arrayBuffer(), signal));
     return { bytes: buf, exceeded: buf.byteLength > maxBytes };
   }
 
@@ -336,16 +255,19 @@ async function readBodyWithLimit(
 
   try {
     while (true) {
-      const { done, value } = await reader.read();
+      const { done, value } = await abortable(reader.read(), signal);
       if (done) break;
       if (!value) continue;
       total += value.byteLength;
       if (total > maxBytes) {
-        await reader.cancel();
+        void reader.cancel().catch(() => {});
         return { bytes: new Uint8Array(0), exceeded: true };
       }
       chunks.push(value);
     }
+  } catch(err) {
+    void reader.cancel().catch(() => {});
+    throw err;
   } finally {
     reader.releaseLock();
   }
@@ -374,151 +296,186 @@ function errorResponse(
   return jsonResponse({ code, ...extra }, status);
 }
 
-export async function handleExtract(
-  request: Request,
-  env?: Partial<Env>
-): Promise<Response> {
-  if (request.method !== 'POST') {
-    return errorResponse('method_not_allowed', 405);
-  }
+class ExtractFailure extends Error {
+  constructor(readonly code: ExtractErrorCode, readonly status: number, readonly extra: Record<string,unknown> = {}) { super(code); }
+}
+function fail(code: ExtractErrorCode, status: number, extra: Record<string,unknown> = {}): never {
+  throw new ExtractFailure(code,status,extra);
+}
+function classifyFailure(err: unknown): ExtractFailure {
+  if(err instanceof ExtractFailure)return err;
+  if(err instanceof ArticleMarkupLimit)return new ExtractFailure('response_too_large',413);
+  if(err instanceof Error&&(err.name==='TimeoutError'||err.name==='AbortError'))return new ExtractFailure('timeout',504);
+  return new ExtractFailure('network_error',502);
+}
 
-  if (env?.EXTRACT_RATE_LIMITER) {
-    const clientKey =
-      request.headers.get('cf-connecting-ip') ||
-      request.headers.get('x-forwarded-for') ||
-      'anonymous';
-    const { success } = await env.EXTRACT_RATE_LIMITER.limit({ key: clientKey });
-    if (!success) {
-      return errorResponse('rate_limited', 429);
+/** Fetch timeout also covers body streaming (even a stubborn stream). */
+async function abortable<T>(pending: Promise<T>, signal: AbortSignal): Promise<T> {
+  if(signal.aborted){void pending.catch(()=>{});throw signal.reason}
+  let listener: (()=>void)|undefined;
+  const stopped = new Promise<never>((_,reject)=>{
+    listener=()=>reject(signal.reason);
+    signal.addEventListener('abort',listener,{once:true});
+  });
+  try { return await Promise.race([pending,stopped]); }
+  finally { if(listener)signal.removeEventListener('abort',listener); }
+}
+interface Budget { deadline:number; fetches:number; bytes:number; visited:Set<string> }
+function remaining(b:Budget): number {
+  const ms=b.deadline-performance.now();
+  if(ms<=0)fail('timeout',504);
+  return Math.max(1,Math.floor(ms));
+}
+function checkedUrl(value:string,base?:URL):URL {
+  let url:URL;
+  try {url=new URL(value,base)} catch {return fail('invalid_url',base?502:400)}
+  if(url.protocol!=='http:'&&url.protocol!=='https:')fail('unsupported_protocol',400);
+  if(url.username||url.password)fail('invalid_url',400);
+  if(isBlockedHostname(url.hostname))fail('blocked_host',400);
+  url.hash='';
+  return url;
+}
+
+async function fetchPage(start:URL,b:Budget,origin?:string) {
+  let currentUrl=start;
+  for(let hop=0;hop<=MAX_REDIRECTS;hop++){
+    if(origin!==undefined&&currentUrl.origin!==origin)fail('blocked_host',400);
+    if(b.visited.has(currentUrl.href))fail('too_many_redirects',502);
+    if(b.fetches>=MAX_TOTAL_FETCHES)fail('too_many_redirects',502);
+    const signal=AbortSignal.timeout(Math.min(FETCH_TIMEOUT_MS,remaining(b)));
+    b.visited.add(currentUrl.href);
+    b.fetches++;
+    const response=await abortable(fetch(currentUrl.href,{
+      headers:{'User-Agent':'Mozilla/5.0 (compatible; PlynReader/1.0; +https://plyn.app)',Accept:'text/html,application/xhtml+xml'},
+      redirect:'manual',signal
+    }),signal);
+    if(response.status>=300&&response.status<400&&response.headers.has('location')){
+      void response.body?.cancel().catch(()=>{});
+      if(hop===MAX_REDIRECTS)fail('too_many_redirects',502);
+      currentUrl=checkedUrl(response.headers.get('location')??'',currentUrl);
+      continue;
+    }
+    if(response.status===401||response.status===403){
+      void response.body?.cancel().catch(()=>{});
+      fail('login_required',422,{status:response.status});
+    }
+    if(!response.ok){
+      void response.body?.cancel().catch(()=>{});
+      fail('upstream_error',502,{status:response.status});
+    }
+    const contentType=response.headers.get('content-type');
+    const mediaType=contentType?.split(';')[0].trim().toLowerCase();
+    if(mediaType&&!['text/html','application/xhtml+xml','text/plain'].includes(mediaType)){
+      void response.body?.cancel().catch(()=>{});
+      fail('no_article',422);
+    }
+    const {bytes,exceeded}=await readBodyWithLimit(response,MAX_RESPONSE_BYTES-b.bytes,signal);
+    if(exceeded)fail('response_too_large',413);
+    b.bytes+=bytes.byteLength;
+    remaining(b);
+    const html=decodeHtmlBytes(bytes,contentType);
+    const markup=scanArticleMarkup(html,decodeHtmlEntities);
+    const failure=detectFailureReason(html);
+    if(markup.text.length<40 || (failure==='login_required'&&!markup.articleScope))fail(failure,422);
+    remaining(b);
+    return {...markup,title:markup.title||currentUrl.hostname,url:currentUrl,loginSignal:failure==='login_required'};
+  }
+  return fail('too_many_redirects',502);
+}
+type Next = {kind:'none'} | {kind:'unsafe'} | {kind:'valid';url:URL};
+function nextPage(page:Awaited<ReturnType<typeof fetchPage>>,origin:string):Next {
+  if(page.ambiguousNext)return {kind:'unsafe'};
+  if(!page.nextHrefs.length)return {kind:'none'};
+  try {
+    const links=new Set(page.nextHrefs.map(href=>checkedUrl(href,page.url).href));
+    if(links.size!==1)return {kind:'unsafe'};
+    const url=new URL([...links][0]);
+    return url.origin===origin?{kind:'valid',url}:{kind:'unsafe'};
+  } catch {return {kind:'unsafe'}}
+}
+
+/** Longest exact suffix/prefix overlap, linear in paragraph count.
+ * Intentional repeats elsewhere in the article must be kept. */
+function overlappingBlocks(previous:string[],next:string[]):number {
+  const prefix=new Uint32Array(next.length);
+  for(let i=1,k=0;i<next.length;i++){
+    while(k&&next[i]!==next[k])k=prefix[k-1];
+    if(next[i]===next[k])k++;
+    prefix[i]=k;
+  }
+  let matched=0;
+  for(const block of previous){
+    while(matched&&(matched===next.length||block!==next[matched]))matched=prefix[matched-1];
+    if(block===next[matched])matched++;
+  }
+  return matched;
+}
+export async function handleExtract(request: Request, env?:Partial<Env>):Promise<Response>{
+  if(request.method!=='POST')return errorResponse('method_not_allowed',405);
+  const budget:Budget={deadline:performance.now()+TOTAL_TIMEOUT_MS,fetches:0,bytes:0,visited:new Set()};
+  const clientKey=request.headers.get('cf-connecting-ip')||request.headers.get('x-forwarded-for')||'anonymous';
+  async function chargePage(){
+    if(env?.EXTRACT_RATE_LIMITER){
+      const {success}=await abortable(env.EXTRACT_RATE_LIMITER.limit({key:clientKey}),AbortSignal.timeout(remaining(budget)));
+      if(!success)fail('rate_limited',429);
     }
   }
-
-  let rawUrl: string;
   try {
-    const data = (await request.json()) as { url?: string };
-    rawUrl = (data.url || '').trim();
-  } catch {
-    return errorResponse('invalid_request', 400);
-  }
-
-  let currentUrl: URL;
-  try {
-    currentUrl = new URL(rawUrl);
-  } catch {
-    return errorResponse('invalid_url', 400);
-  }
-
-  if (currentUrl.protocol !== 'http:' && currentUrl.protocol !== 'https:') {
-    return errorResponse('unsupported_protocol', 400);
-  }
-
-  if (isBlockedHostname(currentUrl.hostname)) {
-    return errorResponse('blocked_host', 400);
-  }
-
-  try {
-    let upstream: Response | null = null;
-
-    for (let hop = 0; hop <= MAX_REDIRECTS; hop += 1) {
-      const response = await fetch(currentUrl.toString(), {
-        headers: {
-          'User-Agent':
-            'Mozilla/5.0 (compatible; PlynReader/1.0; +https://plyn.app)',
-          Accept: 'text/html,application/xhtml+xml'
-        },
-        redirect: 'manual',
-        signal: AbortSignal.timeout(FETCH_TIMEOUT_MS)
-      });
-
-      const isRedirect =
-        response.status >= 300 &&
-        response.status < 400 &&
-        response.headers.has('location');
-
-      if (!isRedirect) {
-        upstream = response;
+    await chargePage();
+    let rawUrl:string,followPages:boolean;
+    try{
+      const body=await readBodyWithLimit(request,8192,AbortSignal.timeout(remaining(budget)));
+      if(body.exceeded)fail('invalid_request',400);
+      const data=JSON.parse(new TextDecoder('utf-8',{fatal:true}).decode(body.bytes)) as {url?:string;followPages?:boolean};
+      rawUrl=(data.url||'').trim();
+      if(data.followPages!==undefined&&typeof data.followPages!=='boolean')fail('invalid_request',400);
+      followPages=data.followPages===true;
+    }catch {return errorResponse('invalid_request',400)}
+    const first=await fetchPage(checkedUrl(rawUrl),budget);
+    const origin=first.url.origin;
+    let page=first, pages=1;
+    let text=first.text;
+    let continuation:'available'|'complete'|'partial'|undefined;
+    let partialReason:'unsafe_next'|'cycle'|'limit'|'duplicate'|'unavailable'|undefined;
+    // Only exact page repetitions or contiguous boundary overlap are removed.
+    // Repeated prose elsewhere is not a duplicate just because it is identical.
+    const earlierBlocks=first.text.split('\n\n');
+    const pageTexts=new Set([first.text]);
+    while(true){
+      const next=nextPage(page,origin);
+      if(next.kind==='none'){if(pages>1)continuation='complete';else if(followPages){continuation='partial';partialReason='unavailable'}break}
+      if(next.kind==='unsafe'||page.loginSignal){continuation='partial';partialReason='unsafe_next';break}
+      if(budget.visited.has(next.url.href)){continuation='partial';partialReason='cycle';break}
+      if(page.scanTruncated||pages>=MAX_PAGES||budget.fetches>=MAX_TOTAL_FETCHES||budget.bytes>=MAX_RESPONSE_BYTES||text.length>=MAX_ARTICLE_CHARS||performance.now()>=budget.deadline){
+        continuation='partial';partialReason='limit';break;
+      }
+      if(!followPages){continuation='available';break}
+      try {
+        await chargePage();
+        const candidate=await fetchPage(next.url,budget,origin);
+        if(pageTexts.has(candidate.text)){continuation='partial';partialReason='duplicate';break}
+        const candidateBlocks=candidate.text.split('\n\n');
+        const newBlocks=candidateBlocks.slice(overlappingBlocks(earlierBlocks,candidateBlocks));
+        if(!newBlocks.length){continuation='partial';partialReason='duplicate';break}
+        text+='\n\n'+newBlocks.join('\n\n');
+        earlierBlocks.push(...newBlocks);pageTexts.add(candidate.text);
+        page=candidate;pages++;
+      } catch(err) {
+        const failure=classifyFailure(err);
+        continuation='partial';
+        partialReason=['response_too_large','timeout','too_many_redirects'].includes(failure.code)?'limit':'unavailable';
         break;
       }
-
-      if (hop === MAX_REDIRECTS) {
-        return errorResponse('too_many_redirects', 502);
-      }
-
-      const location = response.headers.get('location') || '';
-      let nextUrl: URL;
-      try {
-        nextUrl = new URL(location, currentUrl);
-      } catch {
-        return errorResponse('invalid_url', 502);
-      }
-
-      if (nextUrl.protocol !== 'http:' && nextUrl.protocol !== 'https:') {
-        return errorResponse('unsupported_protocol', 400);
-      }
-      if (isBlockedHostname(nextUrl.hostname)) {
-        return errorResponse('blocked_host', 400);
-      }
-
-      currentUrl = nextUrl;
     }
-
-    if (!upstream) {
-      return errorResponse('too_many_redirects', 502);
-    }
-
-    if (upstream.status === 401 || upstream.status === 403) {
-      return errorResponse('login_required', 422, { status: upstream.status });
-    }
-
-    if (!upstream.ok) {
-      return errorResponse('upstream_error', 502, { status: upstream.status });
-    }
-
-    const contentType = upstream.headers.get('content-type');
-    if (contentType) {
-      const mediaType = contentType.split(';')[0].trim().toLowerCase();
-      if (
-        mediaType &&
-        mediaType !== 'text/html' &&
-        mediaType !== 'application/xhtml+xml' &&
-        mediaType !== 'text/plain'
-      ) {
-        return errorResponse('no_article', 422);
-      }
-    }
-
-    const { bytes, exceeded } = await readBodyWithLimit(
-      upstream,
-      MAX_RESPONSE_BYTES
-    );
-    if (exceeded) {
-      return errorResponse('response_too_large', 413);
-    }
-
-    const html = decodeHtmlBytes(bytes, upstream.headers.get('content-type'));
-    const title = extractTitle(html) || currentUrl.hostname;
-    const rawText = extractArticleText(html);
-
-    if (rawText.length < 40) {
-      return errorResponse(detectFailureReason(html), 422);
-    }
-
-    const { text, truncated } = trimArticleText(rawText);
-
-    return jsonResponse({
-      title,
-      text,
-      sourceUrl: currentUrl.toString(),
-      ...(truncated ? { truncated: true } : {})
-    });
-  } catch (err) {
-    if (
-      err instanceof Error &&
-      (err.name === 'TimeoutError' || err.name === 'AbortError')
-    ) {
-      return errorResponse('timeout', 504);
-    }
-    return errorResponse('network_error', 502);
+    const trimmed=trimArticleText(text);
+    if(first.scanTruncated||page.scanTruncated)trimmed.truncated=true;
+    if(trimmed.truncated&&continuation){continuation='partial';partialReason='limit'}
+    return jsonResponse({title:first.title,text:trimmed.text,sourceUrl:first.url.href,pages,
+      ...(first.author?{author:first.author}:{}),...(first.publishedAt?{publishedAt:first.publishedAt}:{}),
+      ...(trimmed.truncated?{truncated:true}:{}),...(continuation?{continuation}:{}),...(partialReason?{partialReason}:{})});
+  } catch(err){
+    const failure=classifyFailure(err);
+    return errorResponse(failure.code,failure.status,failure.extra);
   }
 }
 

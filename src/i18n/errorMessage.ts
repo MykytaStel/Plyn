@@ -1,5 +1,5 @@
 import { PlynError } from '../core/errors';
-import { ExtractError } from '../services/extract/urlExtractor';
+import { ExtractError } from '../services/extract/extractError';
 import { format } from './index';
 import type { Messages } from './types';
 
