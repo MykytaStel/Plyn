@@ -121,7 +121,11 @@ export function parseDocxBytes(bytes: Uint8Array, name: string): ParsedBook {
     if (el.namespaceURI === ns && SKIP_WORD.has(el.localName)) return '';
     if (el.namespaceURI === ns && el.localName === 't') return el.textContent ?? '';
     if (el.namespaceURI === ns && ['tab','br','cr'].includes(el.localName)) return ' ';
-    if (el.namespaceURI === ns && el.localName === 'r' && first(first(el,ns,'rPr'),ns,'vanish')) return '';
+    if (el.namespaceURI === ns && el.localName === 'r') {
+      const vanish = first(first(el,ns,'rPr'),ns,'vanish');
+      // OOXML ST_OnOff: presence is on, except explicit false/off/0.
+      if (vanish && !['false','off','0'].includes(val(vanish,ns) ?? 'true')) return '';
+    }
     return [...el.children].map(textOf).join('');
   }
   const out = new FormatBlocks();

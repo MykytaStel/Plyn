@@ -167,9 +167,9 @@ describe('more DOCX ZIP verification',()=>{
   it('keeps visible Word text, explicit body-level style, line breaks and one alternate-content branch',()=>{
     const files=unzipSync(original);
     const w='http://schemas.openxmlformats.org/wordprocessingml/2006/main';
-    const xml='<w:document xmlns:w="'+w+'" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/><w:outlineLvl w:val="9"/></w:pPr><w:r><w:t>body</w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:t>hidden</w:t></w:r><w:r><w:tab/><w:t>next</w:t><w:br/><w:t>line</w:t></w:r></w:p><mc:AlternateContent><mc:Choice><w:p><w:r><w:t>choice</w:t></w:r></w:p></mc:Choice><mc:Fallback><w:p><w:r><w:t>fallback</w:t></w:r></w:p></mc:Fallback></mc:AlternateContent></w:body></w:document>';
+    const xml='<w:document xmlns:w="'+w+'" xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"><w:body><w:p><w:pPr><w:pStyle w:val="Heading1"/><w:outlineLvl w:val="9"/></w:pPr><w:r><w:t>body</w:t></w:r><w:r><w:rPr><w:vanish/></w:rPr><w:t>hidden</w:t></w:r><w:r><w:rPr><w:vanish w:val="0"/></w:rPr><w:t> visible</w:t></w:r><w:r><w:rPr><w:vanish w:val="false"/></w:rPr><w:t> also</w:t></w:r><w:r><w:rPr><w:vanish w:val="off"/></w:rPr><w:t> kept</w:t></w:r><w:r><w:tab/><w:t>next</w:t><w:br/><w:t>line</w:t></w:r></w:p><mc:AlternateContent><mc:Choice><w:p><w:r><w:t>choice</w:t></w:r></w:p></mc:Choice><mc:Fallback><w:p><w:r><w:t>fallback</w:t></w:r></w:p></mc:Fallback></mc:AlternateContent></w:body></w:document>';
     const r=parseDocxBytes(zip({...files,'word/document.xml':strToU8(xml)}),'x.docx');
-    expect(r.text).toBe('body next line\n\nfallback');expect(r.chapters).toBeUndefined();
+    expect(r.text).toBe('body visible also kept next line\n\nfallback');expect(r.chapters).toBeUndefined();
     expect(()=>parseDocxBytes(zip({...files,'word/document.xml':strToU8('<bad>')}),'x.docx')).toThrow('format_invalid');
   });
 });
@@ -188,5 +188,21 @@ describe('additional RTF behavior',()=>{
   it('rejects unsupported font codepage when literal bytes need it and supports explicit unicode despite fallback font',()=>{
     expect(()=>rtf("{\\rtf1\\ansi\\deff0{\\fonttbl{\\f0\\fnil\\fcharset128 Japanese;}}\\'81\\'40}")).toThrow('format_unsupported');
     expect(rtf('{\\rtf1\\uc0\\u1031\\u1078}').text).toBe('Їж');
+  });
+});
+
+describe('RTF destination ancestry and fallback boundaries',()=>{
+  it('never promotes a field result inside an excluded font or stylesheet to reader text',()=>{
+    const r=rtf('{\\rtf1\\ansi{\\fonttbl{\\f0 Arial;{\\field{\\*\\fldinst X}{\\fldrslt LEAKfont}}}}{\\stylesheet{\\s1 Heading 1;{\\field{\\*\\fldinst X}{\\fldrslt LEAKstyle}}}}\\pard Visible {\\field{\\*\\fldinst X}{\\fldrslt link}}}');
+    expect(r.text).toBe('Visible link');
+  });
+  it('rejects missing or structurally ambiguous Unicode fallbacks without swallowing the following text',()=>{
+    for(const bad of ['{\\rtf1\\uc1\\u1040\\par X}','{\\rtf1\\uc1\\u1040{?}X}','{\\rtf1\\uc1\\u1040}','{\\rtf1\\uc2\\u1040?\\u1041??}']){
+      expect(()=>rtf(bad),bad).toThrow('format_invalid');
+    }
+    expect(rtf('{\\rtf1\\uc1\\u1040?\\par X}').text).toBe('А\n\nX');
+  });
+  it('rejects raw control bytes in visible text',()=>{
+    expect(()=>rtf('{\\rtf1 x'+String.fromCharCode(0)+'y}')).toThrow('format_invalid');
   });
 });

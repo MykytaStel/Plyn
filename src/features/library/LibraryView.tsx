@@ -100,6 +100,7 @@ export function LibraryView() {
     handleUrlExtract,
     loadSample,
     dismissFeedback,
+    cancelPendingImport,
     resetEditor
   } = useLibraryImport();
   const [showAchievements, setShowAchievements] = useState(false);
@@ -263,6 +264,7 @@ export function LibraryView() {
       importedBook && importedBook.text === text.trim()
         ? { author: importedBook.author, chapters: importedBook.chapters }
         : undefined;
+    cancelPendingImport();
     await startNewDocument(title, text, cardLength, book);
     resetEditor();
   };

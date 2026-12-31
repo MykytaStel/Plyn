@@ -104,7 +104,11 @@ export function parseRtfBytes(bytes: Uint8Array, name: string): ParsedBook {
     if(st.dest==='skip'||st.dest==='fonts'||st.dest==='info'||st.dest==='field'||st.hidden)return;
     const fontCp=st.font===undefined?undefined:fonts.get(st.font);
     if(fontCp===-1)unsupportedFormat();
-    if(b<0x80){add(String.fromCharCode(b));return;}
+    if(b<0x80){
+      if(b===9){add(' ');return;}
+      if(b<32||b===127)invalidFormat();
+      add(String.fromCharCode(b));return;
+    }
     const cp=fontCp || st.cp;
     const encoding=supportedCp(cp);
     if(!encoding)unsupportedFormat();
@@ -133,13 +137,13 @@ export function parseRtfBytes(bytes: Uint8Array, name: string): ParsedBook {
     if(!st.start)return false;
     st.start=false;
     if(st.dest==='skip')return true;
-    if(word==='fonttbl'){st.dest='fonts';return true}
-    if(word==='stylesheet'){st.dest='styles';return true}
-    if(word==='info'){st.dest='info';return true}
+    if(word==='fonttbl'){st.dest=st.dest==='body'?'fonts':'skip';return true}
+    if(word==='stylesheet'){st.dest=st.dest==='body'?'styles':'skip';return true}
+    if(word==='info'){st.dest=st.dest==='body'?'info':'skip';return true}
     if(st.dest==='info'){
       st.dest=word==='title'?'title':word==='author'?'author':'skip';return true;
     }
-    if(word==='field'){st.dest='field';return true}
+    if(word==='field'){st.dest=st.dest==='body'?'field':'skip';return true}
     if(word==='fldrslt'&&st.dest==='field'){st.dest='body';return true}
     if(DESTINATIONS.has(word)||st.starred){st.dest='skip';return true}
     return false;
@@ -197,13 +201,14 @@ export function parseRtfBytes(bytes: Uint8Array, name: string): ParsedBook {
     const c=source[pos++];
     if(rootClosed){if(!/\s/.test(c))invalidFormat();continue}
     if(c==='{'){
+      if(skip>0)invalidFormat();
       if(stack.length>=MAX_FORMAT_DEPTH)oversizedFormat();
       if(!rootSeen)rootSeen=true;
       stack.push(st);
       st={...st,start:true,starred:false,captured:''};skip=0;
       continue;
     }
-    if(c==='}'){close();continue}
+    if(c==='}'){if(skip>0)invalidFormat();close();continue}
     if(!rootSeen||!stack.length)invalidFormat();
     if(c==='\r'||c==='\n')continue;
     if(c!=='\\'){
@@ -212,7 +217,7 @@ export function parseRtfBytes(bytes: Uint8Array, name: string): ParsedBook {
     }
     if(pos>=source.length)invalidFormat();
     const symbol=source[pos++];
-    if(symbol==='*'){if(st.start)st.starred=true;else invalidFormat();continue}
+    if(symbol==='*'){if(skip>0)invalidFormat();if(st.start)st.starred=true;else invalidFormat();continue}
     if(symbol==="'"){
       const hex=source.slice(pos,pos+2);if(!/^[0-9a-f]{2}$/i.test(hex))invalidFormat();pos+=2;st.start=false;byte(parseInt(hex,16));continue;
     }
@@ -235,6 +240,7 @@ export function parseRtfBytes(bytes: Uint8Array, name: string): ParsedBook {
     const n=pos>digits?Number(source.slice(ns,pos)):undefined;
     if(source[pos]===' ')pos++;
     if(n!==undefined&&!Number.isSafeInteger(n))invalidFormat();
+    if(skip>0&&!Object.hasOwn(SYMBOL_WORDS,word))invalidFormat();
     if(word==='bin'){
       if(n===undefined||n<0||pos+n>source.length)invalidFormat();
       if(st.dest!=='skip'&&st.dest!=='fonts')unsupportedFormat();
