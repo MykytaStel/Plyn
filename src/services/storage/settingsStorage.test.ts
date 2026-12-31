@@ -197,3 +197,28 @@ describe('settings 0.36 fields (focus)', () => {
     });
   });
 });
+
+
+describe('read-aloud sleep timer preference', () => {
+  let store: Map<string, string>;
+  beforeEach(() => { store = installLocalStorage(); });
+  afterEach(() => { delete (globalThis as unknown as { window?: unknown }).window; });
+
+  it('defaults off and round-trips a known duration, not a live deadline', () => {
+    expect(loadUserSettings().ttsSleepMinutes).toBe(0);
+    const selected = mergeSettings(DEFAULT_SETTINGS, { ttsSleepMinutes: 15 });
+    saveUserSettings(selected);
+    expect(loadUserSettings().ttsSleepMinutes).toBe(15);
+    expect(parseSettings({ ...selected, sleepDeadline: 12345 })).toEqual(selected);
+    expect(JSON.parse(store.get(KEY)!)).not.toHaveProperty('sleepDeadline');
+  });
+
+  it('old settings and invalid or injected durations never arm a timer', () => {
+    for (const raw of [undefined, null, -5, 2, 999, '5']) {
+      store.set(KEY, JSON.stringify({ ttsSleepMinutes: raw }));
+      expect(loadUserSettings().ttsSleepMinutes).toBe(0);
+      expect(parseSettings({ ttsSleepMinutes: raw })?.ttsSleepMinutes).toBe(0);
+    }
+    expect(parseSettings({ ttsSleepMinutes: 0 })?.ttsSleepMinutes).toBe(0);
+  });
+});

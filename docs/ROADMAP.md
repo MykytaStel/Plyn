@@ -1,6 +1,6 @@
 # Plyn roadmap: 0.19 → 0.30, and after
 
-Status: draft · 2026-12-30 · current release on `main`: **0.37.1** · 0.38.0 local release candidate (not deployed) · next: [PHASES.md](PHASES.md) (0.31 → 0.50)
+Status: draft · 2026-12-31 · current release on `main`: **0.38.0** · separate 0.39.0 candidate (not deployed) · next: [PHASES.md](PHASES.md) (0.31 → 0.50)
 
 This is a direction, not a promise. Each release gets its own short design in `docs/superpowers/specs/` before work starts, and the owner can reorder or cut anything.
 
@@ -271,6 +271,8 @@ Size is a rough guess in focused working days: **S** ≈ 1 day, **M** ≈ 2–4 
 ## After 0.30 (proposal, for the owner to decide)
 
 The detailed plan with a prompt per release is in [PHASES.md](PHASES.md).
+
+0.39 Listening III is a **local release candidate**, not a deployed or merged release: Media Session lifecycle and optional card-boundary sleep timer. The scope decision, reproducible evidence and pending device/release gates are in [the 0.39 candidate checklist](a11y/release-0.39-listening-candidate.md). PR #12 (0.38) was released with owner approval on 2026-12-31; 0.39 is reconciled against that exact released main and requires its own review and release approval.
 
 0.30 is the base for deciding what 1.0 means. A calm order of what is open:
 

@@ -1,4 +1,4 @@
-import { act, renderHook } from '@testing-library/react';
+import { act, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { installFakeSpeech, voice, type FakeSpeech } from '../../../../test/fakeSpeech';
 import type { DocumentChapter, ReadingCard } from '../../../core/models/types';
@@ -246,5 +246,288 @@ describe('chapter notice copy', () => {
       expect(copy).not.toContain('▶');
       expect(copy).toContain('{title}');
     }
+  });
+});
+
+function fakeMediaSession() {
+  const previous = Object.getOwnPropertyDescriptor(navigator, 'mediaSession');
+  const actions = new Map<MediaSessionAction, MediaSessionActionHandler>();
+  const session = {
+    metadata: null as MediaMetadata | null,
+    playbackState: 'none' as MediaSessionPlaybackState,
+    setActionHandler(action: MediaSessionAction, handler: MediaSessionActionHandler | null) {
+      if (handler) actions.set(action, handler);
+      else actions.delete(action);
+    }
+  };
+  Object.defineProperty(navigator, 'mediaSession', { configurable: true, value: session });
+  return {
+    session, actions,
+    restore() {
+      if (previous) Object.defineProperty(navigator, 'mediaSession', previous);
+      else Reflect.deleteProperty(navigator, 'mediaSession');
+    }
+  };
+}
+
+describe('Media Session contract', () => {
+  it('keeps a paused session available for explicit Play, then stops cleanly', async () => {
+    const media = fakeMediaSession();
+    const { hook } = setup();
+    try {
+      expect(media.actions.size).toBe(0);
+      expect(fake.spoken).toHaveLength(0);
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      await waitFor(() => expect(media.session.playbackState).toBe('playing'));
+      const staleQueued = fake.spoken[1];
+      act(() => media.actions.get('pause')?.({ action: 'pause' }));
+      await waitFor(() => expect(media.session.playbackState).toBe('paused'));
+      expect(hook.result.current.isSpeaking).toBe(false);
+      expect(fake.current()).toBeUndefined();
+      expect(media.actions.has('play')).toBe(true);
+      act(() => staleQueued.onstart?.(new Event('start')));
+      expect(hook.result.current.isSpeaking).toBe(false);
+      const play = media.actions.get('play')!;
+      act(() => { play({ action: 'play' }); play({ action: 'play' }); });
+      expect(fake.current()?.text).toBe(TEXTS[0]);
+      expect(fake.spoken).toHaveLength(3);
+      act(() => fake.start());
+      await waitFor(() => expect(media.session.playbackState).toBe('playing'));
+      act(() => media.actions.get('stop')?.({ action: 'stop' }));
+      await waitFor(() => expect(media.session.playbackState).toBe('none'));
+      expect(media.actions.size).toBe(0);
+      const count = fake.spoken.length;
+      act(() => play({ action: 'play' }));
+      expect(fake.spoken).toHaveLength(count);
+    } finally {
+      hook.unmount();
+      media.restore();
+    }
+  });
+
+
+  it('does not detach the platform handlers just because playback paused', async () => {
+    const media = fakeMediaSession();
+    const { hook } = setup();
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      await waitFor(() => expect(media.actions.has('pause')).toBe(true));
+      const play = media.actions.get('play')!;
+      const pause = media.actions.get('pause')!;
+      act(() => pause({ action: 'pause' }));
+      expect(media.actions.get('play')).toBe(play);
+      expect(media.actions.get('pause')).toBe(pause);
+      act(() => hook.result.current.toggleSpeech());
+      expect(fake.current()?.text).toBe(TEXTS[0]);
+      act(() => fake.start());
+      expect(media.actions.get('play')).toBe(play);
+      expect(media.session.playbackState).toBe('playing');
+    } finally {
+      hook.unmount();
+      media.restore();
+    }
+  });
+
+  it('keeps the actual spoken card when the automatic scroll is still catching up', async () => {
+    const media = fakeMediaSession();
+    const { hook, scrollToCard } = setup();
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      act(() => fake.end());
+      act(() => fake.start()); // second card speaks before currentIndex updates
+      expect(scrollToCard).toHaveBeenCalledWith(1);
+      await waitFor(() => expect(media.actions.has('pause')).toBe(true));
+      act(() => media.actions.get('pause')?.({ action: 'pause' }));
+      expect(media.session.playbackState).toBe('paused');
+      act(() => useReaderStore.setState({ currentIndex: 1 }));
+      await waitFor(() => expect(media.session.playbackState).toBe('paused'));
+      act(() => media.actions.get('play')?.({ action: 'play' }));
+      expect(fake.current()?.text).toBe(TEXTS[1]);
+      act(() => fake.start());
+      expect(hook.result.current.isSpeaking).toBe(true);
+    } finally {
+      hook.unmount();
+      media.restore();
+    }
+  });
+
+  it('manual navigation or another voice preview invalidates a paused resume', async () => {
+    const media = fakeMediaSession();
+    const { hook } = setup();
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      await waitFor(() => expect(media.actions.has('pause')).toBe(true));
+      act(() => media.actions.get('pause')?.({ action: 'pause' }));
+      const stalePlay = media.actions.get('play')!;
+      act(() => useReaderStore.setState({ currentIndex: 2 }));
+      await waitFor(() => expect(media.actions.size).toBe(0));
+      const spoken = fake.spoken.length;
+      act(() => stalePlay({ action: 'play' }));
+      expect(fake.spoken).toHaveLength(spoken);
+
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      await waitFor(() => expect(media.actions.has('pause')).toBe(true));
+      act(() => media.actions.get('pause')?.({ action: 'pause' }));
+      const staleSecondPlay = media.actions.get('play')!;
+      act(() => speakPreview('Привіт.', 'uk'));
+      await waitFor(() => expect(media.actions.size).toBe(0));
+      expect(fake.current()?.text).toBe('Привіт.');
+      const count = fake.spoken.length;
+      act(() => staleSecondPlay({ action: 'play' }));
+      expect(fake.spoken).toHaveLength(count);
+    } finally {
+      hook.unmount();
+      media.restore();
+    }
+  });
+
+  it('a changed card range cannot inherit the previous paused resume', async () => {
+    const media = fakeMediaSession();
+    const { hook } = setup();
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      await waitFor(() => expect(media.actions.has('pause')).toBe(true));
+      act(() => media.actions.get('pause')?.({ action: 'pause' }));
+      const play = media.actions.get('play')!;
+      act(() => useReaderStore.setState({ cards: [{ ...cards[0], text: 'Another range', endOffset: 13 }, ...cards.slice(1)] }));
+      await waitFor(() => expect(media.actions.size).toBe(0));
+      const count = fake.spoken.length;
+      act(() => play({ action: 'play' }));
+      expect(fake.spoken).toHaveLength(count);
+    } finally {
+      hook.unmount();
+      media.restore();
+    }
+  });
+
+  it('unmount cancels a pending resume and a new reader never autoplays', async () => {
+    const media = fakeMediaSession();
+    const { hook } = setup();
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      await waitFor(() => expect(media.actions.has('pause')).toBe(true));
+      act(() => media.actions.get('pause')?.({ action: 'pause' }));
+      const play = media.actions.get('play')!;
+      act(() => play({ action: 'play' }));
+      const pending = fake.current()!;
+      hook.unmount();
+      expect(fake.current()).toBeUndefined();
+      expect(media.session.playbackState).toBe('none');
+      expect(media.actions.size).toBe(0);
+      const count = fake.spoken.length;
+      act(() => { pending.onstart?.(new Event('start')); play({ action: 'play' }); });
+      const next = setup();
+      try {
+        expect(next.hook.result.current.isSpeaking).toBe(false);
+        expect(fake.spoken).toHaveLength(count);
+        expect(media.actions.size).toBe(0);
+      } finally { next.hook.unmount(); }
+    } finally {
+      hook.unmount();
+      media.restore();
+    }
+  });
+});
+
+describe('read-aloud sleep timer', () => {
+  it('finishes the card after the deadline without starting a queued next card', () => {
+    let now = 10_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const { hook, showToast } = setup([], { ttsSleepMinutes: 5 });
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      // The active timer cannot prequeue the next card: decide at the boundary.
+      expect(fake.spoken.map((utterance) => utterance.text)).toEqual([TEXTS[0]]);
+      now += 299_000;
+      act(() => fake.end());
+      expect(fake.current()?.text).toBe(TEXTS[1]);
+      act(() => fake.start());
+      now += 10_000;
+      expect(hook.result.current.isSpeaking).toBe(true);
+      expect(fake.current()?.text).toBe(TEXTS[1]);
+      act(() => fake.end());
+      expect(fake.spoken.map((utterance) => utterance.text)).toEqual([TEXTS[0], TEXTS[1]]);
+      expect(fake.current()).toBeUndefined();
+      expect(hook.result.current.isSpeaking).toBe(false);
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(uk.reader.toasts.sleepTimerDone);
+    } finally { hook.unmount(); clock.mockRestore(); }
+  });
+
+
+  it('retains the original deadline across an explicit media pause/resume and setting changes', async () => {
+    let now = 20_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const media = fakeMediaSession();
+    const { hook, showToast } = setup([], { ttsSleepMinutes: 5 });
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      await waitFor(() => expect(media.actions.has('pause')).toBe(true));
+      now += 200_000;
+      act(() => media.actions.get('pause')?.({ action: 'pause' }));
+      act(() => useSettingsStore.setState({ ttsSleepMinutes: 60 }));
+      now += 50_000;
+      act(() => media.actions.get('play')?.({ action: 'play' }));
+      expect(fake.current()?.text).toBe(TEXTS[0]);
+      act(() => fake.start());
+      now += 51_000;
+      act(() => fake.end());
+      expect(fake.spoken.map((utterance) => utterance.text)).toEqual([TEXTS[0], TEXTS[0]]);
+      expect(hook.result.current.isSpeaking).toBe(false);
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(uk.reader.toasts.sleepTimerDone);
+      // A new explicit session uses the new 60-minute preference.
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      now += 301_000;
+      act(() => fake.end());
+      expect(fake.current()?.text).toBe(TEXTS[1]);
+    } finally { hook.unmount(); media.restore(); clock.mockRestore(); }
+  });
+
+  it('an expired paused resume token cannot produce a new utterance', async () => {
+    let now = 30_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const media = fakeMediaSession();
+    const { hook, showToast } = setup([], { ttsSleepMinutes: 5 });
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      await waitFor(() => expect(media.actions.has('pause')).toBe(true));
+      act(() => media.actions.get('pause')?.({ action: 'pause' }));
+      now += 300_001;
+      const play = media.actions.get('play')!;
+      act(() => { play({ action: 'play' }); play({ action: 'play' }); });
+      await waitFor(() => expect(media.actions.size).toBe(0));
+      expect(fake.spoken).toHaveLength(1);
+      expect(fake.current()).toBeUndefined();
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(uk.reader.toasts.sleepTimerDone);
+    } finally { hook.unmount(); media.restore(); clock.mockRestore(); }
+  });
+
+  it('rejects a next-card start delayed past the deadline by a voice engine', () => {
+    let now = 40_000;
+    const clock = vi.spyOn(Date, 'now').mockImplementation(() => now);
+    const { hook, showToast } = setup([], { ttsSleepMinutes: 5 });
+    try {
+      act(() => hook.result.current.toggleSpeech());
+      act(() => fake.start());
+      now += 299_999;
+      act(() => fake.end());
+      expect(fake.current()?.text).toBe(TEXTS[1]);
+      now += 2;
+      act(() => fake.start());
+      expect(hook.result.current.isSpeaking).toBe(false);
+      expect(fake.current()).toBeUndefined();
+      expect(fake.spoken).toHaveLength(2);
+      expect(showToast).toHaveBeenCalledExactlyOnceWith(uk.reader.toasts.sleepTimerDone);
+    } finally { hook.unmount(); clock.mockRestore(); }
   });
 });

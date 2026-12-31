@@ -3,6 +3,7 @@ import type { ContentLanguage } from '../../../core/language/detectContentLangua
 import { useI18n } from '../../../i18n';
 import { useRadioGroup } from '../../shared/useRadioGroup';
 import { isTtsSupported, speakPreview } from '../../../services/speech/tts';
+import { TTS_SLEEP_MINUTES } from '../../../services/storage/settingsStorage';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import { useVoices } from '../useVoices';
 
@@ -25,7 +26,7 @@ interface SoundSectionProps {
 export function SoundSection({ isReader, brownNoiseOn, onToggleBrownNoise }: SoundSectionProps) {
   const i18n = useI18n();
   const t = i18n.m.settings;
-  const { ttsRate, ttsAutoAdvance, ttsWordHighlight, ttsVoices, noiseVolume, updateSettings } =
+  const { ttsRate, ttsAutoAdvance, ttsWordHighlight, ttsVoices, ttsSleepMinutes, noiseVolume, updateSettings } =
     useSettingsStore();
   const noiseLabels: Record<NoiseVolumePreset, string> = {
     soft: t.noiseVolumeSoft,
@@ -119,6 +120,28 @@ export function SoundSection({ isReader, brownNoiseOn, onToggleBrownNoise }: Sou
           />
           <span className="switch-slider" />
         </label>
+      </div>
+
+      <div className="setting-group">
+        <label htmlFor="select-tts-sleep" className="setting-label">{t.sleepTimer}</label>
+        <p id="tts-sleep-hint" className="setting-hint">{t.sleepTimerHint}</p>
+        <select
+          id="select-tts-sleep"
+          className="setting-select"
+          aria-describedby="tts-sleep-hint"
+          value={ttsSleepMinutes}
+          disabled={!speechSupported}
+          onChange={(event) => {
+            const minutes = TTS_SLEEP_MINUTES.find((value) => String(value) === event.target.value);
+            if (minutes !== undefined) updateSettings({ ttsSleepMinutes: minutes });
+          }}
+        >
+          {TTS_SLEEP_MINUTES.map((minutes) => (
+            <option key={minutes} value={minutes}>
+              {minutes === 0 ? t.sleepTimerOff : i18n.format(t.sleepTimerMinutes, { minutes })}
+            </option>
+          ))}
+        </select>
       </div>
 
       <div className="setting-group">

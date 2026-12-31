@@ -3,6 +3,8 @@ import {
   counter,
   expect,
   nextCard,
+  openReaderSettings,
+  openSettingsSection,
   reader,
   startReading,
   storedDocs,
@@ -103,4 +105,106 @@ test('CUJ-15: a manual turn stops listening', async ({ page }) => {
   await nextCard(page);
   await page.evaluate(() => ((window as unknown as { __speechPause: boolean }).__speechPause = false));
   await expectSilent(page);
+});
+
+/** Browser-level contract only: exercise the real reader with scriptable OS
+ * media controls, not a claim about lock-screen hardware or voice quality. */
+test('CUJ-15: media Pause retains explicit Play and Stop clears the session', async ({ page }) => {
+  await page.addInitScript(() => {
+    const actions = new Map<MediaSessionAction, MediaSessionActionHandler>();
+    const session = {
+      playbackState: 'none',
+      metadata: null,
+      setActionHandler(action: MediaSessionAction, handler: MediaSessionActionHandler | null) {
+        if (handler) actions.set(action, handler);
+        else actions.delete(action);
+      }
+    };
+    Object.defineProperty(navigator, 'mediaSession', { configurable: true, value: session });
+    Object.assign(window, {
+      __dispatchMedia: (action: MediaSessionAction) => actions.get(action)?.({ action }),
+      __hasMediaPlay: () => actions.has('play')
+    });
+  });
+  const dispatch = (action: MediaSessionAction) => page.evaluate((name) => {
+    (window as unknown as { __dispatchMedia: (action: MediaSessionAction) => void }).__dispatchMedia(name);
+  }, action);
+  const playback = () => page.evaluate(() => navigator.mediaSession.playbackState);
+  const hasPlay = () => page.evaluate(() =>
+    (window as unknown as { __hasMediaPlay: () => boolean }).__hasMediaPlay()
+  );
+
+  await page.goto('/');
+  await startReading(page, 'Медіа-пауза', numberedText(30));
+  expect(await hasPlay()).toBe(false);
+  expect(await speakCount(page)).toBe(0);
+  // Freeze only the synthetic word clock so Pause cannot race a card boundary.
+  await page.evaluate(() => ((window as unknown as { __speechPause: boolean }).__speechPause = true));
+  await startListening(page);
+  await expect.poll(playback).toBe('playing');
+  await expect.poll(() => speakCount(page)).toBe(2);
+  const first = (await speechLog(page)).find((entry) => entry.event === 'speak')?.text;
+  await dispatch('pause');
+  await expect.poll(playback).toBe('paused');
+  expect(await hasPlay()).toBe(true);
+  await expectSilent(page);
+  const before = await speakCount(page);
+  await dispatch('play');
+  await dispatch('play');
+  await expect.poll(playback).toBe('playing');
+  await expect.poll(() => speakCount(page)).toBe(before + 2);
+  const spoken = (await speechLog(page)).filter((entry) => entry.event === 'speak');
+  expect(spoken[before]?.text).toBe(first);
+
+  await dispatch('stop');
+  await expect.poll(playback).toBe('none');
+  expect(await hasPlay()).toBe(false);
+  await expectSilent(page);
+  await page.getByRole('button', { name: uk.reader.library, exact: true }).click();
+  const library = page.getByRole('main', { name: uk.library.mainLabel });
+  await expect(library).toBeVisible();
+  await library.getByRole('button', { name: /Медіа-пауза/ }).first().click();
+  await expect(reader(page)).toBeVisible();
+  expect(await hasPlay()).toBe(false);
+  await expectSilent(page);
+});
+
+
+/** The actual reader Sound control selects a timer. Only the app clock and
+ * the speech engine are faked: no wait of five real minutes is needed. */
+test('CUJ-15: Sound sleep timer finishes a card before stopping read-aloud', async ({ page }) => {
+  await page.addInitScript(() => {
+    const w = window as unknown as { __sleepClock: number };
+    w.__sleepClock = Date.now();
+    Date.now = () => w.__sleepClock;
+  });
+  await page.goto('/');
+  await startReading(page, 'Таймер читання', numberedText(30));
+  await openReaderSettings(page);
+  await openSettingsSection(page, 'sound');
+  const select = page.getByRole('combobox', { name: uk.settings.sleepTimer });
+  await expect(select).toHaveValue('0');
+  await select.selectOption('5');
+  await expect(select).toHaveValue('5');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(reader(page)).toBeVisible();
+  expect(await speakCount(page)).toBe(0);
+
+  await page.evaluate(() => ((window as unknown as { __speechPause: boolean }).__speechPause = true));
+  await startListening(page);
+  await expect.poll(() => speakCount(page)).toBe(1);
+  await page.evaluate(() => {
+    const w = window as unknown as { __sleepClock: number };
+    w.__sleepClock += 300_001;
+  });
+  // Merely crossing the clock deadline while the card is still speaking does
+  // not cancel it or prepare another utterance.
+  expect(await speakCount(page)).toBe(1);
+  await expect(page.getByText(uk.reader.toasts.sleepTimerDone)).toHaveCount(0);
+  await page.evaluate(() => ((window as unknown as { __speechPause: boolean }).__speechPause = false));
+  await expect(page.getByRole('status').filter({ hasText: uk.reader.toasts.sleepTimerDone })).toBeVisible();
+  await expectSilent(page);
+  expect(await speakCount(page)).toBe(1);
+  expect((await counter(page)).index).toBe(0);
 });

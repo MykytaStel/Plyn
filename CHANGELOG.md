@@ -2,6 +2,24 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
+## [0.39.0] — Unreleased (local candidate)
+
+Listen in your own rhythm, and stop gently without another swipe.
+
+### Added
+
+- Sound settings offer an optional read-aloud sleep timer (5, 15, 30 or 60 minutes, off by default). Plyn finishes the current card after the selected time and then stops. Changing the duration applies to the next listening session.
+
+### Fixed
+
+- On browsers with usable Media Session controls, Pause keeps an explicit Play action available. Play restarts the same card from its beginning; it does not pretend to remember an exact spoken word. Pause does not reset the sleep timer, and reopening a text never starts speech automatically.
+- A changed card, another voice action or closing the reader discards the paused session. Partial Media Session support no longer breaks read-aloud or prevents cleanup.
+
+### Under the hood
+
+- The saved timer duration is a normal settings preference; a running deadline is not part of a backup. The database, normalized text offsets and backup format are unchanged.
+- Tested with fake voice and media controls in browsers. Physical lock-screen, headset, background playback and system voice behavior still need real-device observations.
+
 ## [0.38.0] — 2026-12-30
 
 Keep the sentences that stay with you, without interrupting your reading.

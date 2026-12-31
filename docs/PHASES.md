@@ -1,6 +1,6 @@
 # Plyn phases: 0.31 → 0.50
 
-Status: draft · 2026-12-30 · current release on `main`: **0.37.1** · 0.38.0 local release candidate (not deployed) · part of the [roadmap](ROADMAP.md)
+Status: draft · 2026-12-31 · current release on `main`: **0.38.0** · separate 0.39.0 candidate (not deployed) · part of the [roadmap](ROADMAP.md)
 
 This continues [ROADMAP.md](ROADMAP.md) after the 0.30 quality gate. It is a direction, not a promise: the owner can reorder or cut anything, and every rule of the roadmap still holds (calm beats feature-rich, at most one new control on a main screen per release, at most five items per release, tests before change, experiments before risky features).
 
@@ -25,8 +25,8 @@ Each release below has a **prompt for a new chat**. Paste it into a fresh sessio
 | [0.35](#0350--coming-back-gently) ✓ | Coming back gently | yes | M | 0.34 |
 | [0.36](#0360--focus-without-noise) ✓ | Focus without noise | yes | M | 0.34 |
 | [0.37](#0370--a-calm-library) ✓ | A calm library | yes | M | – |
-| [0.38](#0380--highlights-and-quotes) ◐ | Highlights and quotes | yes | M–L | – |
-| [0.39](#0390--listening-iii) | Listening III | yes | M | – |
+| [0.38](#0380--highlights-and-quotes) ✓ | Highlights and quotes | yes | M–L | – |
+| [0.39](#0390--listening-iii) ◐ | Listening III | yes | M | separate PR CI and release approval |
 | [0.40](#0400--scanned-pdfs-decided) | Scanned PDFs decided | maybe | M–L | EXP-05 |
 | [0.41](#0410--more-file-formats) | More file formats | yes | M | – |
 | [0.42](#0420--web-import-ii) | Web import II | yes | M | – |
@@ -245,7 +245,13 @@ Then follow the finish protocol in docs/PHASES.md.
 
 **Readers get (candidates):** lock-screen and headphone controls (Media Session API), a gentle sleep timer that stops at the end of a card, remembering the listening position separately only if needed (still a character offset).
 
-**Tests:** fake `speechSynthesis` and fake `mediaSession` contract tests; the speech service stays the only module touching `speechSynthesis`.
+**Scope decision:** the Media Session lifecycle and the card-boundary sleep timer are the two changes for this candidate. No separate persisted listening offset: EXP-08 has not been run and there is no reader evidence to justify a second position. Reading progress remains the normalized character offset. Revisit only if reader sessions show that separate positions help.
+
+**Tests:** fake `speechSynthesis` and fake `mediaSession` contract tests; the speech service stays the only module touching `speechSynthesis`. See the [0.39 candidate readiness and device checklist](a11y/release-0.39-listening-candidate.md) for exact local evidence and open gates.
+
+**Local checkpoint (2026-12-30, isolated from 0.38 release):** Media Session already existed in 0.35.2. Fix the lifecycle rather than add another control: an explicit Media Session Pause cancels the queued utterances and keeps an ephemeral `paused` session; Play restarts the same verified card from its beginning, not a fabricated word position. The resume token is single-use and is invalidated by a new speech session, reader close/stop, manual navigation or a changed document/card range. No autoplay after reopening. The browser-level regression uses fake system media handlers and a stub voice; no actual iPhone/Android lock-screen, headset, system voice or background behavior has been claimed. This is not yet a 0.39 release.
+
+**Sleep-timer checkpoint:** one optional 5/15/30/60-minute preference in Sound (off by default). A duration is saved, not an active deadline. Only explicitly starting read-aloud creates a deadline. A timed session deliberately queues one card at a time and decides at each completed card; after the deadline it finishes the current card and stops gently, without auto-next. Untimed gapless queueing is unchanged. Media pause and Play do not reset the deadline; resuming an expired paused session cannot start another utterance, while changing the preference applies to the next explicitly started session. The ordinary reading focus timer is unaffected. No real-device/background or exact OS timer claim.
 
 ```text
 We are working on Plyn (read AGENTS.md, docs/superpowers/specs/2026-11-27-v0.26-listening-upgraded-design.md and docs/PHASES.md § 0.39 first). Release 0.39 "Listening III".

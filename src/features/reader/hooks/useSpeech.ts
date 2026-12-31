@@ -1,16 +1,18 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { detectContentLanguage } from '../../../core/language/detectContentLanguage';
-import type { DocumentChapter } from '../../../core/models/types';
+import type { DocumentChapter, ReadingCard } from '../../../core/models/types';
 import { chapterStartingIn } from '../../../core/reading/chapterBoundary';
 import type { WordRange } from '../../../core/speech/wordRange';
 import { currentI18n, format } from '../../../i18n';
 import {
   isTtsSupported,
+  pauseCardForRestart,
   queueCardText,
   speakCardText,
   stopSpeaking,
   type SpeakOptions
 } from '../../../services/speech/tts';
+import type { MediaSessionAttachment } from '../../../services/speech/mediaSession';
 import { useReaderStore } from '../../../store/useReaderStore';
 import { useSettingsStore } from '../../../store/useSettingsStore';
 import type { ShowToast } from './useReaderToast';
@@ -25,6 +27,20 @@ interface Options {
 /** The word being spoken, in the text of card `cardIndex`. */
 export interface SpokenRange extends WordRange {
   cardIndex: number;
+}
+
+interface SpeakingCard {
+  card: ReadingCard;
+  documentId: string | undefined;
+}
+
+// A transient resume must never point into a newly split or different text.
+function currentCardMatches(target: SpeakingCard): boolean {
+  const { cards, activeDoc } = useReaderStore.getState();
+  const now = cards[target.card.index];
+  return target.documentId === activeDoc?.id && !!now &&
+    now.startOffset === target.card.startOffset && now.endOffset === target.card.endOffset &&
+    now.text === target.card.text;
 }
 
 export interface Speech {
@@ -42,6 +58,7 @@ export interface Speech {
  */
 export function useSpeech({ scrollToCard, chapters, showToast, title }: Options): Speech {
   const cards = useReaderStore((s) => s.cards);
+  const documentId = useReaderStore((s) => s.activeDoc?.id);
   const currentIndex = useReaderStore((s) => s.currentIndex);
   const recordTtsListened = useReaderStore((s) => s.recordTtsListened);
   const rate = useSettingsStore((s) => s.ttsRate);
@@ -51,6 +68,14 @@ export function useSpeech({ scrollToCard, chapters, showToast, title }: Options)
 
   const ttsAvailable = useMemo(() => isTtsSupported(), []);
   const [isSpeaking, setIsSpeaking] = useState(false);
+  const [mediaPaused, setMediaPaused] = useState(false);
+  const speakingCardRef = useRef<SpeakingCard | null>(null);
+  const pausedCardRef = useRef<(SpeakingCard & { claim: () => boolean; sleepDeadline: number | null }) | null>(null);
+  // A deadline belongs to this explicit session, never to the saved document.
+  const sleepDeadlineRef = useRef<number | null>(null);
+  const resumePendingRef = useRef<SpeakingCard | null>(null);
+  const mediaAttachmentRef = useRef<MediaSessionAttachment | null>(null);
+
   const [spokenRange, setSpokenRange] = useState<SpokenRange | null>(null);
 
   // Callbacks live as long as an utterance does, so they read the latest
@@ -89,32 +114,68 @@ export function useSpeech({ scrollToCard, chapters, showToast, title }: Options)
   const stopAll = useCallback(() => {
     autoTargetRef.current = null;
     queuedRef.current = null;
+    sleepDeadlineRef.current = null;
+    speakingCardRef.current = null;
+    pausedCardRef.current = null;
+    resumePendingRef.current = null;
     stopSpeaking();
     setIsSpeaking(false);
+    setMediaPaused(false);
     setSpokenRange(null);
   }, []);
+
+  const stopForSleep = useCallback(() => {
+    stopAll();
+    latest.current.showToast?.(currentI18n().m.reader.toasts.sleepTimerDone);
+  }, [stopAll]);
+
+  // The same paused reader owns the resume token only until another speech
+  // session starts, or the reader explicitly stops/leaves/turns a card.
+  useEffect(() => () => {
+    if (speakingCardRef.current !== null || pausedCardRef.current || resumePendingRef.current) stopAll();
+  }, [stopAll]);
+
+  useEffect(() => {
+    const target = pausedCardRef.current ?? resumePendingRef.current;
+    if (target && !currentCardMatches(target)) stopAll();
+  }, [cards, documentId, stopAll]);
 
   const follow = (index: number) => {
     autoTargetRef.current = Math.max(autoTargetRef.current ?? index, index);
     latest.current.scrollToCard(index);
   };
 
-  const speakAt = useCallback((index: number, how: 'now' | 'queue' | 'follow') => {
+  const speakAt = useCallback((index: number, how: 'now' | 'queue' | 'follow', sleepDeadline: number | null = null) => {
     const l = latest.current;
     const card = l.cards[index];
     if (!card) return false;
+    const target: SpeakingCard = { card, documentId: useReaderStore.getState().activeDoc?.id };
 
     const options: SpeakOptions = {
       rate: l.rate,
       voiceURI: l.voices[detectContentLanguage(card.text)],
       onStart: () => {
+        // The engine may take time to start a voice. Never continue onto
+        // another card whose first audio would begin after the deadline.
+        if (sleepDeadline !== null && Date.now() >= sleepDeadline) {
+          stopForSleep();
+          return;
+        }
         const s = latest.current;
+        sleepDeadlineRef.current = sleepDeadline;
+        speakingCardRef.current = target;
+        pausedCardRef.current = null;
+        resumePendingRef.current = null;
+        setMediaPaused(false);
         setIsSpeaking(true);
+        mediaAttachmentRef.current?.setPlaybackState('playing');
         setSpokenRange(null);
         void s.recordTtsListened();
         if (how !== 'now') follow(index);
         const next = s.cards[index + 1];
-        if (s.autoAdvance && next && !chapterAfter(index)) {
+        // Timed sessions decide at onComplete, not in advance: a prequeued
+        // browser utterance could begin before the timer can stop it.
+        if (sleepDeadline === null && s.autoAdvance && next && !chapterAfter(index)) {
           queuedRef.current = { index: index + 1, build: buildKey(index + 1) };
           if (!speakAt(index + 1, 'queue')) queuedRef.current = null;
         }
@@ -123,6 +184,10 @@ export function useSpeech({ scrollToCard, chapters, showToast, title }: Options)
       onNoWords: () => setSpokenRange(null),
       onComplete: () => {
         setSpokenRange(null);
+        if (sleepDeadline !== null && Date.now() >= sleepDeadline) {
+          stopForSleep();
+          return;
+        }
         const s = latest.current;
         const queued = queuedRef.current;
         if (queued?.index === index + 1) {
@@ -147,8 +212,14 @@ export function useSpeech({ scrollToCard, chapters, showToast, title }: Options)
           s.showToast?.(format(currentI18n().m.reader.toasts.chapterStop, { title: chapter.title }));
           return;
         }
-        // Auto-advance was turned on mid-card: nothing was queued yet.
-        speakAt(index + 1, 'follow');
+        // Timed sessions only hand the next card to the same engine session
+        // now, after the boundary/deadline check. Untimed behaviour is unchanged.
+        if (sleepDeadline !== null) {
+          if (!speakAt(index + 1, 'queue', sleepDeadline)) stopAll();
+        } else {
+          // Auto-advance was turned on mid-card: nothing was queued yet.
+          speakAt(index + 1, 'follow');
+        }
       },
       onStop: () => stopAll()
     };
@@ -156,7 +227,7 @@ export function useSpeech({ scrollToCard, chapters, showToast, title }: Options)
     if (how === 'queue') return queueCardText(card.text, options);
     speakCardText(card.text, options);
     return true;
-  }, [stopAll]);
+  }, [stopAll, stopForSleep]);
 
   // The queue moving the feed keeps speaking; any other card change stops it.
   useEffect(() => {
@@ -170,34 +241,79 @@ export function useSpeech({ scrollToCard, chapters, showToast, title }: Options)
     stopAll();
   }, [currentIndex, stopAll]);
 
+  const pauseForMedia = useCallback(() => {
+    const target = speakingCardRef.current;
+    if (!target) return;
+    if (!currentCardMatches(target)) {
+      stopAll();
+      return;
+    }
+    // If the queued voice already started the next card, do not reinterpret
+    // its still-in-flight feed scroll as a manual card change.
+    const pendingTarget = autoTargetRef.current;
+    const sleepDeadline = sleepDeadlineRef.current;
+    const claim = pauseCardForRestart(stopAll);
+    autoTargetRef.current = pendingTarget;
+    pausedCardRef.current = { ...target, claim, sleepDeadline };
+    speakingCardRef.current = null;
+    setMediaPaused(true);
+    setIsSpeaking(false);
+    setSpokenRange(null);
+    mediaAttachmentRef.current?.setPlaybackState('paused');
+  }, [stopAll]);
+
+  const resumeForMedia = useCallback(() => {
+    const paused = pausedCardRef.current;
+    if (!paused || !ttsAvailable) return;
+    // Consume before asking the engine; repeated Play before onStart is a no-op.
+    pausedCardRef.current = null;
+    if (paused.sleepDeadline !== null && Date.now() >= paused.sleepDeadline) {
+      stopForSleep();
+      return;
+    }
+    if (!currentCardMatches(paused) || !paused.claim()) {
+      stopAll();
+      return;
+    }
+    resumePendingRef.current = paused;
+    queuedRef.current = null;
+    const index = paused.card.index;
+    if (!speakAt(index, index === currentIndex ? 'now' : 'follow', paused.sleepDeadline)) stopAll();
+  }, [currentIndex, speakAt, stopAll, stopForSleep, ttsAvailable]);
+
   const toggleSpeech = useCallback(() => {
     if (!ttsAvailable) return;
     if (isSpeaking) {
       stopAll();
       return;
     }
+    if (mediaPaused) {
+      resumeForMedia();
+      return;
+    }
     queuedRef.current = null;
-    speakAt(currentIndex, 'now');
-  }, [ttsAvailable, isSpeaking, currentIndex, speakAt, stopAll]);
+    const minutes = useSettingsStore.getState().ttsSleepMinutes;
+    const sleepDeadline = minutes > 0 ? Date.now() + minutes * 60_000 : null;
+    speakAt(currentIndex, 'now', sleepDeadline);
+  }, [ttsAvailable, isSpeaking, mediaPaused, currentIndex, speakAt, stopAll, resumeForMedia]);
 
+  // Keep the OS attachment across the playing→paused transition. A dynamic
+  // import resolving after a stop or unmount must not resurrect it.
+  const mediaActive = isSpeaking || mediaPaused;
   useEffect(() => {
-    if (!isSpeaking) return;
+    if (!mediaActive) return;
     let active = true;
-    let detach: (() => void) | undefined;
+    let attachment: MediaSessionAttachment | undefined;
     void import('../../../services/speech/mediaSession').then(({ attachMediaSession }) => {
       if (!active) return;
-      detach = attachMediaSession(title ?? 'Plyn', {
-        onPlay: () => {
-          if (!isSpeaking) {
-            queuedRef.current = null;
-            speakAt(currentIndex, 'now');
-          }
-        },
-        onPause: stopAll,
-        onStop: stopAll,
+      attachment = attachMediaSession(title ?? 'Plyn', {
+        onPlay: () => { if (active) resumeForMedia(); },
+        onPause: () => { if (active) pauseForMedia(); },
+        onStop: () => { if (active) stopAll(); },
         onPrev:
           currentIndex > 0
             ? () => {
+                if (!active) return;
                 queuedRef.current = null;
                 scrollToCard(currentIndex - 1);
               }
@@ -205,17 +321,20 @@ export function useSpeech({ scrollToCard, chapters, showToast, title }: Options)
         onNext:
           currentIndex + 1 < cards.length
             ? () => {
+                if (!active) return;
                 queuedRef.current = null;
                 scrollToCard(currentIndex + 1);
               }
             : undefined
-      });
+      }, pausedCardRef.current || resumePendingRef.current ? 'paused' : 'playing');
+      mediaAttachmentRef.current = attachment;
     });
     return () => {
       active = false;
-      detach?.();
+      attachment?.detach();
+      if (mediaAttachmentRef.current === attachment) mediaAttachmentRef.current = null;
     };
-  }, [isSpeaking, title, currentIndex, cards.length, scrollToCard, speakAt, stopAll]);
+  }, [mediaActive, title, currentIndex, cards.length, scrollToCard, pauseForMedia, resumeForMedia, stopAll]);
 
   return { ttsAvailable, isSpeaking, toggleSpeech, spokenRange };
 }

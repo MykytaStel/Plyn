@@ -161,6 +161,29 @@ describe('backup export → import', () => {
     expect(JSON.parse(wiped.get('plyn_settings_v1')!).theme).toBe('mint');
   });
 
+  it('round-trips the sleep timer duration but no running deadline in schema 3', async () => {
+    stubLocalStorage({
+      plyn_settings_v1: JSON.stringify({ ...DEFAULT_SETTINGS, ttsSleepMinutes: 30 })
+    });
+    const backup = JSON.parse(JSON.stringify(await exportLibraryBackup()));
+    expect(backup.schemaVersion).toBe(3);
+    expect(backup.settings.ttsSleepMinutes).toBe(30);
+    expect(backup.settings).not.toHaveProperty('sleepDeadline');
+    expect(backup).not.toHaveProperty('sleepDeadline');
+
+    const untouched = stubLocalStorage({
+      plyn_settings_v1: JSON.stringify({ ...DEFAULT_SETTINGS, ttsSleepMinutes: 0 })
+    });
+    expect((await importLibraryBackup(backup)).appliedSettings).toBeNull();
+    expect(JSON.parse(untouched.get('plyn_settings_v1')!).ttsSleepMinutes).toBe(0);
+
+    const wiped = stubLocalStorage();
+    expect((await importLibraryBackup(backup)).appliedSettings?.ttsSleepMinutes).toBe(30);
+    const restored = JSON.parse(wiped.get('plyn_settings_v1')!);
+    expect(restored.ttsSleepMinutes).toBe(30);
+    expect(restored).not.toHaveProperty('sleepDeadline');
+  });
+
   it('imports a v1 backup with no thoughts and no settings', async () => {
     stubLocalStorage();
     const result = await importLibraryBackup({ schemaVersion: 1, documents: [], stats: null });
