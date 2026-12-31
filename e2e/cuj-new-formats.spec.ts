@@ -70,3 +70,31 @@ test.describe('offline file formats',()=>{
     }
   });
 });
+
+test('a requested URL finishing late cannot overwrite a newer local DOCX draft',async({page})=>{
+  let release!:()=>void;
+  const gate=new Promise<void>(resolve=>{release=resolve});
+  await page.route('**/api/extract',async route=>{
+    await gate;
+    await route.fulfill({json:{title:'Stale article',text:'This is the older URL response.'}});
+  });
+  await page.goto('/');
+  await page.getByRole('button',{name:uk.library.fromUrl}).click();
+  await page.getByLabel(uk.library.urlLabel).fill('https://example.invalid/article');
+  const requested=page.waitForRequest('**/api/extract');
+  await page.getByRole('button',{name:uk.library.urlLoad}).click();
+  await requested;
+  await page.locator(input).setInputFiles(specBook('formats/quiet.docx'));
+  const data=golden.cases.find(c=>c.file==='quiet.docx')!;
+  await expect(page.getByLabel(uk.library.titleLabel)).toHaveValue(data.title);
+  const response=page.waitForResponse('**/api/extract');
+  release();
+  await (await response).finished();
+  await page.evaluate(()=>new Promise<void>(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve()))));
+  await expect(page.getByLabel(uk.library.titleLabel)).toHaveValue(data.title);
+  await expect(page.getByLabel(uk.library.textLabel)).toHaveValue(data.text);
+  await page.getByRole('button',{name:uk.library.start}).click();
+  await expect(reader(page)).toBeVisible();
+  const [doc]=await storedDocs(page);
+  expect(doc.author).toBe(data.author);expect(doc.chapters).toEqual(data.chapters);
+});
