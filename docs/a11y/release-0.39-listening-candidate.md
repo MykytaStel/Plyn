@@ -1,6 +1,6 @@
 # Plyn 0.39 Listening III · candidate readiness
 
-Status: **local candidate, not released** (2026-12-30). No production merge, tag, preview deployment or physical-device verification has been performed for 0.39. The 0.38 release candidate is a separate, unchanged PR #12 at `a721fbd85f4bedab93ce83dc8200f9056986c98f`; its hosted checks passed. This candidate deliberately starts from that exact reviewed head. Wait for the owner's decision about 0.38, then review the resulting `main` and rebase or otherwise reconcile the new 0.39 work without replaying already merged 0.38 changes. Open its own PR only when authorized and rerun the full required CI against that exact candidate. This checklist is not permission to deploy.
+Status: **0.39 candidate, not released** (2026-12-31). No production merge, tag or physical-device verification has been performed for 0.39. With the owner's approval, 0.38.0 PR #12 was merged into main at `0dd9814e054ddcfc6210fac21934622584414934`, deployed successfully and tagged `v0.38.0`. Its tree was verified identical to the reviewed head `a721fbd85f4bedab93ce83dc8200f9056986c98f`. The local 0.39 candidate `89b0711de57aaafdc1b23e30a49eb781c9ccf4a8` was reconciled by an ordinary merge (`ce40776a9b9cbfcd639c81863d6ff90c54e76391`); its tree remained identical. Open a separate 0.39 PR with its own hosted CI and preview; this checklist is not permission to deploy 0.39.
 
 ## Scope and acceptance
 
@@ -38,6 +38,8 @@ PW_PORT=45242 npm run test:e2e -- e2e/visual.spec.ts e2e/a11y.spec.ts --project=
 ```
 
 Final readiness verification: **passed on the packaged local 0.39.0 candidate (2026-12-30)**: both newly reproduced optional-media failures fixed; 49/49 focused contract/backup/About tests; lint/typecheck; full 1533/1533 tests in 106 files; coverage gate passed (lines 87.64%, branches 82.32%, functions 80.41%, statements 85.98%; existing per-directory thresholds unchanged); production build and all size budgets passed; 28/28 CUJ-15 and CUJ-18 journeys across all four browser profiles with zero retries; separate Chromium service-worker update journey 1/1 passed, including no interruption mid-text. The previous 0.39 Sound visual/axe evidence remains relevant because this readiness checkpoint did not alter that screen. This targeted suite is supplemental; the full new 0.39 PR CI gate (including full E2E, coverage, audit, Lighthouse, build and preview checks) remains pending. The 0.38 PR's green hosted CI is not evidence for the 0.39 head.
+
+Post-reconciliation repeat (2026-12-31, exact merge `ce40776a9b9cbfcd639c81863d6ff90c54e76391`): Node 24.23.0 local runner, lint/typecheck, 1533/1533 tests with identical coverage, production build/budgets, and 28/28 listening/privacy browser journeys passed. The PR CI will check the pinned Node 22 environment as configured in `.nvmrc`. Only release-status documentation changed after the identical-tree reconciliation.
 
 ## Physical listening smoke (not run)
 
