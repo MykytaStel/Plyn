@@ -1,8 +1,9 @@
-import { useEffect, useRef, useState } from 'react';
-import { Download, X } from 'lucide-react';
+import { type RefObject, useEffect, useRef, useState } from 'react';
+import { Download, Trash2, X } from 'lucide-react';
 import { formatBookmarksAsMarkdown } from '../../core/export/bookmarksMarkdown';
-import type { DocumentChapter, ReadingCard } from '../../core/models/types';
+import type { DocumentChapter, HighlightRange, ReadingCard } from '../../core/models/types';
 import { useI18n } from '../../i18n';
+import { sanitizeHighlights } from '../../core/reading/highlights';
 import { findCardIndexByOffset } from '../../core/splitter/splitter';
 import { useDialogFocus } from '../shared/useDialogFocus';
 import { saveFile } from '../../services/files/saveFile';
@@ -12,6 +13,8 @@ interface BookmarksSheetProps {
   cards: ReadingCard[];
   bookmarkOffsets: number[];
   bookmarkNotes: Record<string, string>;
+  /** Exact ranges in the normalized document, not the current split cards. */
+  quotes?: { text: string; ranges: HighlightRange[]; onRemove: (range: HighlightRange) => void };
   onSaveNote: (offset: number, note: string) => void;
   onSelectCard: (index: number) => void;
   /** The book's table of contents (0.23); the sheet shows it first. */
@@ -19,6 +22,8 @@ interface BookmarksSheetProps {
   /** Start of the card being read, to mark the current chapter. */
   currentOffset?: number;
   onClose: () => void;
+  /** Reading region to return to if the last saved item removes the opener. */
+  fallbackFocus?: RefObject<HTMLElement | null>;
 }
 
 /** The last chapter that starts at or before `offset`. */
@@ -35,13 +40,15 @@ export function BookmarksSheet({
   cards,
   bookmarkOffsets,
   bookmarkNotes,
+  quotes,
   onSaveNote,
   onSelectCard,
   chapters,
   currentOffset = 0,
-  onClose
+  onClose,
+  fallbackFocus
 }: BookmarksSheetProps) {
-  const dialogRef = useDialogFocus<HTMLDivElement>();
+  const dialogRef = useDialogFocus<HTMLDivElement>(fallbackFocus);
   const i18n = useI18n();
   const t = i18n.m.bookmarks;
   const hasContents = Boolean(chapters && chapters.length > 0);
@@ -50,6 +57,20 @@ export function BookmarksSheet({
   );
   const currentChapter = hasContents ? currentChapterIndex(chapters!, currentOffset) : -1;
   const currentRef = useRef<HTMLButtonElement>(null);
+  const closeRef = useRef<HTMLButtonElement>(null);
+  const quoteItems = quotes ? (sanitizeHighlights(quotes.text, quotes.ranges) ?? []).map((range) => ({
+    range,
+    text: quotes.text.slice(range.start, range.end),
+    cardIndex: findCardIndexByOffset(cards, range.start)
+  })) : [];
+  const hasQuotes = quoteItems.length > 0;
+  const savedTitle = hasQuotes ? t.titleWithQuotes : t.title;
+  const title = hasContents
+    ? (hasQuotes ? t.titleWithContentsAndQuotes : t.titleWithContents)
+    : savedTitle;
+  const closeLabel = hasContents
+    ? (hasQuotes ? t.closeWithContentsAndQuotes : t.closeWithContents)
+    : (hasQuotes ? t.closeWithQuotes : t.close);
 
   // Open the contents where the reader is, not at the top of a long list.
   useEffect(() => {
@@ -71,7 +92,8 @@ export function BookmarksSheet({
       cards,
       bookmarkOffsets,
       bookmarkNotes,
-      labels: i18n.m.export
+      labels: i18n.m.export,
+      quotes: quotes ? { text: quotes.text, ranges: quotes.ranges, heading: t.quotes } : undefined
     });
     const name = `${docTitle.slice(0, 40).replace(/[^\p{L}\p{N}_-]+/gu, '-')}-bookmarks.md`;
     void saveFile(new File([md], name, { type: 'text/markdown;charset=utf-8' }));
@@ -87,13 +109,13 @@ export function BookmarksSheet({
     >
       <div className="sheet-handle" aria-hidden="true" />
       <div className="sheet-header">
-        <h2 id="bookmarks-title">{hasContents ? t.titleWithContents : t.title}</h2>
+        <h2 id="bookmarks-title">{title}</h2>
         <div className="sheet-header-actions">
-          {view === 'bookmarks' && items.length > 0 && (
+          {view === 'bookmarks' && (items.length > 0 || hasQuotes) && (
             <button
               className="btn btn-ghost btn-sm"
               type="button"
-              title={t.exportHint}
+              title={hasQuotes ? t.exportWithQuotesHint : t.exportHint}
               onClick={handleExportMd}
             >
               <Download size={14} />
@@ -101,9 +123,10 @@ export function BookmarksSheet({
             </button>
           )}
           <button
+            ref={closeRef}
             className="icon-btn"
             type="button"
-            aria-label={hasContents ? t.closeWithContents : t.close}
+            aria-label={closeLabel}
             onClick={onClose}
           >
             <X size={20} />
@@ -127,8 +150,8 @@ export function BookmarksSheet({
             aria-pressed={view === 'bookmarks'}
             onClick={() => setView('bookmarks')}
           >
-            {t.title}
-            {items.length > 0 ? ` · ${i18n.number(items.length)}` : ''}
+            {savedTitle}
+            {items.length + quoteItems.length > 0 ? ` · ${i18n.number(items.length + quoteItems.length)}` : ''}
           </button>
         </div>
       )}
@@ -158,9 +181,7 @@ export function BookmarksSheet({
       {view === 'bookmarks' && (
       <div className="bookmarks-list">
         {items.length === 0 ? (
-          <p className="bookmarks-empty">
-            {t.empty}
-          </p>
+          hasQuotes ? null : <p className="bookmarks-empty">{t.empty}</p>
         ) : (
           items.map((item) => (
             <div key={item.offset} className="bookmark-card-wrap">
@@ -189,6 +210,38 @@ export function BookmarksSheet({
               />
             </div>
           ))
+        )}
+        {hasQuotes && (
+          <section className="quotes-section" aria-labelledby="quotes-title">
+            <h3 id="quotes-title">{t.quotes}</h3>
+            <ul className="quotes-list" aria-labelledby="quotes-title">
+              {quoteItems.map((item, index) => (
+                <li key={`${item.range.start}:${item.range.end}`} className="quote-row">
+                  <button
+                    type="button"
+                    className="bookmark-item quote-item"
+                    onClick={() => onSelectCard(item.cardIndex)}
+                  >
+                    <span className="bookmark-item-num">
+                      {i18n.format(i18n.m.export.card, { n: i18n.number(item.cardIndex + 1) })}
+                    </span>
+                    <span className="bookmark-item-text quote-item-text">{item.text}</span>
+                  </button>
+                  <button
+                    type="button"
+                    className="icon-btn quote-remove"
+                    aria-label={i18n.format(t.removeQuote, { n: i18n.number(index + 1) })}
+                    onClick={() => {
+                      closeRef.current?.focus({ preventScroll: true });
+                      quotes?.onRemove(item.range);
+                    }}
+                  >
+                    <Trash2 size={18} aria-hidden="true" />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </section>
         )}
       </div>
       )}

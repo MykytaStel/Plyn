@@ -3,6 +3,7 @@ import {
   Bookmark,
   EyeOff,
   Focus,
+  Quote,
   SlidersHorizontal,
   Square,
   Volume2,
@@ -17,6 +18,7 @@ interface ReaderToolsSheetProps {
   anchorMode: boolean;
   sentenceFocus: boolean;
   bookmarksCount: number;
+  hasQuotes?: boolean;
   /** The open book has a table of contents (0.23). */
   hasContents?: boolean;
   onSpeak: () => void;
@@ -24,6 +26,7 @@ interface ReaderToolsSheetProps {
   onSentenceFocus: () => void;
   onZen: () => void;
   onBookmarks: () => void;
+  onQuote?: () => void;
   onSettings: () => void;
   onClose: () => void;
 }
@@ -38,12 +41,14 @@ export function ReaderToolsSheet({
   anchorMode,
   sentenceFocus,
   bookmarksCount,
+  hasQuotes = false,
   hasContents = false,
   onSpeak,
   onAnchor,
   onSentenceFocus,
   onZen,
   onBookmarks,
+  onQuote,
   onSettings,
   onClose
 }: ReaderToolsSheetProps) {
@@ -98,10 +103,11 @@ export function ReaderToolsSheet({
           onClick={onSentenceFocus}
         />
         <ToolRow icon={<EyeOff size={17} />} label={t.zen} onClick={onZen} />
+        {onQuote && <ToolRow icon={<Quote size={18} />} label={t.quote} onClick={onQuote} />}
         {(bookmarksCount > 0 || hasContents) && (
           <ToolRow
             icon={<Bookmark size={18} />}
-            label={hasContents ? t.contents : t.bookmarks}
+            label={hasQuotes ? (hasContents ? i18n.m.bookmarks.titleWithContentsAndQuotes : i18n.m.bookmarks.titleWithQuotes) : (hasContents ? t.contents : t.bookmarks)}
             trailing={bookmarksCount > 0 ? i18n.number(bookmarksCount) : undefined}
             onClick={onBookmarks}
           />

@@ -59,6 +59,12 @@ export interface DocumentChapter {
   level: number;
 }
 
+/** Absolute UTF-16 range in the normalized document text (0.38). */
+export interface HighlightRange {
+  start: number;
+  end: number;
+}
+
 export interface PlynDocument {
   id: string;
   schemaVersion: 1;
@@ -73,6 +79,8 @@ export interface PlynDocument {
   bookmarkOffsets: number[];
   /** Короткі нотатки до закладок, ключ — string(charOffset) */
   bookmarkNotes?: Record<string, string>;
+  /** Saved passages; absent in legacy documents and when no marks exist. */
+  highlights?: HighlightRange[];
   /** Чи був документ уже дочитаний хоча б раз (для ачівментів без дублювання) */
   completedOnce?: boolean;
   /** Book author from the file's metadata (EPUB, FB2). Since 0.23. */
@@ -161,11 +169,12 @@ export interface AchievementDefinition {
 
 /**
  * A library backup file. v1 (up to 0.20): documents and stats.
- * v2 (0.21+): also Thought Parking notes and settings. Both import forever
+ * v2 (0.21+): also Thought Parking notes and settings.
+ * v3 (0.38): also highlight ranges. All versions import forever
  * (fixtures in spec/backups/).
  */
 export interface PlynBackupPayload {
-  schemaVersion: 2;
+  schemaVersion: 3;
   exportedAt: number;
   documents: PlynDocument[];
   stats: UserProgressStats | null;

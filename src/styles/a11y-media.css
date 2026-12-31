@@ -54,6 +54,12 @@
     outline: 2px solid Highlight;
   }
 
+  .saved-quote {
+    background: transparent;
+    text-decoration-color: Highlight;
+    text-decoration-thickness: 0.12em;
+  }
+
   .anchor-lead {
     font-weight: 700;
   }

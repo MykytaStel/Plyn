@@ -140,6 +140,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
   },
   reader: {
     tools: {
+      quote: 'Save quote',
       title: 'Reading tools',
       close: 'Close tools',
       more: 'More tools',
@@ -179,6 +180,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     speakHint: 'Read card aloud (S key)',
     bookmarkRemove: 'Remove bookmark',
     bookmarkAdd: 'Add bookmark',
+    quoteHint: 'Save selection, focused sentence or card (H key)',
     bookmarkHint: 'Bookmark (B key)',
     bookmarksList: 'Bookmarks list',
     bookmarksListHint: 'All bookmarks',
@@ -229,6 +231,10 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       noiseOn: 'Soft brown noise on',
       noiseOff: 'Brown noise off',
       zenOn: 'Clean screen — tap the card or press Z to bring the bar back',
+      quoteSaveFailed: 'Could not confirm the quote was saved',
+      quoteAdded: 'Quote saved',
+      quoteExists: 'This quote is already saved',
+      quoteInvalid: 'Select text within the current card to save it',
       bookmarkAdded: 'Card bookmarked',
       bookmarkRemoved: 'Bookmark removed',
       chapterStop: 'New chapter: “{title}”. Turn read-aloud on again to keep listening',
@@ -238,6 +244,13 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     }
   },
   bookmarks: {
+    titleWithQuotes: 'Bookmarks and quotes',
+    titleWithContentsAndQuotes: 'Contents, bookmarks and quotes',
+    closeWithQuotes: 'Close bookmarks and quotes',
+    closeWithContentsAndQuotes: 'Close contents, bookmarks and quotes',
+    exportWithQuotesHint: 'Export bookmarks, notes and quotes as Markdown',
+    quotes: 'Quotes',
+    removeQuote: 'Remove quote {n}',
     title: 'Bookmarks',
     exportHint: 'Export bookmarks and notes as Markdown',
     close: 'Close bookmarks',
@@ -280,7 +293,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     aidsOff: 'Off',
     backupSave: 'Save a backup',
     backupRestore: 'Restore from a backup',
-    backupHint: 'Texts, bookmarks, thoughts and settings in one file',
+    backupHint: 'Texts, bookmarks, quotes, thoughts and settings in one file',
     summary: {
       fonts: { sans: 'Fixel', hyperlegible: 'Atkinson', dyslexic: 'Dyslexia', serif: 'Literata' },
       lengths: { short: 'Short cards', medium: 'Medium cards', long: 'Longer cards' },
@@ -351,15 +364,15 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.37',
+      whatsNewVersion: '0.38',
       whatsNewItems: [
-        'Finished texts in the "All" tab quietly tuck into a collapsed "Finished" group below your active reads.',
-        'Sort your library by recent, title, or progress — your choice is remembered between sessions.',
-        'Searching or switching to "Finished" shows all matching texts right away.'
+        'Select a passage or press H while reading to save a quote.',
+        'Find saved quotes alongside bookmarks, jump back to them, or export them as Markdown.',
+        'Quotes stay marked when you change card length and are included in your local backups.'
       ],
       privacy: 'Privacy',
       privacyLines: [
-        'Your texts, bookmarks, thoughts and stats are stored only on this device.',
+        'Your texts, bookmarks, quotes, thoughts and stats are stored only on this device.',
         'When you add an article by link, Plyn sends only that link to its server.',
         'No accounts, ads or analytics, and only you keep your backups.'
       ],
@@ -370,6 +383,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       libraries: 'Libraries'
     },
     shortcuts: {
+      quote: 'quote',
       keyboard: 'Keyboard:',
       next: 'next',
       anchor: 'anchor',

@@ -111,3 +111,47 @@ input[type="range"] {
   font-family: inherit;
   font-size: 0.6875rem;
 }
+
+
+.quotes-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.quotes-section h3 {
+  margin: 4px 0 0;
+  color: var(--text);
+  font-size: 0.875rem;
+}
+
+.quotes-list {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.quote-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.quote-item {
+  flex: 1;
+  min-width: 0;
+}
+
+.quote-item-text {
+  -webkit-line-clamp: 3;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.quote-remove {
+  flex: none;
+}

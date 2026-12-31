@@ -8,11 +8,12 @@ import {
   Lightbulb,
   ListTree,
   MoreHorizontal,
+  Quote,
   SlidersHorizontal,
   Square,
   Volume2
 } from 'lucide-react';
-import type { CardLengthPreset, ReadingCard } from '../../core/models/types';
+import type { CardLengthPreset, HighlightRange, ReadingCard } from '../../core/models/types';
 import {
   chapterEndFromStarts,
   chapterStartIndices,
@@ -30,6 +31,7 @@ import { ReaderToolsSheet } from './ReaderToolsSheet';
 import { currentI18n, useI18n } from '../../i18n';
 import type { ReaderToggle } from './shortcuts';
 import { CardSlide } from './CardSlide';
+import { quoteForCard, quoteFromSelection } from './quoteSelection';
 import { DoneSlide } from './DoneSlide';
 import { useCardNavigation } from './hooks/useCardNavigation';
 import { useCardFit } from './hooks/useCardFit';
@@ -51,6 +53,8 @@ const BookmarksSheet = lazy(() =>
     default: m.BookmarksSheet
   }))
 );
+
+type QuoteTarget = { docId: string; card: ReadingCard; range: HighlightRange };
 
 type ActiveSheet = 'none' | 'settings' | 'bookmarks' | 'thoughts' | 'tools';
 
@@ -97,6 +101,8 @@ export function ReaderView() {
   const sessionStartedAt = useReaderStore((s) => s.sessionStartedAt);
   const toggleBookmarkAtCurrent = useReaderStore((s) => s.toggleBookmarkAtCurrent);
   const setBookmarkNote = useReaderStore((s) => s.setBookmarkNote);
+  const addHighlight = useReaderStore((s) => s.addHighlight);
+  const removeHighlight = useReaderStore((s) => s.removeHighlight);
   const setFocusTimer = useReaderStore((s) => s.setFocusTimer);
   const recordZenModeUsed = useReaderStore((s) => s.recordZenModeUsed);
 
@@ -118,6 +124,8 @@ export function ReaderView() {
   // Quiet mode from Settings: every text opens in zen (0.36), without a toast.
   const [zenMode, setZenMode] = useState(() => useSettingsStore.getState().startInZen);
   const feedRef = useRef<HTMLDivElement>(null);
+  const quotePress = useRef<QuoteTarget | null | undefined>(undefined);
+  const toolsQuote = useRef<QuoteTarget | null>(null);
 
   const { toast, showToast } = useReaderToast();
   const {
@@ -225,6 +233,48 @@ export function ReaderView() {
     setSheet(next);
   };
 
+  // Pointer-down captures the selection before the header or sheet takes focus.
+  // A keyboard activation reads the current selection instead. Never turn an
+  // invalid/cross-card selection into an unrelated quote.
+  const captureQuote = (): QuoteTarget | null => {
+    const card = cards[currentIndex];
+    if (!activeDoc || !card || isDoneVisible) return null;
+    const selection = window.getSelection();
+    const element = feedRef.current?.querySelector<HTMLElement>(`article[data-index="${card.index}"] .card-text`);
+    const range = selection && !selection.isCollapsed
+      ? (element ? quoteFromSelection(element, card, selection) : null)
+      : quoteForCard(card, sentenceFocus ? activeSentenceIndex : null);
+    return range ? { docId: activeDoc.id, card, range } : null;
+  };
+
+  const consumeQuotePress = (keyboard: boolean): QuoteTarget | null => {
+    const target = keyboard || quotePress.current === undefined ? captureQuote() : quotePress.current;
+    quotePress.current = undefined;
+    return target;
+  };
+
+  const saveQuote = async (target: QuoteTarget | null) => {
+    const state = useReaderStore.getState();
+    const card = state.cards[state.currentIndex];
+    if (!target || isDoneVisible || state.activeDoc?.id !== target.docId ||
+        !card || card.startOffset !== target.card.startOffset ||
+        card.endOffset !== target.card.endOffset || card.text !== target.card.text ||
+        state.activeDoc.text.slice(card.startOffset, card.endOffset) !== card.text) {
+      showToast(toasts().quoteInvalid);
+      return;
+    }
+    try {
+      const added = await addHighlight(target.range.start, target.range.end);
+      // An async save must not clear another document's selection or report
+      // completion in a new reading session.
+      if (useReaderStore.getState().activeDoc?.id !== target.docId) return;
+      showToast(added ? toasts().quoteAdded : toasts().quoteExists);
+      if (added) window.getSelection()?.removeAllRanges();
+    } catch {
+      if (useReaderStore.getState().activeDoc?.id === target.docId) showToast(toasts().quoteSaveFailed);
+    }
+  };
+
   useReaderKeyboard({
     sheetOpen: sheet !== 'none',
     onEscape: () => {
@@ -239,6 +289,7 @@ export function ReaderView() {
       if (toggle === 'anchor') updateSettings({ anchorMode: !anchorMode });
       else if (toggle === 'sentenceFocus') toggleSentenceFocus();
       else if (toggle === 'bookmark') void handleToggleBookmark();
+      else if (toggle === 'quote' && !zenMode && !isDoneVisible) void saveQuote(captureQuote());
       else if (toggle === 'speech') handleToggleSpeech();
       else if (toggle === 'zen') handleToggleZen();
       else if (toggle === 'thoughts') openSheet('thoughts');
@@ -280,8 +331,13 @@ export function ReaderView() {
     : Math.round(((currentIndex + 1) / Math.max(1, total)) * 100);
 
   const bookmarkOffsets = activeDoc.bookmarkOffsets ?? [];
+  const highlights = activeDoc.highlights ?? [];
+  const savedItemsCount = bookmarkOffsets.length + highlights.length;
   const chapters = activeDoc.chapters ?? [];
   const hasContents = chapters.length > 0;
+  const savedItemsLabel = highlights.length > 0
+    ? (hasContents ? i18n.m.bookmarks.titleWithContentsAndQuotes : i18n.m.bookmarks.titleWithQuotes)
+    : (hasContents ? t.contentsList : t.bookmarksList);
   const isCurrentBookmarked = Boolean(
     currentCard &&
       bookmarkOffsets.some(
@@ -428,24 +484,34 @@ export function ReaderView() {
             />
           </button>
 
-          {(bookmarkOffsets.length > 0 || hasContents) && (
+          {!isDoneVisible && (
+            <button
+              className="icon-btn reader-secondary"
+              type="button"
+              aria-label={t.tools.quote}
+              title={t.quoteHint}
+              onPointerDown={() => { quotePress.current = captureQuote(); }}
+              onPointerCancel={() => { quotePress.current = undefined; }}
+              onClick={(e) => void saveQuote(consumeQuotePress(e.detail === 0))}
+            >
+              <Quote size={17} />
+            </button>
+          )}
+
+          {(savedItemsCount > 0 || hasContents) && (
             <button
               className="icon-btn icon-btn-badge reader-secondary"
               type="button"
               aria-label={
-                hasContents
-                  ? bookmarkOffsets.length > 0
-                    ? `${t.contentsList}, ${bookmarkOffsets.length}`
-                    : t.contentsList
-                  : `${t.bookmarksList}, ${bookmarkOffsets.length}`
+                savedItemsCount > 0 ? `${savedItemsLabel}, ${savedItemsCount}` : savedItemsLabel
               }
-              title={hasContents ? t.contentsList : t.bookmarksListHint}
+              title={highlights.length ? savedItemsLabel : (hasContents ? t.contentsList : t.bookmarksListHint)}
               onClick={() => {
                 setShowScrubber(false);
                 setSheet('bookmarks');
               }}
             >
-              {bookmarkOffsets.length > 0 ? bookmarkOffsets.length : <ListTree size={17} />}
+              {savedItemsCount > 0 ? savedItemsCount : <ListTree size={17} />}
             </button>
           )}
 
@@ -489,7 +555,12 @@ export function ReaderView() {
             type="button"
             aria-label={t.tools.more}
             aria-haspopup="dialog"
-            onClick={() => openSheet('tools')}
+            onPointerDown={() => { quotePress.current = captureQuote(); }}
+            onPointerCancel={() => { quotePress.current = undefined; }}
+            onClick={(e) => {
+              toolsQuote.current = consumeQuotePress(e.detail === 0);
+              openSheet('tools');
+            }}
           >
             <MoreHorizontal size={18} />
           </button>
@@ -529,7 +600,7 @@ export function ReaderView() {
         aria-label={t.cardsLabel}
         onClick={(e) => {
           const target = e.target as HTMLElement;
-          if (target.closest('button')) return;
+          if (target.closest('button') || window.getSelection()?.isCollapsed === false) return;
           activateFeed();
         }}
         onKeyDown={(e) => {
@@ -552,6 +623,7 @@ export function ReaderView() {
             <CardSlide
               key={idx}
               card={card}
+              highlights={activeDoc.highlights}
               previousSnippet={
                 idx > 0 ? getPreviousTailSnippet(cards[idx - 1]?.text) : undefined
               }
@@ -654,10 +726,12 @@ export function ReaderView() {
       {sheet === 'bookmarks' && (
         <Suspense fallback={null}>
           <BookmarksSheet
+            fallbackFocus={feedRef}
             docTitle={activeDoc.title}
             cards={cards}
             bookmarkOffsets={bookmarkOffsets}
             bookmarkNotes={activeDoc.bookmarkNotes || {}}
+            quotes={{ text: activeDoc.text, ranges: highlights, onRemove: (range) => void removeHighlight(range) }}
             onSaveNote={(offset, note) => void setBookmarkNote(offset, note)}
             chapters={chapters}
             currentOffset={currentCard?.startOffset ?? 0}
@@ -678,7 +752,13 @@ export function ReaderView() {
           isSpeaking={isSpeaking}
           anchorMode={anchorMode}
           sentenceFocus={sentenceFocus}
-          bookmarksCount={bookmarkOffsets.length}
+          bookmarksCount={savedItemsCount}
+          hasQuotes={highlights.length > 0}
+          onQuote={!isDoneVisible ? () => {
+            setSheet('none');
+            void saveQuote(toolsQuote.current);
+            toolsQuote.current = null;
+          } : undefined}
           hasContents={hasContents}
           onSpeak={() => {
             setSheet('none');

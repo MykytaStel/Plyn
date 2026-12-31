@@ -37,6 +37,27 @@ async function settle(page: import('@playwright/test').Page): Promise<void> {
   await page.waitForTimeout(150);
 }
 
+// Save through the public reader shortcut, not directly into IndexedDB.
+async function markFirstSentence(page: import('@playwright/test').Page): Promise<void> {
+  await page.keyboard.press('h');
+  const marked = page.locator('article[data-index="0"] mark.saved-quote');
+  await expect.poll(async () => (await marked.allTextContents()).join('')).toBe(
+    'Плин розбиває довгий текст на короткі картки.'
+  );
+  await expect(page.locator('.reader-toast')).toHaveCount(0);
+  await settle(page);
+}
+
+async function openSavedQuotes(page: import('@playwright/test').Page) {
+  const more = page.getByRole('button', { name: uk.reader.tools.more });
+  if (await more.isVisible()) await more.click();
+  await page.getByRole('button', { name: new RegExp(uk.bookmarks.titleWithQuotes) }).click();
+  const sheet = page.getByRole('dialog', { name: uk.bookmarks.titleWithQuotes });
+  await expect(sheet).toBeVisible();
+  await settle(page);
+  return sheet;
+}
+
 for (const theme of THEMES) {
   test.describe(`theme ${theme}`, () => {
     for (const fontFamily of FONTS) {
@@ -51,6 +72,19 @@ for (const theme of THEMES) {
         });
       });
     }
+
+    test.describe('saved quote', () => {
+      test.use({ settings: { theme, anchorMode: true, sentenceFocus: true } });
+
+      test('reader and saved quote sheet', async ({ page }) => {
+        await page.goto('/');
+        await startReading(page, 'Візуальна перевірка', MIXED_TEXT);
+        await markFirstSentence(page);
+        await expect(reader(page)).toHaveScreenshot(`reader-quote-${theme}.png`);
+        const sheet = await openSavedQuotes(page);
+        await expect(sheet).toHaveScreenshot(`saved-quote-${theme}.png`);
+      });
+    });
 
     test.describe('screens', () => {
       test.use({ settings: { theme } });
@@ -133,6 +167,14 @@ test.describe('forced colors', () => {
     await startReading(page, 'Візуальна перевірка', MIXED_TEXT);
     await settle(page);
     await expect(reader(page)).toHaveScreenshot('reader-forced-colors.png');
+  });
+
+  test('reader card, saved quote', async ({ page }) => {
+    await page.emulateMedia({ forcedColors: 'active' });
+    await page.goto('/');
+    await startReading(page, 'Візуальна перевірка', MIXED_TEXT);
+    await markFirstSentence(page);
+    await expect(reader(page)).toHaveScreenshot('reader-quote-forced-colors.png');
   });
 
   test('settings appearance', async ({ page }) => {

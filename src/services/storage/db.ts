@@ -12,6 +12,7 @@ import type {
   ThoughtNote,
   UserProgressStats
 } from '../../core/models/types';
+import { sanitizeHighlights } from '../../core/reading/highlights';
 import { updatePace } from '../../core/reading/pace';
 import { countWords } from '../../core/reading/readingStats';
 import { textHash } from '../../core/text/textHash';
@@ -22,9 +23,11 @@ import { protectLibraryQuietly } from './persistence';
 
 /** Splits a full document into the light row and its text (0.25, IMP-06). */
 export function toDocumentMeta(doc: PlynDocument): DocumentMeta {
-  const { text, ...rest } = doc;
+  const { text, highlights, ...rest } = doc;
+  const clean = sanitizeHighlights(text, highlights);
   return {
     ...rest,
+    ...(clean ? { highlights: clean } : {}),
     textHash: textHash(text),
     textLength: text.length,
     wordCount: countWords(text)
@@ -37,7 +40,13 @@ export function toPlynDocument(meta: DocumentMeta, text: string): PlynDocument {
   delete rest.textHash;
   delete rest.textLength;
   delete rest.wordCount;
-  return { ...(rest as Omit<DocumentMeta, 'textHash' | 'textLength' | 'wordCount'>), text };
+  const highlights = sanitizeHighlights(text, rest.highlights);
+  delete rest.highlights;
+  return {
+    ...(rest as Omit<DocumentMeta, 'textHash' | 'textLength' | 'wordCount'>),
+    text,
+    ...(highlights ? { highlights } : {})
+  };
 }
 
 class PlynDatabase extends Dexie {
@@ -84,6 +93,14 @@ class PlynDatabase extends Dexie {
           await documents.put(toDocumentMeta({ ...(row as PlynDocument), text }));
         }
       });
+    // 0.38: optional character ranges are stored in metadata. Existing rows
+    // don't have highlights; missing means none. No text scan or rewrite.
+    this.version(5).stores({
+      documents: 'id, updatedAt, createdAt, textHash',
+      stats: 'id',
+      thoughts: 'id, createdAt',
+      texts: 'id'
+    });
   }
 }
 
@@ -205,8 +222,11 @@ export async function createDocument(input: {
  */
 export async function updateDocument(doc: PlynDocument): Promise<PlynDocument> {
   const now = Date.now();
+  const { highlights, ...restDoc } = doc;
+  const clean = sanitizeHighlights(doc.text, highlights);
   const updated: PlynDocument = {
-    ...doc,
+    ...restDoc,
+    ...(clean ? { highlights: clean } : {}),
     bookmarkOffsets: [...new Set(doc.bookmarkOffsets)].sort((a, b) => a - b),
     updatedAt: now,
     // Only the reader saves through here, so this is when it was last read.

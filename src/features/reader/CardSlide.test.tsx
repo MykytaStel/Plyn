@@ -57,6 +57,12 @@ describe('CardSlide spoken word', () => {
     expect(segments[1].querySelector('.is-spoken')?.textContent).toBe('Так');
   });
 
+  it('preserves the original whitespace between focused sentences for quote selection', () => {
+    const text = 'Так.  Так!\n\nСамостійність важлива.';
+    const { container } = renderCard(text, { sentenceFocus: true, anchorMode: true });
+    expect(container.querySelector('.card-text')?.textContent).toBe(text);
+  });
+
   it('marks nothing without a range', () => {
     const { container } = renderCard('Ранок був тихий.');
     expect(container.querySelector('.is-spoken')).toBeNull();
@@ -161,5 +167,48 @@ describe('CardSlide re-entry line in an English UI', () => {
     expect(line.getAttribute('lang')).toBe('en');
     expect(line.textContent?.startsWith(en.reader.reentryLabel)).toBe(true);
     expect(line.querySelector('span:not(.card-context-label)')?.getAttribute('lang')).toBe('uk');
+  });
+});
+
+describe('saved quote marks', () => {
+  const marks = (container: HTMLElement) => [...container.querySelectorAll('mark.saved-quote')].map((m) => m.textContent).join('');
+
+  it('marks only the exact substring of the second repeated word', () => {
+    const text = 'Repeat. Repeat!';
+    const { container } = renderCard(text, { anchorMode: true, sentenceFocus: true, highlights: [{ start: 9, end: 12 }] });
+    expect(marks(container)).toBe('epe');
+    expect(container.querySelector('.card-text')?.textContent).toBe(text);
+    expect(container.querySelector('.sentence-segment:first-child mark')).toBeNull();
+    expect(container.querySelector('.anchor-lead mark')?.textContent).toBe('ep');
+  });
+
+  it('keeps syllable hints, spoken-word styling and double-click pronunciation', () => {
+    useSettingsStore.setState({ syllableHints: true });
+    const text = 'Самостійність важлива.';
+    const { container } = renderCard(text, { highlights: [{ start: 3, end: 9 }], spokenRange: { start: 0, end: 13 } });
+    expect(marks(container)).toBe(text.slice(3, 9));
+    expect(container.querySelector('.is-spoken')?.textContent).toBe('Самостійність');
+    expect(container.querySelectorAll('.syl')).toHaveLength(4);
+    fireEvent.doubleClick(container.querySelector('mark')!);
+    expect(speakSingleWord).toHaveBeenLastCalledWith('Самостійність', undefined);
+    expect(container.querySelector('.card-text')?.textContent).toBe(text);
+  });
+
+  it('uses absolute offsets and unifies overlapping ranges across sentence whitespace', () => {
+    const text = 'One.  Two! 😀';
+    const { container } = renderCard(text, {
+      card: { index: 1, startOffset: 20, endOffset: 20 + text.length, text },
+      sentenceFocus: true, highlights: [{ start: 19, end: 25 }, { start: 24, end: 30 }]
+    });
+    expect(marks(container)).toBe(text.slice(0, 10));
+    expect(container.querySelector('.card-text')?.textContent).toBe(text);
+    expect(container.querySelector('mark mark')).toBeNull();
+  });
+
+  it('does not mark the re-entry context or anything outside this card', () => {
+    const { container } = renderCard('First line.', {
+      reentrySentence: 'First line.', highlights: [{ start: 20, end: 25 }]
+    });
+    expect(container.querySelector('mark')).toBeNull();
   });
 });

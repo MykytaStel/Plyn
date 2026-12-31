@@ -338,6 +338,11 @@ test('progress button → scrubber → arrows move the card; the progress is sto
   await expectCard(page, 0);
   await page.keyboard.press('ArrowRight');
   await expectCard(page, 1);
+  // The store counter alone is not enough after a virtualized jump: the
+  // actual second slide must have landed in the feed viewport.
+  await expect.poll(() => page.locator('.cards-feed').evaluate((feed) =>
+    Math.round(feed.scrollTop / feed.clientHeight)
+  )).toBe(1);
   await expect
     .poll(async () => (await storedDocs(page))[0]?.charOffset)
     .toBeGreaterThan(0);

@@ -1,6 +1,6 @@
 # Plyn phases: 0.31 → 0.50
 
-Status: draft · 2026-12-02 · current release on `main`: **0.37.1** · part of the [roadmap](ROADMAP.md)
+Status: draft · 2026-12-30 · current release on `main`: **0.37.1** · 0.38.0 local release candidate (not deployed) · part of the [roadmap](ROADMAP.md)
 
 This continues [ROADMAP.md](ROADMAP.md) after the 0.30 quality gate. It is a direction, not a promise: the owner can reorder or cut anything, and every rule of the roadmap still holds (calm beats feature-rich, at most one new control on a main screen per release, at most five items per release, tests before change, experiments before risky features).
 
@@ -25,7 +25,7 @@ Each release below has a **prompt for a new chat**. Paste it into a fresh sessio
 | [0.35](#0350--coming-back-gently) ✓ | Coming back gently | yes | M | 0.34 |
 | [0.36](#0360--focus-without-noise) ✓ | Focus without noise | yes | M | 0.34 |
 | [0.37](#0370--a-calm-library) ✓ | A calm library | yes | M | – |
-| [0.38](#0380--highlights-and-quotes) | Highlights and quotes | yes | M–L | – |
+| [0.38](#0380--highlights-and-quotes) ◐ | Highlights and quotes | yes | M–L | – |
 | [0.39](#0390--listening-iii) | Listening III | yes | M | – |
 | [0.40](#0400--scanned-pdfs-decided) | Scanned PDFs decided | maybe | M–L | EXP-05 |
 | [0.41](#0410--more-file-formats) | More file formats | yes | M | – |
@@ -222,7 +222,9 @@ Then follow the finish protocol in docs/PHASES.md.
 
 **Goal:** the reader can keep a sentence they liked and find it later.
 
-**Readers get:** mark a passage on a card (stored as a character range, like bookmarks); a list of highlights in the bookmarks sheet; export highlights with bookmarks and thoughts to Markdown.
+**Readers get:** mark a passage on a card (stored as a character range, like bookmarks); a list of highlights in the bookmarks sheet; export highlights with bookmarks and notes to Markdown next to the existing thoughts export.
+
+**Local candidate (2026-12-30):** implemented selection and keyboard flows, normalized ranges, migration and backups, saved quotes sheet, themes and responsive controls. Full release gates and production approval remain before deployment.
 
 **Tests:** ranges survive a card-length change and a re-split (property test); backup `schemaVersion` 3 with a v3 fixture, v1 and v2 still import; Dexie migration.
 

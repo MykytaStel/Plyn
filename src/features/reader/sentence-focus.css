@@ -1,10 +1,15 @@
-/* Фокус-речення */
+/* Sentence focus: use readable muted text rather than translucent text.
+   The focused sentence keeps its separate background in card-extras.css. */
 .sentence-segment {
-  transition: opacity 0.2s ease;
+  transition: color 0.2s ease;
 }
 
 .sentence-segment.is-dimmed {
-  opacity: 0.34;
+  color: var(--text-muted);
+}
+
+.sentence-segment.is-dimmed .anchor-lead {
+  color: var(--text-soft);
 }
 
 .sentence-segment.is-focused {

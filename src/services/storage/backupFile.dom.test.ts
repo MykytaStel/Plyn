@@ -51,13 +51,13 @@ describe('saveBackupFile', () => {
     expect(clicked[0].download).toMatch(/^plyn-backup-\d{4}-\d{2}-\d{2}\.json$/);
   });
 
-  it('opens the share sheet with a v2 JSON file on a phone', async () => {
+  it('opens the share sheet with a v3 JSON file on a phone', async () => {
     setPointer(true);
     const share = stubShare(async () => {});
     expect(await saveBackupFile()).toBe('shared');
     const file = (share.mock.calls[0] as unknown as [{ files: File[] }])[0].files[0];
     expect(file.type).toBe('application/json');
-    expect(JSON.parse(await file.text()).schemaVersion).toBe(2);
+    expect(JSON.parse(await file.text()).schemaVersion).toBe(3);
     expect(clicked).toHaveLength(0);
   });
 

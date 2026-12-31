@@ -4,11 +4,13 @@ import type {
   CardLengthPreset,
   DocumentChapter,
   DocumentMeta,
+  HighlightRange,
   PlynDocument,
   ReadingCard
 } from '../core/models/types';
 import { findCardIndexByOffset } from '../core/splitter/splitter';
 import { reentrySentence } from '../core/reading/reentry';
+import { makeHighlight, sanitizeHighlights } from '../core/reading/highlights';
 import { splitCards } from '../services/splitter/splitCards';
 import {
   createDocument,
@@ -67,6 +69,9 @@ interface ReaderState {
   recalculateCards: (lengthPreset: CardLengthPreset) => Promise<number>;
   toggleBookmarkAtCurrent: () => Promise<boolean>;
   setBookmarkNote: (offset: number, note: string) => Promise<void>;
+  /** Save an absolute text selection; false means no change. */
+  addHighlight: (start: number, end: number) => Promise<boolean>;
+  removeHighlight: (range: HighlightRange) => Promise<boolean>;
   setFocusTimer: (minutes: number) => void;
   completeFocusTimer: () => Promise<void>;
   recordTtsListened: () => Promise<void>;
@@ -406,6 +411,32 @@ export const useReaderStore = create<ReaderState>((set, get) => ({
     }
 
     await saveDocChange({ bookmarkNotes: nextNotes });
+  },
+
+  addHighlight: async (start, end) => {
+    const { activeDoc } = get();
+    if (!activeDoc) return false;
+    const range = makeHighlight(activeDoc.text, start, end);
+    if (!range) return false;
+    const existing = activeDoc.highlights ?? [];
+    if (existing.some((mark) => mark.start === range.start && mark.end === range.end)) {
+      return false;
+    }
+    await saveDocChange({
+      highlights: sanitizeHighlights(activeDoc.text, [...existing, range])
+    });
+    return true;
+  },
+
+  removeHighlight: async (range) => {
+    const { activeDoc } = get();
+    if (!activeDoc?.highlights) return false;
+    const next = activeDoc.highlights.filter(
+      (mark) => mark.start !== range.start || mark.end !== range.end
+    );
+    if (next.length === activeDoc.highlights.length) return false;
+    await saveDocChange({ highlights: next.length ? next : undefined });
+    return true;
   },
 
   setFocusTimer: (minutes) => {

@@ -1,5 +1,6 @@
-import type { ReadingCard } from '../models/types';
+import type { HighlightRange, ReadingCard } from '../models/types';
 import { findCardIndexByOffset } from '../splitter/splitter';
+import { highlightText, sanitizeHighlights } from '../reading/highlights';
 
 /**
  * Формує чистий Markdown-файл із закладками та нотатками користувача для поточного тексту.
@@ -11,6 +12,8 @@ export function formatBookmarksAsMarkdown(input: {
   bookmarkNotes?: Record<string, string>;
   /** Localized headings; `card` contains `{n}`. */
   labels: { bookmarks: string; card: string; note: string };
+  /** Optional exact quotations, resolved against the normalized document. */
+  quotes?: { text: string; ranges: HighlightRange[]; heading: string };
 }): string {
   const { title, cards, bookmarkOffsets, bookmarkNotes = {}, labels } = input;
   const seenCards = new Set<number>();
@@ -35,6 +38,19 @@ export function formatBookmarksAsMarkdown(input: {
       lines.push(`**${labels.note}:** ${note}`);
     }
     lines.push('');
+  }
+
+  const quotes = input.quotes;
+  if (quotes) {
+    const ranges = sanitizeHighlights(quotes.text, quotes.ranges);
+    if (ranges?.length) {
+      lines.push(`## ${quotes.heading}`, '');
+      for (const range of ranges) {
+        const quote = highlightText(quotes.text, range);
+        if (!quote) continue;
+        lines.push(...quote.split('\n').map((line) => line ? `> ${line}` : '>'), '');
+      }
+    }
   }
 
   return lines.join('\n').trim() + '\n';

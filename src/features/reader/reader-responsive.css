@@ -16,6 +16,33 @@
   .reader-back-label {
     display: none;
   }
+
+  /* The timer, ETA and goal are optional together. Give the centre room to
+     wrap rather than let its intrinsic width push the tools off the screen. */
+  .reader-header > .icon-btn,
+  .reader-header-right {
+    flex-shrink: 0;
+  }
+
+  .reader-center {
+    min-width: 0;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 4px;
+  }
+
+  .counter-btn {
+    min-width: 0;
+    max-width: 100%;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 2px 4px;
+    padding-inline: 4px;
+  }
+
+  .timer-pill {
+    padding-inline: 4px;
+  }
 }
 
 /* Reader "⋯" menu: on phones the toolbar keeps back, progress, thought and

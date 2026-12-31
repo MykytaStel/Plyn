@@ -36,7 +36,8 @@ describe('validateBackupPayload (EXP-09)', () => {
   });
 
   it.each([
-    { schemaVersion: 3, documents: [] },
+    { schemaVersion: 4, documents: [] },
+    { schemaVersion: 0, documents: [] },
     { schemaVersion: '2', documents: [] },
     { schemaVersion: 1 },
     { schemaVersion: 2, documents: {} }
@@ -44,7 +45,7 @@ describe('validateBackupPayload (EXP-09)', () => {
     expect(() => validateBackupPayload(raw)).toThrow(new PlynError('backup_unsupported'));
   });
 
-  it('keeps only whole thoughts, and only from version 2', () => {
+  it('keeps only whole thoughts, and only from versions 2 and 3', () => {
     const thoughts = [
       { id: 'ok', text: 'Подзвонити', createdAt: 1 },
       { id: 2, text: 'id is a number', createdAt: 1 },
@@ -54,6 +55,7 @@ describe('validateBackupPayload (EXP-09)', () => {
       null
     ];
     expect(validateBackupPayload({ schemaVersion: 2, documents: [], thoughts }).thoughts.map((t) => t.id)).toEqual(['ok']);
+    expect(validateBackupPayload({ schemaVersion: 3, documents: [], thoughts }).thoughts.map((t) => t.id)).toEqual(['ok']);
     expect(validateBackupPayload({ schemaVersion: 1, documents: [], thoughts }).thoughts).toEqual([]);
   });
 
@@ -68,10 +70,11 @@ describe('validateBackupPayload (EXP-09)', () => {
     }
   });
 
-  it('reads settings only from version 2', () => {
+  it('reads settings only from versions 2 and 3', () => {
     const settings = { fontSize: 22 };
     expect(validateBackupPayload({ schemaVersion: 1, documents: [], settings }).settings).toBeNull();
     expect(validateBackupPayload({ schemaVersion: 2, documents: [], settings }).settings).toMatchObject(settings);
+    expect(validateBackupPayload({ schemaVersion: 3, documents: [], settings }).settings).toMatchObject(settings);
   });
 });
 

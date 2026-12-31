@@ -10,6 +10,7 @@ describe('readerToggleFor', () => {
     expect(readerToggleFor({ code: 'KeyZ' })).toBe('zen');
     expect(readerToggleFor({ code: 'KeyN' })).toBe('thoughts');
     expect(readerToggleFor({ code: 'KeyW' })).toBe('brownNoise');
+    expect(readerToggleFor({ code: 'KeyH' })).toBe('quote');
   });
 
   it('works regardless of layout (Ukrainian layout sends the same code)', () => {

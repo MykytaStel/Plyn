@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import ts from 'typescript';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { decodeHtmlBytes, extractArticleText, extractTitle, handleExtract, isBlockedHostname } from './index';
 
@@ -224,5 +226,31 @@ describe('content-type guard', () => {
     const res = await handleExtract(post('https://example.com/doc.pdf'));
     expect(res.status).toBe(422);
     expect(await code(res)).toBe('no_article');
+  });
+});
+
+const file = new URL('../wrangler.jsonc', import.meta.url);
+const config = ts.parseConfigFileTextToJson('wrangler.jsonc', readFileSync(file, 'utf8'));
+
+describe('Worker preview configuration', () => {
+  it('keeps production extraction limits unchanged and gives Previews a separate namespace', () => {
+    expect(config.error).toBeUndefined();
+    const production = config.config.ratelimits;
+    const preview = config.config.previews?.ratelimits;
+    expect(production).toEqual([
+      { name: 'EXTRACT_RATE_LIMITER', namespace_id: '1001', simple: { limit: 20, period: 60 } }
+    ]);
+    expect(preview).toHaveLength(1);
+    expect(preview[0].name).toBe(production[0].name);
+    expect(preview[0].simple).toEqual(production[0].simple);
+    expect(preview[0].namespace_id).toMatch(/^[1-9]\d*$/);
+    expect(preview[0].namespace_id).not.toBe(production[0].namespace_id);
+  });
+
+  it('keeps assets at the top level and does not give Preview production routes', () => {
+    expect(config.config.assets).toMatchObject({ directory: './dist', binding: 'ASSETS' });
+    expect(config.config.previews).toBeDefined();
+    expect(config.config.previews.assets).toBeUndefined();
+    expect(config.config.previews.routes).toBeUndefined();
   });
 });

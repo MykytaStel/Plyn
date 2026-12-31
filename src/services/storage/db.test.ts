@@ -9,6 +9,7 @@ import {
   loadDocument,
   migrateLegacyLocalSession,
   recordProgressDelta,
+  putDocument,
   removeDocument,
   renameDocument,
   restoreDocument,
@@ -257,5 +258,37 @@ describe('migrateLegacyLocalSession', () => {
 
     expect(await db.documents.count()).toBe(1);
     expect(store.has('plyn_session_v1')).toBe(false);
+  });
+});
+
+describe('highlight persistence', () => {
+  it('saves canonical ranges in metadata, without duplicating text, and survives reload and undo', async () => {
+    const doc = await createDocument({ text: 'a 😀 b c', totalCards: 1, fallbackTitle: 'x' });
+    const saved = await updateDocument({
+      ...doc,
+      highlights: [{ start: 5, end: 6 }, { start: 1, end: 5 }, { start: 2, end: 4 },
+        { start: 3, end: 4 }, { start: 9, end: 10 }, { start: 0, end: 0 }]
+    });
+    const ranges = [{ start: 2, end: 4 }, { start: 5, end: 6 }];
+    expect(saved.highlights).toEqual(ranges);
+    expect(await db.documents.get(doc.id)).toMatchObject({ highlights: ranges });
+    expect(await db.documents.get(doc.id)).not.toHaveProperty('text');
+    db.close();
+    await db.open();
+    expect((await loadDocument(doc.id))?.highlights).toEqual(ranges);
+    const removed = await removeDocument(doc.id);
+    await restoreDocument(removed!);
+    expect((await loadDocument(doc.id))?.highlights).toEqual(ranges);
+    const cleared = await updateDocument({ ...saved, highlights: [] });
+    expect(cleared).not.toHaveProperty('highlights');
+    expect(await db.documents.get(doc.id)).not.toHaveProperty('highlights');
+  });
+
+  it('sanitizes whole-document writes and leaves old documents unchanged', async () => {
+    const doc = await createDocument({ text: 'abc def', totalCards: 1, fallbackTitle: 'x' });
+    expect(doc).not.toHaveProperty('highlights');
+    await putDocument({ ...doc, highlights: [{ start: 4, end: 7 }, { start: -1, end: 2 }] });
+    expect((await loadAllDocuments())[0].highlights).toEqual([{ start: 4, end: 7 }]);
+    expect((await findDocumentByText(doc.text))?.highlights).toEqual([{ start: 4, end: 7 }]);
   });
 });

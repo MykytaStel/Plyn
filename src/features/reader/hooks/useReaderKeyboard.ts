@@ -27,7 +27,9 @@ export function useReaderKeyboard(actions: ReaderKeyboardActions): void {
         a.onEscape();
         return;
       }
-      if (a.sheetOpen) return;
+      if (a.sheetOpen || e.ctrlKey || e.metaKey || e.altKey) return;
+      // Shift+arrows belong to native text selection, not card navigation.
+      if (e.shiftKey && e.key.startsWith('Arrow')) return;
 
       if (e.code === 'Space') {
         e.preventDefault();

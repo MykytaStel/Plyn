@@ -2,6 +2,7 @@ import 'fake-indexeddb/auto';
 import Dexie from 'dexie';
 import { beforeEach, describe, expect, it } from 'vitest';
 import type { PlynDocument } from '../../core/models/types';
+import { countWords } from '../../core/reading/readingStats';
 import { textHash } from '../../core/text/textHash';
 import { db, findDocumentByText, loadDocument } from './db';
 
@@ -26,7 +27,7 @@ function legacyDoc(id: string, text: string, extra: Partial<PlynDocument> = {}):
 }
 
 /** Writes rows with an old schema, the way an earlier release left them. */
-async function seedOldVersion(version: 1 | 2 | 3, docs: PlynDocument[]): Promise<void> {
+async function seedOldVersion(version: 1 | 2 | 3 | 4, docs: PlynDocument[]): Promise<void> {
   db.close();
   await Dexie.delete(NAME);
   const old = new Dexie(NAME);
@@ -34,17 +35,34 @@ async function seedOldVersion(version: 1 | 2 | 3, docs: PlynDocument[]): Promise
   if (version >= 2) {
     old.version(2).stores({ documents: 'id, updatedAt, createdAt', stats: 'id' });
   }
-  if (version === 3) {
+  if (version >= 3) {
     old.version(3).stores({
       documents: 'id, updatedAt, createdAt',
       stats: 'id',
       thoughts: 'id, createdAt'
     });
   }
+  if (version >= 4) {
+    old.version(4).stores({
+      documents: 'id, updatedAt, createdAt, textHash',
+      stats: 'id',
+      thoughts: 'id, createdAt',
+      texts: 'id'
+    });
+  }
   await old.open();
-  await old.table('documents').bulkPut(docs);
+  if (version === 4) {
+    for (const { text, ...meta } of docs) {
+      await old.table('documents').put({
+        ...meta, textHash: textHash(text), textLength: text.length, wordCount: countWords(text)
+      });
+      await old.table('texts').put({ id: meta.id, text });
+    }
+  } else {
+    await old.table('documents').bulkPut(docs);
+  }
   if (version >= 2) await old.table('stats').put({ id: 'main', totalCardsRead: 7 });
-  if (version === 3) {
+  if (version >= 3) {
     await old.table('thoughts').put({ id: 't1', text: 'Подумати', createdAt: 1 });
   }
   old.close();
@@ -57,7 +75,7 @@ beforeEach(async () => {
 });
 
 // 0.30: every version a release shipped (1: ≤0.8, 2: stats, 3: thoughts).
-describe.each([1, 2, 3] as const)('upgrade from version %i to 4 (IMP-06)', (version) => {
+describe.each([1, 2, 3, 4] as const)('upgrade from version %i to 5 (highlights)', (version) => {
   const book = legacyDoc('a', 'Перший абзац тихої книжки.\nДругий абзац.', {
     author: 'Автор',
     chapters: [
@@ -70,7 +88,7 @@ describe.each([1, 2, 3] as const)('upgrade from version %i to 4 (IMP-06)', (vers
   it('moves every text into the texts table and keeps each document whole', async () => {
     await seedOldVersion(version, [book, note]);
 
-    expect(db.verno).toBe(4);
+    expect(db.verno).toBe(5);
     expect(await loadDocument('a')).toEqual(book);
     expect(await loadDocument('b')).toEqual(note);
     expect(await db.texts.count()).toBe(2);
@@ -107,8 +125,17 @@ it('keeps stats through the upgrade from version 2', async () => {
   expect(await db.thoughts.count()).toBe(0);
 });
 
-it.each([1, 2, 3] as const)('upgrades an empty library from version %i', async (version) => {
+it.each([1, 2, 3, 4] as const)('upgrades an empty library from version %i', async (version) => {
   await seedOldVersion(version, []);
-  expect(db.verno).toBe(4);
+  expect(db.verno).toBe(5);
   expect(await db.documents.count()).toBe(0);
+});
+
+it('keeps version 4 thoughts, stats, and progress without rewriting text', async () => {
+  const doc = legacyDoc('a', 'Книга. Тихе читання.');
+  await seedOldVersion(4, [doc]);
+  expect(await loadDocument('a')).toEqual(doc);
+  expect(await db.thoughts.get('t1')).toMatchObject({ text: 'Подумати' });
+  expect(await db.stats.get('main')).toMatchObject({ totalCardsRead: 7 });
+  expect(await db.texts.get('a')).toEqual({ id: 'a', text: doc.text });
 });

@@ -1,0 +1,45 @@
+{
+  "schemaVersion": 3,
+  "exportedAt": 1798588800000,
+  "documents": [
+    {
+      "id": "plyn-highlight-fixture",
+      "schemaVersion": 1,
+      "title": "A quiet page",
+      "text": "One. 😀 Two. Three.",
+      "charOffset": 5,
+      "currentIndex": 1,
+      "totalCards": 3,
+      "bookmarkOffsets": [
+        5
+      ],
+      "bookmarkNotes": {
+        "5": "Keep this"
+      },
+      "highlights": [
+        {
+          "start": 0,
+          "end": 4
+        },
+        {
+          "start": 5,
+          "end": 12
+        }
+      ],
+      "createdAt": 1798588700000,
+      "updatedAt": 1798588800000
+    }
+  ],
+  "stats": null,
+  "thoughts": [
+    {
+      "id": "t-v3",
+      "text": "A thought",
+      "createdAt": 1798588700000
+    }
+  ],
+  "settings": {
+    "language": "en",
+    "fontSize": 24
+  }
+}

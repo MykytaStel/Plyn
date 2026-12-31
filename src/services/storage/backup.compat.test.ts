@@ -45,6 +45,7 @@ describe('backup fixtures (spec/backups)', () => {
     const names = entries.map(([name]) => name);
     expect(names.some((n) => n.startsWith('v1-'))).toBe(true);
     expect(names.some((n) => n.startsWith('v2-'))).toBe(true);
+    expect(names.some((n) => n.startsWith('v3-'))).toBe(true);
   });
 
   it.each(entries)('%s restores fully into an empty library', async (_name, fixture) => {
@@ -58,6 +59,11 @@ describe('backup fixtures (spec/backups)', () => {
       expect(restored!.charOffset).toBeLessThanOrEqual(restored!.text.length);
       for (const offset of restored!.bookmarkOffsets) {
         expect(offset).toBeLessThan(restored!.text.length);
+      }
+      for (const range of restored!.highlights ?? []) {
+        expect(range.start).toBeGreaterThanOrEqual(0);
+        expect(range.end).toBeLessThanOrEqual(restored!.text.length);
+        expect(range.end).toBeGreaterThan(range.start);
       }
       for (const chapter of restored!.chapters ?? []) {
         expect(chapter.offset).toBeLessThan(restored!.text.length);

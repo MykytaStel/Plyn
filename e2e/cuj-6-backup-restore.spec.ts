@@ -107,7 +107,7 @@ async function wipeDevice(page: Page): Promise<void> {
   );
 }
 
-test('CUJ-6: backup → wipe → restore brings back texts, place, bookmarks, thoughts and settings', async ({
+test('CUJ-6: backup → wipe → restore brings back texts, place, bookmarks, highlights, thoughts and settings', async ({
   page
 }) => {
   await page.goto('/');
@@ -122,8 +122,27 @@ test('CUJ-6: backup → wipe → restore brings back texts, place, bookmarks, th
   await seedThought(page, 'Подзвонити мамі');
 
   await page.getByRole('button', { name: uk.reader.library, exact: true }).click();
+  await expectStoredOffset(page, TITLE, offset);
+  const [source] = await storedDocs(page);
+  // Storage/backup journey: seed the range directly until the reader gesture
+  // is implemented; this is not a test of the highlight interaction.
+  await page.evaluate((id) => new Promise<void>((resolve, reject) => {
+    const open = indexedDB.open('plyn_library_v2');
+    open.onerror = () => reject(open.error);
+    open.onsuccess = () => {
+      const db = open.result;
+      const tx = db.transaction('documents', 'readwrite');
+      const store = tx.objectStore('documents');
+      const get = store.get(id);
+      get.onsuccess = () => store.put({ ...get.result, highlights: [{ start: 0, end: 7 }] });
+      tx.oncomplete = () => { db.close(); resolve(); };
+      tx.onerror = () => { db.close(); reject(tx.error); };
+    };
+  }), source.id);
   const json = JSON.parse(await saveBackup(page));
-  expect(json.schemaVersion).toBe(2);
+  expect(json.schemaVersion).toBe(3);
+  expect(json.documents[0].highlights).toEqual([{ start: 0, end: 7 }]);
+  expect(json.documents[0].text.slice(0, 7)).toBe('Речення');
   expect(json.thoughts).toHaveLength(1);
   expect(json.settings.theme).toBe('mint');
 
@@ -147,5 +166,6 @@ test('CUJ-6: backup → wipe → restore brings back texts, place, bookmarks, th
   expect(doc.title).toBe(TITLE);
   expect(doc.charOffset).toBe(offset);
   expect(doc.bookmarkOffsets).toEqual([offset]);
+  expect(doc).toMatchObject({ highlights: [{ start: 0, end: 7 }] });
   expect(await thoughtTexts(page)).toEqual(['Подзвонити мамі']);
 });

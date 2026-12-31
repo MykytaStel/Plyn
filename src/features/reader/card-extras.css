@@ -33,9 +33,18 @@
 /* The word being read aloud (0.26): background only, no movement, no reflow. */
 .is-spoken {
   background: var(--spoken-bg);
+  color: var(--text);
   border-radius: 0.2em;
   box-decoration-break: clone;
   -webkit-box-decoration-break: clone;
+}
+
+/* The moving speech cue already provides its own emphasis. Keep all
+   characters readable over its tint, even with Anchor or syllable hints. */
+.is-spoken .syl-even,
+.is-spoken .anchor-lead,
+.sentence-segment.is-dimmed .is-spoken .anchor-lead {
+  color: var(--text);
 }
 
 /* 0.35: after a long pause, the saved card shows what came just before. */
@@ -51,4 +60,22 @@
 .card-context-label {
   font-weight: 600;
   color: var(--text);
+}
+
+/* Saved quote: a quiet tint and underline, distinct from moving speech focus.
+   No padding or font changes, so card fitting and selection stay stable. */
+.saved-quote {
+  color: inherit;
+  background: var(--quote-bg);
+  text-decoration: underline;
+  text-decoration-color: var(--quote-line);
+  text-decoration-thickness: 0.08em;
+  text-underline-offset: 0.14em;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+}
+
+/* Keep the current spoken word visible, even if it is entirely saved. */
+.is-spoken .saved-quote {
+  background: transparent;
 }
