@@ -1,6 +1,6 @@
 # EXP-05 OCR for scanned PDFs
 
-Status: standalone feasibility measured 2026-12-31; local fallback decision candidate, not released · Feeds: after [0.24](../ROADMAP.md#0240--pdfs-and-web-articles-import-well) · Time box: 2 days
+Status: standalone feasibility measured 2026-12-31; fallback released 2026-12-31 as v0.40.0 · Feeds: after [0.24](../ROADMAP.md#0240--pdfs-and-web-articles-import-well) · Time box: 2 days
 
 ## Question
 
@@ -53,7 +53,7 @@ One selected local LSTM SIMD engine, wrapper/worker and both already-compressed 
 
 ## Decision
 
-The download and clean single-column accuracy criteria pass this limited feasibility trial. Actual mid-range phone throughput and complete layout reliability remain unproven. **Do not ship general mobile OCR now.** The 0.40 local candidate implements only honest PDF failure feedback and preserves draft metadata; no OCR, WASM CSP change, model files or new dependencies. A future small explicit opt-in OCR experiment must measure real-device PDF rasterization + recognition, memory, cancellation/eviction and harder layout cases, show the results to the owner, then get separate approval. Do not infer mobile performance from these browser timings.
+The download and clean single-column accuracy criteria pass this limited feasibility trial. Actual mid-range phone throughput and complete layout reliability remain unproven. **Do not ship general mobile OCR now.** Released 0.40 implements only honest PDF failure feedback and preserves draft metadata; no OCR, WASM CSP change, model files or new dependencies. A future small explicit opt-in OCR experiment must measure real-device PDF rasterization + recognition, memory, cancellation/eviction and harder layout cases, show the results to the owner, then get separate approval. Do not infer mobile performance from these browser timings.
 
 ## Local fallback candidate verification
 

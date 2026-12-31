@@ -92,6 +92,7 @@ for (const theme of THEMES) {
       test('empty library', async ({ page }) => {
         await page.goto('/');
         await expect(page.getByRole('main', { name: uk.library.mainLabel })).toBeVisible();
+        await expect(page.getByRole('button', { name: uk.library.filePickerLabel })).toBeVisible();
         await settle(page);
         await expect(page).toHaveScreenshot(`library-empty-${theme}.png`);
       });

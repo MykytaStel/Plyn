@@ -62,6 +62,8 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     textLabel: 'Text to read',
     textPlaceholder: 'Paste an article, your notes or a book chapter...',
     fromClipboard: 'Paste',
+    fromFile: 'From file',
+    filePickerLabel: 'From file: TXT, MD, HTML, DOCX, RTF, EPUB, FB2, PDF',
     fromUrl: 'From link',
     sample: 'Sample',
     characters: {
@@ -100,6 +102,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       epubLoading: 'Unpacking the EPUB book...',
       epubLoaded: 'Book “{title}” loaded. Tap “Start reading”.',
       pdfLoading: 'Reading the PDF...',
+      formatLoading: 'Reading the file…',
       pdfLoaded: 'PDF “{title}” loaded. Tap “Start reading”.',
       fileEmpty: 'The file is empty.',
       fileImported: 'Imported “{name}”. Tap “Start reading”.',
@@ -369,11 +372,11 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.40',
+      whatsNewVersion: '0.41',
       whatsNewItems: [
-        'If Plyn can’t find readable text in a PDF, it explains what to try next.',
-        'A damaged PDF and a PDF that needs a password have separate messages.',
-        'A failed import leaves the current text and its book contents intact.'
+        'Read local Markdown, HTML, DOCX and RTF files on your device.',
+        'Plyn keeps paragraphs and headings, not the document layout.',
+        'RTF import supports Unicode and common older encodings, including Windows-1251.'
       ],
       privacy: 'Privacy',
       privacyLines: [
@@ -449,6 +452,10 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     pdf_no_text: 'Plyn couldn’t find readable text. Scan recognition isn’t available yet. Try a PDF with selectable text, or paste the text instead.',
     pdf_invalid: 'Couldn’t open this PDF. It may be damaged. Try another copy.',
     pdf_password_required: 'This PDF needs a password. Plyn can’t open password-protected PDFs yet.',
+    format_invalid: 'Couldn’t read this file. It may be damaged. Try another copy.',
+    format_unsupported: 'Some parts or encoding of this file aren’t supported. Try saving it as TXT or DOCX.',
+    format_too_large: 'This file is too large or complex to import. Try a shorter excerpt.',
+    format_no_text: 'No readable text was found in this file.',
     backup_invalid: 'This isn’t a valid backup file.',
     backup_unsupported: 'Plyn doesn’t support this backup format.',
     url_invalid: 'Enter the full link, starting with https://',

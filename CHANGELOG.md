@@ -2,7 +2,25 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## [0.40.0] — Unreleased (local candidate)
+## [0.41.0] — Unreleased (local candidate)
+
+More of your text files, one calm reading experience.
+
+### Added
+
+- Import local Markdown, saved HTML, ordinary DOCX and RTF text with genuine headings and paragraphs. RTF supports Unicode and common older code pages, including Windows-1251.
+- The existing file picker accepts all eight text formats. Files stay on your device; no external resources, scripts, document layout or macros are activated. The text/link share target remains unchanged.
+
+### Fixed
+
+- A newer file import wins over a late result from an earlier file; invalid or unsupported formats preserve the current draft.
+
+### Under the hood
+
+- New parsers load only when used; the installed app reads these local files offline. DOCX archives have strict bounded XML extraction and actual decompression/CRC checks. RTF groups, input size and output are bounded. Complex or unsupported encodings/structure give an explicit message rather than a guessed conversion.
+- General layout fidelity, embedded media, password-protected documents, native binary file-share and OCR are not part of this release.
+
+## [0.40.0] — 2026-12-31
 
 When a PDF cannot be read, know why and what to try next.
 
