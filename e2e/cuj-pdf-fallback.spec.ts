@@ -1,5 +1,5 @@
-import { en, expect, test, uk } from './support/app';
-import { PDF_TEXT, pdfFixture, specBook, whitespacePdfFixture } from './support/fixtures';
+import { en, expect, reader, storedDocs, test, uk } from './support/app';
+import { OUTLINED_PDF_CHAPTERS, outlinedPdfFixture, PDF_TEXT, pdfFixture, specBook, whitespacePdfFixture } from './support/fixtures';
 
 for (const [language, m] of [['uk', uk], ['en', en]] as const) {
   test.describe(`PDF import feedback (${language})`, () => {
@@ -36,3 +36,42 @@ for (const [language, m] of [['uk', uk], ['en', en]] as const) {
     });
   });
 }
+
+test('a failed scan preserves the previously imported PDF outline when saving the draft', async ({ page }) => {
+  await page.goto('/');
+  const file = page.locator('input[type="file"][accept*=".pdf"]');
+  await file.setInputFiles(outlinedPdfFixture());
+  await expect(page.getByLabel(uk.library.textLabel)).toHaveValue(/Chapter Two/);
+  await file.setInputFiles(specBook('pdf/synthetic-image-only.pdf'));
+  await expect(page.getByRole('status').filter({ hasText: uk.errors.pdf_no_text })).toBeVisible();
+  await page.getByRole('button', { name: uk.library.start }).click();
+  await expect(reader(page)).toBeVisible();
+  const [doc] = await storedDocs(page);
+  expect(doc.chapters?.map(chapter => chapter.title)).toEqual(OUTLINED_PDF_CHAPTERS);
+  expect(doc.text.slice(doc.chapters![0].offset)).toMatch(/^Chapter One/);
+  await page.getByRole('button', { name: uk.reader.library, exact: true }).click();
+  await expect(page.getByRole('main', { name: uk.library.mainLabel })).toBeVisible();
+  await expect(page.getByText(uk.errors.pdf_no_text)).toHaveCount(0);
+});
+
+test('collapsing the editor dismisses a PDF explanation without losing the draft', async ({ page }) => {
+  await page.goto('/');
+  const title = page.getByLabel(uk.library.titleLabel);
+  const text = page.getByLabel(uk.library.textLabel);
+  await title.fill('Existing library document');
+  await text.fill('Existing text in the library.');
+  await page.getByRole('button', { name: uk.library.start }).click();
+  await expect(reader(page)).toBeVisible();
+  await page.getByRole('button', { name: uk.reader.library, exact: true }).click();
+  await page.getByRole('button', { name: uk.library.expandEditor }).click();
+  await title.fill('Keep the draft');
+  await text.fill('Keep the current draft text.');
+  await page.locator('input[type="file"][accept*=".pdf"]').setInputFiles(specBook('pdf/synthetic-image-only.pdf'));
+  await expect(page.getByRole('status').filter({ hasText: uk.errors.pdf_no_text })).toBeVisible();
+  await page.getByRole('button', { name: uk.library.collapseEditor }).click();
+  await expect(page.getByText(uk.errors.pdf_no_text)).toHaveCount(0);
+  await page.getByRole('button', { name: uk.library.expandEditor }).click();
+  await expect(title).toHaveValue('Keep the draft');
+  await expect(text).toHaveValue('Keep the current draft text.');
+  await expect(page.getByText(uk.errors.pdf_no_text)).toHaveCount(0);
+});

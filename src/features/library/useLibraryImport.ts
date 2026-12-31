@@ -40,6 +40,12 @@ export function useLibraryImport() {
     feedbackTimerRef.current = persist ? undefined : window.setTimeout(() => setFeedback(''), 3600);
   };
 
+  const dismissFeedback = () => {
+    window.clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = undefined;
+    setFeedback('');
+  };
+
   useEffect(() => () => window.clearTimeout(feedbackTimerRef.current), []);
 
   useEffect(() => {
@@ -115,7 +121,7 @@ export function useLibraryImport() {
     if (!file) return;
 
     const lower = file.name.toLowerCase();
-    setImportedBook(null);
+    // Do not replace any part of the previous draft until a new parser succeeds.
     try {
       const isFb2 = lower.endsWith('.fb2') || lower.endsWith('.zip');
       if (lower.endsWith('.epub') || isFb2) {
@@ -137,7 +143,7 @@ export function useLibraryImport() {
         setTitle(parsed.title);
         setText(parsed.text);
         // A PDF with its own contents behaves like a book (0.25).
-        if (parsed.chapters) setImportedBook(parsed);
+        setImportedBook(parsed.chapters ? parsed : null);
         showFeedback(
           i18n.format(t.feedback.pdfLoaded, { title: parsed.title })
         );
@@ -152,6 +158,7 @@ export function useLibraryImport() {
         }
         setTitle(titleFromFileName(file.name));
         setText(prepared);
+        setImportedBook(null);
         showFeedback(
           i18n.format(
             decoded.confident ? t.feedback.fileImported : t.feedback.encodingUnsure,
@@ -207,6 +214,7 @@ export function useLibraryImport() {
     setText('');
     setImportedBook(null);
     setShowEditor(false);
+    dismissFeedback();
   };
 
   return {
@@ -229,6 +237,7 @@ export function useLibraryImport() {
     handleFileImport,
     handleUrlExtract,
     loadSample,
+    dismissFeedback,
     resetEditor
   };
 }
