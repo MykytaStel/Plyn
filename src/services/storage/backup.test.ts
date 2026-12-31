@@ -226,3 +226,21 @@ it('validates v3 highlights, rejects split surrogate pairs, and retains thoughts
     expect(validateBackupPayload({ schemaVersion: version, documents: [doc] }).documents[0]).not.toHaveProperty('highlights');
   }
 });
+
+describe('0.42 optional source date metadata',()=>{
+  it('preserves explicit valid dates in existing backup shape and drops invalid dates',()=>{
+    const doc=(id:string,publishedAt:unknown)=>({id,title:id,text:'Content',schemaVersion:1,charOffset:0,currentIndex:0,totalCards:1,bookmarkOffsets:[],createdAt:1,updatedAt:1,publishedAt});
+    const result=validateBackupPayload({schemaVersion:3,documents:[doc('valid','2026-12-01'),doc('invalid','2026-02-31'),doc('object',{x:1})],stats:null});
+    expect(result.documents[0]).toHaveProperty('publishedAt','2026-12-01');
+    expect(result.documents[1]).not.toHaveProperty('publishedAt');expect(result.documents[2]).not.toHaveProperty('publishedAt');
+  });
+});
+
+it('restores original v3 article fixture and retains publication metadata without storing a URL',async()=>{
+  const fixture=(await import('../../../spec/backups/v3-0.42-article.json')).default;
+  const {exportLibraryBackup}=await import('./backup');
+  await importLibraryBackup(fixture);
+  const restored=(await exportLibraryBackup()).documents.find(d=>d.id==='plyn-article-fixture');
+  expect(restored).toMatchObject({author:'Ada Example',publishedAt:'2026-12-01T10:00:00Z'});
+  expect(restored).not.toHaveProperty('sourceUrl');
+});

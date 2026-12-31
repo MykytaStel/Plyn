@@ -14,6 +14,9 @@ interface LibraryEditorProps {
   isExtracting: boolean;
   onUrlExtract: () => void;
   onPaste: () => void;
+  onOfferPastedLink: (value:string)=>boolean;
+  canContinueArticle: boolean;
+  onContinueArticle: ()=>void;
   onFileImport: (e: ChangeEvent<HTMLInputElement>) => void;
   onLoadSample: () => void;
   onStart: () => void;
@@ -34,6 +37,9 @@ export function LibraryEditor({
   isExtracting,
   onUrlExtract,
   onPaste,
+  onOfferPastedLink,
+  canContinueArticle,
+  onContinueArticle,
   onFileImport,
   onLoadSample,
   onStart,
@@ -98,6 +104,7 @@ export function LibraryEditor({
           rows={7}
           spellCheck={false}
           value={text}
+          onPaste={(e)=>{if(onOfferPastedLink(e.clipboardData.getData("text/plain")))e.preventDefault()}}
           onChange={(e) => onTextChange(e.target.value)}
         />
         <div className="editor-toolbar">
@@ -134,6 +141,7 @@ export function LibraryEditor({
             >
               {t.sample}
             </button>
+            {canContinueArticle&&<button className="btn btn-secondary btn-sm" type="button" onClick={onContinueArticle}>{t.continueArticle}</button>}
             <input
               ref={fileInputRef}
               type="file"

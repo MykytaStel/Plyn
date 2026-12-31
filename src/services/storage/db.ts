@@ -12,6 +12,7 @@ import type {
   ThoughtNote,
   UserProgressStats
 } from '../../core/models/types';
+import { sanitizePublishedAt } from '../../core/models/articleMetadata';
 import { sanitizeHighlights } from '../../core/reading/highlights';
 import { updatePace } from '../../core/reading/pace';
 import { countWords } from '../../core/reading/readingStats';
@@ -23,10 +24,12 @@ import { protectLibraryQuietly } from './persistence';
 
 /** Splits a full document into the light row and its text (0.25, IMP-06). */
 export function toDocumentMeta(doc: PlynDocument): DocumentMeta {
-  const { text, highlights, ...rest } = doc;
+  const { text, highlights, publishedAt, ...rest } = doc;
+  const date=sanitizePublishedAt(publishedAt);
   const clean = sanitizeHighlights(text, highlights);
   return {
     ...rest,
+    ...(date?{publishedAt:date}:{}),
     ...(clean ? { highlights: clean } : {}),
     textHash: textHash(text),
     textLength: text.length,
@@ -187,6 +190,7 @@ export async function createDocument(input: {
   fallbackTitle: string;
   /** From a book's metadata (0.23). */
   author?: string;
+  publishedAt?: string;
   /** A book's table of contents; offsets into `text` (0.23). */
   chapters?: DocumentChapter[];
 }): Promise<PlynDocument> {
@@ -207,6 +211,8 @@ export async function createDocument(input: {
   };
   const author = input.author?.trim();
   if (author) doc.author = author;
+  const date=sanitizePublishedAt(input.publishedAt);
+  if(date)doc.publishedAt=date;
   const chapters = sanitizeChapters(input.chapters, input.text.length);
   if (chapters) doc.chapters = chapters;
 

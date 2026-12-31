@@ -65,6 +65,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     fromFile: 'From file',
     filePickerLabel: 'From file: TXT, MD, HTML, DOCX, RTF, EPUB, FB2, PDF',
     fromUrl: 'From link',
+    continueArticle: 'Next pages',
     sample: 'Sample',
     characters: {
       one: '{count} character',
@@ -91,6 +92,13 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     feedback: {
       sharedArticleLoading: 'Loading the shared article...',
       articleLoading: 'Loading the article...',
+      pastedLink: 'Link ready. Choose Load to open the article.',
+      articleContinuation: 'First page loaded. You can load the next pages.',
+      articlePartial: 'Pages loaded: {pages}. The article may be incomplete.',
+      articleLimit: 'Import limit reached. Pages kept: {pages}.',
+      articleUnavailable: 'Next page unavailable. Pages kept: {pages}.',
+      articleContinueFailed: 'Could not load the next pages. Your previous text is kept.',
+      articleChanged: 'First page changed. Your text is kept.',
       articleLoaded: 'Article “{title}” loaded.',
       articleTruncated: 'Article “{title}” was very long — loaded the first part.',
       sharedArticleFailed: 'Couldn’t get the page — check the link above.',
@@ -372,11 +380,11 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.41',
+      whatsNewVersion: '0.42',
       whatsNewItems: [
-        'Read local Markdown, HTML, DOCX and RTF files on your device.',
-        'Plyn keeps paragraphs and headings, not the document layout.',
-        'RTF import supports Unicode and common older encodings, including Windows-1251.'
+        'Cleaner web articles with fewer unrelated blocks and short paragraphs preserved.',
+        'Review a pasted link before loading; next pages load only with your consent.',
+        'Author and publication date are kept when the website states them.'
       ],
       privacy: 'Privacy',
       privacyLines: [

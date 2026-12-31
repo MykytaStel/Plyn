@@ -1,3 +1,4 @@
+import { sanitizePublishedAt } from '../../core/models/articleMetadata';
 import { PlynError } from '../../core/errors';
 import { sanitizeHighlights } from '../../core/reading/highlights';
 import type {
@@ -63,6 +64,10 @@ export function validateBackupPayload(raw: unknown): PlynBackupPayload {
     .filter((d): d is PlynDocument => {
       const doc = d as Partial<PlynDocument> | null;
       return Boolean(doc && typeof doc.id === 'string' && typeof doc.text === 'string');
+    })
+    .map(({publishedAt,...doc})=>{
+      const date=sanitizePublishedAt(publishedAt);
+      return date?{...doc,publishedAt:date}:doc;
     })
     .map((doc) => {
       // When it was last read (0.35.1) is kept only as a real time.

@@ -26,7 +26,7 @@
 
       <h2>Що йде в мережу</h2>
       <ul>
-        <li><strong>Стаття за посиланням.</strong> Plyn надсилає на свій сервер лише посилання. Сервер завантажує сторінку, виймає з неї текст і повертає його тобі. Він не зберігає ні посилання, ні текст. Сайт статті бачить запит від сервера Plyn, а не від тебе.</li>
+        <li><strong>Стаття за посиланням.</strong> Plyn надсилає на свій сервер посилання, а не текст чернетки. Сервер завантажує сторінку, виймає з неї текст і повертає його тобі. Наступні сторінки того самого сайту запитуються лише після твого окремого вибору: сервер отримує також контрольну суму першої публічної сторінки, щоб не перейти далі, якщо вона змінилася. Він не зберігає ні посилання, ні текст, ні контрольну суму. Сайт статті бачить запит від сервера Plyn, а не від тебе.</li>
         <li><strong>Читання вголос.</strong> Голоси пристрою працюють без інтернету. Голос із позначкою «потрібен інтернет» належить браузеру, і браузер надсилає текст картки своєму виробнику, щоб його озвучити.</li>
         <li><strong>Сам застосунок.</strong> Браузер завантажує файли Plyn з його сайту і час від часу перевіряє оновлення. Як і будь-який хостинг, Cloudflare, де працює Plyn, бачить технічні дані запитів (IP-адресу, час).</li>
       </ul>
@@ -53,7 +53,7 @@
 
       <h2>What goes over the network</h2>
       <ul>
-        <li><strong>An article by link.</strong> Plyn sends only the link to its server. The server downloads the page, takes out the text and returns it to you. It keeps neither the link nor the text. The article’s site sees a request from Plyn’s server, not from you.</li>
+        <li><strong>An article by link.</strong> Plyn sends the link to its server, not your draft text. The server downloads the page, takes out the text and returns it to you. Further pages on the same site are requested only after your separate choice: the server also receives a checksum of the first public page to prevent following changed pages. It keeps neither the link, text nor checksum. The article’s site sees a request from Plyn’s server, not from you.</li>
         <li><strong>Reading aloud.</strong> Voices on your device work offline. A voice marked “needs internet” belongs to the browser, and the browser sends the card’s text to its maker to speak it.</li>
         <li><strong>The app itself.</strong> Your browser downloads Plyn’s files from its site and checks for updates from time to time. Like any host, Cloudflare, where Plyn runs, sees technical request data (IP address, time).</li>
       </ul>

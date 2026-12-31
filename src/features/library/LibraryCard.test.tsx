@@ -75,3 +75,11 @@ describe('LibraryCard time left', () => {
     expect(screen.queryByText(/~/)).toBeNull();
   });
 });
+
+it('renders valid source publication date and ignores invalid date without crashing',()=>{
+  const {container,rerender}=show(meta({author:'Ada Example',publishedAt:'2026-12-01T23:30:00-05:00'}));
+  expect(container.querySelector('time')?.getAttribute('datetime')).toBe('2026-12-01T23:30:00-05:00');
+  expect(container.querySelector('time')?.textContent).toContain('2026');
+  rerender(<LibraryCard doc={meta({publishedAt:'2026-02-31'})} wordsPerMinute={200} onOpen={()=>{}} onRename={()=>{}} onDelete={()=>{}}/>);
+  expect(container.querySelector('time')).toBeNull();
+});

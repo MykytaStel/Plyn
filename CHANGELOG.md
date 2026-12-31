@@ -2,7 +2,25 @@
 
 What changed for readers, release by release. Format: [Keep a Changelog](https://keepachangelog.com/en/1.1.0/). Versions follow [docs/ROADMAP.md](docs/ROADMAP.md).
 
-## [0.41.0] — Unreleased (local candidate)
+## [0.42.0] — Unreleased (local candidate)
+
+A clearer path from a web page to your reading cards.
+
+### Added
+
+- A whole pasted web link is offered in the existing URL bar; choose Load before fetching. Existing mixed notes are never searched for links.
+- If a page explicitly declares a same-origin next page, choose Next pages to request a bounded continuation. Partial results stay readable and are identified.
+- Explicit source author/publication date stay in the local library and backup when valid.
+
+### Fixed
+
+- Nested comments, hidden related content, short genuine paragraphs and punctuation now have targeted extraction regressions; login walls are not treated as an article just because they contain text.
+
+### Under the hood
+
+- No new dependencies, origins or document uploads. At most 3 pages, 6 total HTTP fetches, 2 MiB aggregate consumed HTML, 120,000 output characters and 15 seconds wall time per import. Existing per-hop and rate checks remain; each additional page is charged separately.
+
+## [0.41.0] — 2026-12-31
 
 More of your text files, one calm reading experience.
 
