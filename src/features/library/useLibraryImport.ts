@@ -2,7 +2,6 @@ import { useEffect, useRef, useState, type ChangeEvent } from 'react';
 import { PlynError } from '../../core/errors';
 import type { ParsedBook } from '../../core/parsers/bookText';
 import { titleFromFileName } from '../../core/parsers/fileName';
-import { cleanMarkdown } from '../../core/parsers/markdown';
 import { decodeTextBytes } from '../../core/parsers/textEncoding';
 import { currentI18n, useI18n } from '../../i18n';
 import { errorMessage } from '../../i18n/errorMessage';
@@ -33,6 +32,7 @@ export function useLibraryImport() {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const feedbackTimerRef = useRef<number | undefined>(undefined);
+  const fileImportSeq = useRef(0);
 
   const showFeedback = (msg: string, persist = false) => {
     setFeedback(msg);
@@ -120,6 +120,8 @@ export function useLibraryImport() {
     const file = e.target.files?.[0];
     if (!file) return;
 
+    e.target.value = '';
+    const seq = ++fileImportSeq.current;
     const lower = file.name.toLowerCase();
     // Do not replace any part of the previous draft until a new parser succeeds.
     try {
@@ -130,6 +132,7 @@ export function useLibraryImport() {
         const parsed = isFb2
           ? await (await importWithRetry(() => import('../../core/parsers/fb2'))).parseFb2File(file)
           : await (await importWithRetry(() => import('../../core/parsers/epub'))).parseEpubFile(file);
+        if (seq !== fileImportSeq.current) return;
         setTitle(parsed.title);
         setText(parsed.text);
         setImportedBook(parsed);
@@ -140,6 +143,7 @@ export function useLibraryImport() {
         showFeedback(t.feedback.pdfLoading);
         const { parsePdfFile } = await importWithRetry(() => import('../../core/parsers/pdf'));
         const parsed = await parsePdfFile(file);
+        if (seq !== fileImportSeq.current) return;
         setTitle(parsed.title);
         setText(parsed.text);
         // A PDF with its own contents behaves like a book (0.25).
@@ -147,11 +151,30 @@ export function useLibraryImport() {
         showFeedback(
           i18n.format(t.feedback.pdfLoaded, { title: parsed.title })
         );
+      } else if (/\.(?:md|html?|docx|rtf)$/.test(lower)) {
+        showFeedback(t.feedback.formatLoading);
+        let parsed: ParsedBook & { confident?: boolean };
+        if (lower.endsWith('.md')) {
+          parsed = await (await importWithRetry(() => import('../../core/parsers/markdownFile'))).parseMarkdownFile(file);
+        } else if (/\.html?$/.test(lower)) {
+          parsed = await (await importWithRetry(() => import('../../core/parsers/htmlFile'))).parseHtmlFile(file);
+        } else if (lower.endsWith('.docx')) {
+          parsed = await (await importWithRetry(() => import('../../core/parsers/docxFile'))).parseDocxFile(file);
+        } else {
+          parsed = await (await importWithRetry(() => import('../../core/parsers/rtfFile'))).parseRtfFile(file);
+        }
+        if (seq !== fileImportSeq.current) return;
+        setTitle(parsed.title);
+        setText(parsed.text);
+        setImportedBook(parsed);
+        showFeedback(i18n.format(parsed.confident === false ? t.feedback.encodingUnsure : t.feedback.fileImported, { name: file.name }));
       } else {
+        if (/\.(?:docm|doc|rtfd)$/.test(lower)) throw new PlynError('format_unsupported');
         // Old .txt files are often Windows-1251, KOI8-U or UTF-16 (0.23).
         const decoded = decodeTextBytes(new Uint8Array(await file.arrayBuffer()));
         const raw = decoded.text;
-        const prepared = lower.endsWith('.md') ? cleanMarkdown(raw) : raw.trim();
+        const prepared = raw.trim();
+        if (seq !== fileImportSeq.current) return;
         if (!prepared) {
           showFeedback(t.feedback.fileEmpty);
           return;
@@ -167,14 +190,14 @@ export function useLibraryImport() {
         );
       }
     } catch (err) {
+      if (seq !== fileImportSeq.current) return;
       const msg = errorMessage(err, i18n.m, i18n.m.errors.file_read);
       // A specific PDF explanation remains available while the reader decides
       // what to do. Other feedback keeps its existing short lifetime.
       const pdfExplanation = lower.endsWith('.pdf') && err instanceof PlynError &&
         (err.code === 'pdf_no_text' || err.code === 'pdf_invalid' || err.code === 'pdf_password_required');
-      showFeedback(msg, pdfExplanation);
-    } finally {
-      e.target.value = '';
+      const formatExplanation = err instanceof PlynError && err.code.startsWith('format_');
+      showFeedback(msg, pdfExplanation || formatExplanation);
     }
   };
 
@@ -203,6 +226,7 @@ export function useLibraryImport() {
   };
 
   const loadSample = () => {
+    fileImportSeq.current++;
     setTitle(i18n.m.sample.title);
     setText(i18n.m.sample.text);
     setImportedBook(null);
@@ -210,6 +234,7 @@ export function useLibraryImport() {
   };
 
   const resetEditor = () => {
+    fileImportSeq.current++;
     setTitle('');
     setText('');
     setImportedBook(null);

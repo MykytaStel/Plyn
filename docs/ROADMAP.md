@@ -1,6 +1,6 @@
 # Plyn roadmap: 0.19 → 0.30, and after
 
-Status: draft · 2026-12-31 · current release on `main`: **0.39.0** · separate 0.40.0 fallback candidate (not deployed) · next: [PHASES.md](PHASES.md) (0.31 → 0.50)
+Status: draft · 2026-12-31 · current release on `main`: **0.40.0** · separate 0.41.0 format candidate (not deployed) · next: [PHASES.md](PHASES.md) (0.31 → 0.50)
 
 This is a direction, not a promise. Each release gets its own short design in `docs/superpowers/specs/` before work starts, and the owner can reorder or cut anything.
 
@@ -272,7 +272,7 @@ Size is a rough guess in focused working days: **S** ≈ 1 day, **M** ≈ 2–4 
 
 The detailed plan with a prompt per release is in [PHASES.md](PHASES.md).
 
-0.39 Listening III was released with owner approval on 2026-12-31 as v0.39.0. [EXP-05](experiments/EXP-05-ocr-scanned-pdfs.md) measured standalone OCR feasibility; the 0.40 local candidate intentionally improves PDF failure feedback, not general mobile OCR. 0.40 still requires its own hosted CI and release approval.
+0.39 Listening III was released with owner approval on 2026-12-31 as v0.39.0. [EXP-05](experiments/EXP-05-ocr-scanned-pdfs.md) measured standalone OCR feasibility; 0.40 was released with improved PDF failure feedback, not general mobile OCR. 0.41 adds local text-format imports and requires its own hosted CI and release approval.
 
 0.30 is the base for deciding what 1.0 means. A calm order of what is open:
 

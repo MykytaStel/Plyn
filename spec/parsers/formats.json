@@ -1,0 +1,10 @@
+{
+  "header": "Original 0.41 text format fixtures. Expected chapters are normalized UTF-16 offsets; hand-written expected reading text.",
+  "cases": [
+    {"file":"quiet.md","title":"quiet","text":"Розділ один\n\nРанок ☀️ над річкою.\n\nДругий розділ\n\nA calm note.\n\n# Not a heading","chapters":[{"title":"Розділ один","offset":0,"level":0},{"title":"Другий розділ","offset":35,"level":0}]},
+    {"file":"quiet.html","title":"Тиха сторінка","author":"Марта Вигадана","text":"Розділ один\n\nРанок ☀️ над річкою.\n\nДалі.\n\nТут текст.\n\nДругий розділ\n\nA calm note.","chapters":[{"title":"Розділ один","offset":0,"level":0},{"title":"Другий розділ","offset":54,"level":1}]},
+    {"file":"quiet.docx","title":"Тиха нотатка","author":"Марта Вигадана","text":"Розділ один\n\nРанок ☀️ над річкою.\n\nДругий розділ\n\nA calm note.","chapters":[{"title":"Розділ один","offset":0,"level":0},{"title":"Другий розділ","offset":35,"level":1}]},
+    {"file":"quiet.rtf","title":"Тиха книга","author":"Марта Вигадана","text":"Розділ один\n\nРанок ☀️ над річкою.\n\nДругий розділ\n\nA calm note.","chapters":[{"title":"Розділ один","offset":0,"level":0},{"title":"Другий розділ","offset":35,"level":1}]},
+    {"file":"legacy-uk.rtf","title":"legacy-uk","text":"Їжак ґрунт\n\nєі."}
+  ]
+}

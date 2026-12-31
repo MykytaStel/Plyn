@@ -114,3 +114,6 @@ function enc1251(text) {
 }
 writeFileSync(`${OUT}/fb2-windows-1251.fb2`, enc1251(fb2('windows-1251')));
 writeFileSync(`${OUT}/fb2-utf8.fb2.zip`, zipSync({ 'book.fb2': strToU8(fb2('utf-8')) }));
+
+// New 0.41 formats are generated independently; prior book fixtures unchanged.
+await import("./build-format-fixtures.mjs");

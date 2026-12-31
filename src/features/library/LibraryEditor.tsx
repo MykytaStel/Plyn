@@ -112,9 +112,11 @@ export function LibraryEditor({
             <button
               className="btn btn-secondary btn-sm"
               type="button"
+              aria-label={t.filePickerLabel}
+              title={t.filePickerLabel}
               onClick={() => fileInputRef.current?.click()}
             >
-              .txt / .md / .epub / .fb2 / .pdf
+              {t.fromFile}
             </button>
             <button
               className="btn btn-secondary btn-sm"
@@ -135,7 +137,7 @@ export function LibraryEditor({
             <input
               ref={fileInputRef}
               type="file"
-              accept=".txt,.md,.epub,.fb2,.zip,.pdf,text/plain,text/markdown,application/epub+zip,application/x-fictionbook+xml,application/pdf"
+              accept=".txt,.md,.html,.htm,.docx,.rtf,.epub,.fb2,.zip,.pdf,text/plain,text/markdown,text/html,application/vnd.openxmlformats-officedocument.wordprocessingml.document,application/rtf,text/rtf,application/epub+zip,application/x-fictionbook+xml,application/pdf"
               hidden
               onChange={onFileImport}
             />

@@ -353,7 +353,7 @@ test('contents sheet: choose a chapter with the keyboard', async ({ page }) => {
   await tabTo(page, uk.library.titleLabel);
   await page.keyboard.press('Shift+Tab');
   // Import through the file button, the way a keyboard user does.
-  await tabTo(page, /^\.txt \/ \.md/);
+  await tabTo(page, new RegExp(uk.library.filePickerLabel));
   const [chooser] = await Promise.all([
     page.waitForEvent('filechooser'),
     page.keyboard.press('Enter')
@@ -526,7 +526,7 @@ test.describe('Library', () => {
 
   test('import a file through the file button (Enter)', async ({ page }) => {
     await page.goto('/');
-    await tabTo(page, /^\.txt \/ \.md/);
+    await tabTo(page, new RegExp(uk.library.filePickerLabel));
     const [chooser] = await Promise.all([
       page.waitForEvent('filechooser'),
       page.keyboard.press('Enter')

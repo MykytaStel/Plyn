@@ -1,6 +1,6 @@
 # Plyn phases: 0.31 → 0.50
 
-Status: draft · 2026-12-31 · current release on `main`: **0.39.0** · separate 0.40.0 fallback candidate (not deployed) · part of the [roadmap](ROADMAP.md)
+Status: draft · 2026-12-31 · current release on `main`: **0.40.0** · separate 0.41.0 format candidate (not deployed) · part of the [roadmap](ROADMAP.md)
 
 This continues [ROADMAP.md](ROADMAP.md) after the 0.30 quality gate. It is a direction, not a promise: the owner can reorder or cut anything, and every rule of the roadmap still holds (calm beats feature-rich, at most one new control on a main screen per release, at most five items per release, tests before change, experiments before risky features).
 
@@ -27,8 +27,8 @@ Each release below has a **prompt for a new chat**. Paste it into a fresh sessio
 | [0.37](#0370--a-calm-library) ✓ | A calm library | yes | M | – |
 | [0.38](#0380--highlights-and-quotes) ✓ | Highlights and quotes | yes | M–L | – |
 | [0.39](#0390--listening-iii) ✓ | Listening III | yes | M | released 2026-12-31 |
-| [0.40](#0400--scanned-pdfs-decided) ◐ | Scanned PDFs decided | yes | S | EXP-05 fallback candidate |
-| [0.41](#0410--more-file-formats) | More file formats | yes | M | – |
+| [0.40](#0400--scanned-pdfs-decided) ✓ | Scanned PDFs decided | yes | S | released 2026-12-31 |
+| [0.41](#0410--more-file-formats) ◐ | More file formats | yes | M | local candidate |
 | [0.42](#0420--web-import-ii) | Web import II | yes | M | – |
 | [0.43](#0430--content-languages) | Content languages | yes | M | – |
 | [0.44](#0440--private-sync-designed) | Private sync designed | nothing | M | EXP-06 |
@@ -284,6 +284,8 @@ Then follow the finish protocol in docs/PHASES.md.
 ### 0.41.0 — More file formats
 
 **Goal:** `.docx`, `.md`, `.html` and `.rtf` files open with paragraphs and headings as chapters (pick by how often readers have them).
+
+**Chosen scope:** all four formats are local file-picker imports. Binary OS file sharing remains separate until the local-only multipart service-worker route is designed and verified; existing GET text/link share stays intact. See [implementation scope](superpowers/specs/2026-12-31-v0.41-format-imports.md).
 
 ```text
 We are working on Plyn (read AGENTS.md — invariant 7, the Tests section on golden files — and docs/PHASES.md § 0.41 first). Release 0.41 "More file formats".

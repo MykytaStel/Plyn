@@ -72,3 +72,19 @@ describe('library import draft transaction', () => {
     expect(result.current.feedback).toBe('');
   });
 });
+
+describe('overlapping file imports', () => {
+  it('does not replace the newer successful file with an older result', async () => {
+    let resolveOlder!: (value: { title:string;text:string })=>void;
+    const older=new Promise<{title:string;text:string}>(resolve=>{resolveOlder=resolve});
+    parsePdfFile.mockReturnValueOnce(older).mockResolvedValueOnce({title:'New',text:'New text.'});
+    const {result}=renderHook(()=>useLibraryImport());
+    let pending!: Promise<void>;
+    await act(async()=>{pending=result.current.handleFileImport(event('old.pdf'));await Promise.resolve()});
+    await vi.waitFor(()=>expect(parsePdfFile).toHaveBeenCalledTimes(1));
+    await act(async()=>result.current.handleFileImport(event('new.pdf')));
+    await act(async()=>{resolveOlder({title:'Old',text:'Old text.'});await pending});
+    expect(result.current.title).toBe('New');
+    expect(result.current.text).toBe('New text.');
+  });
+});
