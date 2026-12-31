@@ -105,6 +105,9 @@ describe('errorMessage', () => {
   it('maps PlynError codes to localized copy', () => {
     const m = getMessages('en');
     expect(errorMessage(new PlynError('pdf_no_text'), m)).toBe(m.errors.pdf_no_text);
+    expect(errorMessage(new PlynError('pdf_invalid'), m)).toBe(m.errors.pdf_invalid);
+    expect(errorMessage(new PlynError('pdf_password_required'), m)).toBe(m.errors.pdf_password_required);
+
   });
   it('uses the generic message for unknown errors', () => {
     const m = getMessages('uk');

@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { PlynError } from '../../core/errors';
 import type { ParsedBook } from '../../core/parsers/bookText';
 import { titleFromFileName } from '../../core/parsers/fileName';
 import { cleanMarkdown } from '../../core/parsers/markdown';
@@ -33,10 +34,10 @@ export function useLibraryImport() {
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const feedbackTimerRef = useRef<number | undefined>(undefined);
 
-  const showFeedback = (msg: string) => {
+  const showFeedback = (msg: string, persist = false) => {
     setFeedback(msg);
     window.clearTimeout(feedbackTimerRef.current);
-    feedbackTimerRef.current = window.setTimeout(() => setFeedback(''), 3600);
+    feedbackTimerRef.current = persist ? undefined : window.setTimeout(() => setFeedback(''), 3600);
   };
 
   useEffect(() => () => window.clearTimeout(feedbackTimerRef.current), []);
@@ -160,7 +161,11 @@ export function useLibraryImport() {
       }
     } catch (err) {
       const msg = errorMessage(err, i18n.m, i18n.m.errors.file_read);
-      showFeedback(msg);
+      // A specific PDF explanation remains available while the reader decides
+      // what to do. Other feedback keeps its existing short lifetime.
+      const pdfExplanation = lower.endsWith('.pdf') && err instanceof PlynError &&
+        (err.code === 'pdf_no_text' || err.code === 'pdf_invalid' || err.code === 'pdf_password_required');
+      showFeedback(msg, pdfExplanation);
     } finally {
       e.target.value = '';
     }

@@ -86,6 +86,22 @@ function buildPdf(objects: string[]): Buffer {
   return Buffer.from(body, 'latin1');
 }
 
+/** Valid PDF text operators with no readable characters: not an image scan. */
+export function whitespacePdfFixture(): { name: string; mimeType: string; buffer: Buffer } {
+  const stream = 'BT /F1 18 Tf 72 720 Td (   ) Tj ET';
+  return {
+    name: 'whitespace.pdf',
+    mimeType: 'application/pdf',
+    buffer: buildPdf([
+      '<< /Type /Catalog /Pages 2 0 R >>',
+      '<< /Type /Pages /Kids [3 0 R] /Count 1 >>',
+      '<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Contents 4 0 R /Resources << /Font << /F1 5 0 R >> >> >>',
+      `<< /Length ${stream.length} >>\nstream\n${stream}\nendstream`,
+      '<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>'
+    ])
+  };
+}
+
 export const OUTLINED_PDF_NAME = 'quiet-book.pdf';
 export const OUTLINED_PDF_IMPRINT = 'ISBN 000-0-00-000000-0. Imprint Press, 2025.';
 export const OUTLINED_PDF_CHAPTERS = ['Chapter One', 'Chapter Two'];
