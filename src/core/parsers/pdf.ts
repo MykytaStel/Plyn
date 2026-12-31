@@ -73,8 +73,27 @@ function yieldToMainThread(): Promise<void> {
 export async function parsePdfFile(file: File): Promise<ParsedPdf> {
   const buffer = await file.arrayBuffer();
   const loadingTask = pdfjsLib.getDocument({ data: new Uint8Array(buffer) });
-  const pdf = await loadingTask.promise;
+  try {
+    const pdf = await loadingTask.promise;
+    return await parsePdfDocument(pdf, file.name);
+  } catch (err) {
+    // A readable PDF with no extracted text is not the same as an invalid
+    // document or a password challenge. Only map the library's typed errors.
+    if (err instanceof pdfjsLib.PasswordException) {
+      throw new PlynError('pdf_password_required');
+    }
+    if (err instanceof pdfjsLib.InvalidPDFException) {
+      throw new PlynError('pdf_invalid');
+    }
+    throw err;
+  } finally {
+    // Dispose the PDF worker even when the loading task or import failed.
+    // Cleanup must not replace the actionable import error.
+    await loadingTask.destroy().catch(() => undefined);
+  }
+}
 
+async function parsePdfDocument(pdf: PdfDoc, name: string): Promise<ParsedPdf> {
   let metaTitle = '';
   try {
     const metadata = await pdf.getMetadata();
@@ -125,7 +144,7 @@ export async function parsePdfFile(file: File): Promise<ParsedPdf> {
   }
 
   const chapters = pdfOutlineToChapters(await readOutline(pdf), reconstructed);
-  const fallbackTitle = titleFromFileName(file.name);
+  const fallbackTitle = titleFromFileName(name);
   return {
     title: metaTitle || fallbackTitle,
     text: reconstructed.text,

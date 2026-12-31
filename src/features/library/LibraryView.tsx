@@ -99,6 +99,7 @@ export function LibraryView() {
     handleFileImport,
     handleUrlExtract,
     loadSample,
+    dismissFeedback,
     resetEditor
   } = useLibraryImport();
   const [showAchievements, setShowAchievements] = useState(false);
@@ -357,7 +358,10 @@ export function LibraryView() {
           <button
             type="button"
             className={`btn ${isEditorVisible ? 'btn-secondary' : 'btn-primary'} btn-lg`}
-            onClick={() => setShowEditor((v) => !v)}
+            onClick={() => {
+              if (isEditorVisible) dismissFeedback();
+              setShowEditor(!isEditorVisible);
+            }}
           >
             {isEditorVisible ? (
               <>
@@ -394,7 +398,7 @@ export function LibraryView() {
           />
         )}
 
-        {feedback && (
+        {isEditorVisible && feedback && (
           <p className="input-feedback" role="status" aria-live="polite">
             {feedback}
           </p>

@@ -5,6 +5,8 @@ export type PlynErrorCode =
   | 'fb2_invalid'
   | 'fb2_no_text'
   | 'pdf_no_text'
+  | 'pdf_invalid'
+  | 'pdf_password_required'
   | 'backup_invalid'
   | 'backup_unsupported'
   | 'url_invalid'

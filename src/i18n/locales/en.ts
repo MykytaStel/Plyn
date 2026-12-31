@@ -369,11 +369,11 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       madeBy: 'Plyn is made by Mykyta Stelmashenko.',
       source: 'Source code and the full changelog on GitHub',
       whatsNew: 'What’s new',
-      whatsNewVersion: '0.39',
+      whatsNewVersion: '0.40',
       whatsNewItems: [
-        'In Sound, choose a sleep timer: Plyn finishes the current card and stops reading aloud.',
-        'Where the browser supports media controls, Play after Pause restarts the same card from the beginning.',
-        'Pausing does not reset the timer. Read-aloud never starts by itself when you reopen a text.'
+        'If Plyn can’t find readable text in a PDF, it explains what to try next.',
+        'A damaged PDF and a PDF that needs a password have separate messages.',
+        'A failed import leaves the current text and its book contents intact.'
       ],
       privacy: 'Privacy',
       privacyLines: [
@@ -446,7 +446,9 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
     epub_no_text: 'Couldn’t find any text in this EPUB.',
     fb2_invalid: 'This FB2 file looks damaged.',
     fb2_no_text: 'Couldn’t find any text in this FB2.',
-    pdf_no_text: 'This PDF has no text layer. It may be scanned images.',
+    pdf_no_text: 'Plyn couldn’t find readable text. Scan recognition isn’t available yet. Try a PDF with selectable text, or paste the text instead.',
+    pdf_invalid: 'Couldn’t open this PDF. It may be damaged. Try another copy.',
+    pdf_password_required: 'This PDF needs a password. Plyn can’t open password-protected PDFs yet.',
     backup_invalid: 'This isn’t a valid backup file.',
     backup_unsupported: 'Plyn doesn’t support this backup format.',
     url_invalid: 'Enter the full link, starting with https://',

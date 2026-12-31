@@ -1,4 +1,5 @@
 import { useEffect, useRef, useState, type ChangeEvent } from 'react';
+import { PlynError } from '../../core/errors';
 import type { ParsedBook } from '../../core/parsers/bookText';
 import { titleFromFileName } from '../../core/parsers/fileName';
 import { cleanMarkdown } from '../../core/parsers/markdown';
@@ -33,10 +34,16 @@ export function useLibraryImport() {
   const textAreaRef = useRef<HTMLTextAreaElement>(null);
   const feedbackTimerRef = useRef<number | undefined>(undefined);
 
-  const showFeedback = (msg: string) => {
+  const showFeedback = (msg: string, persist = false) => {
     setFeedback(msg);
     window.clearTimeout(feedbackTimerRef.current);
-    feedbackTimerRef.current = window.setTimeout(() => setFeedback(''), 3600);
+    feedbackTimerRef.current = persist ? undefined : window.setTimeout(() => setFeedback(''), 3600);
+  };
+
+  const dismissFeedback = () => {
+    window.clearTimeout(feedbackTimerRef.current);
+    feedbackTimerRef.current = undefined;
+    setFeedback('');
   };
 
   useEffect(() => () => window.clearTimeout(feedbackTimerRef.current), []);
@@ -114,7 +121,7 @@ export function useLibraryImport() {
     if (!file) return;
 
     const lower = file.name.toLowerCase();
-    setImportedBook(null);
+    // Do not replace any part of the previous draft until a new parser succeeds.
     try {
       const isFb2 = lower.endsWith('.fb2') || lower.endsWith('.zip');
       if (lower.endsWith('.epub') || isFb2) {
@@ -136,7 +143,7 @@ export function useLibraryImport() {
         setTitle(parsed.title);
         setText(parsed.text);
         // A PDF with its own contents behaves like a book (0.25).
-        if (parsed.chapters) setImportedBook(parsed);
+        setImportedBook(parsed.chapters ? parsed : null);
         showFeedback(
           i18n.format(t.feedback.pdfLoaded, { title: parsed.title })
         );
@@ -151,6 +158,7 @@ export function useLibraryImport() {
         }
         setTitle(titleFromFileName(file.name));
         setText(prepared);
+        setImportedBook(null);
         showFeedback(
           i18n.format(
             decoded.confident ? t.feedback.fileImported : t.feedback.encodingUnsure,
@@ -160,7 +168,11 @@ export function useLibraryImport() {
       }
     } catch (err) {
       const msg = errorMessage(err, i18n.m, i18n.m.errors.file_read);
-      showFeedback(msg);
+      // A specific PDF explanation remains available while the reader decides
+      // what to do. Other feedback keeps its existing short lifetime.
+      const pdfExplanation = lower.endsWith('.pdf') && err instanceof PlynError &&
+        (err.code === 'pdf_no_text' || err.code === 'pdf_invalid' || err.code === 'pdf_password_required');
+      showFeedback(msg, pdfExplanation);
     } finally {
       e.target.value = '';
     }
@@ -202,6 +214,7 @@ export function useLibraryImport() {
     setText('');
     setImportedBook(null);
     setShowEditor(false);
+    dismissFeedback();
   };
 
   return {
@@ -224,6 +237,7 @@ export function useLibraryImport() {
     handleFileImport,
     handleUrlExtract,
     loadSample,
+    dismissFeedback,
     resetEditor
   };
 }

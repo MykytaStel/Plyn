@@ -1,6 +1,6 @@
 # EXP-05 OCR for scanned PDFs
 
-Status: not started · Feeds: after [0.24](../ROADMAP.md#0240--pdfs-and-web-articles-import-well) · Time box: 2 days
+Status: standalone feasibility measured 2026-12-31; local fallback decision candidate, not released · Feeds: after [0.24](../ROADMAP.md#0240--pdfs-and-web-articles-import-well) · Time box: 2 days
 
 ## Question
 
@@ -37,4 +37,26 @@ Today a scanned PDF fails with `pdf_no_text`. Many school and university materia
 
 ## Result
 
+Standalone localhost experiment on x86_64 Ubuntu i7-11800H with Playwright 1.65.1, Tesseract.js/core 7.0.0 and @tesseract.js-data/ukr + eng 1.0.0 (4.0.0_best_int). Five original synthetic 1500×1900 image-only PDF fixtures, rasterized at 150 dpi; pdftotext verified no text. Browser timing is recognition only, after the image was loaded, not PDF rasterization or real phone import time. Pixel 7 Chromium and iPhone 14 WebKit are desktop-driven browser profiles; CPU throttling requested on the Chromium page was not verified for the worker. No physical phone, storage quota, thermal, battery or native voice/device results.
+
+| Synthetic page | Character accuracy | Chromium profile | WebKit profile |
+|---|---:|---:|---:|
+| Clean Ukrainian | 99.61% | 1.78 s | 1.65 s |
+| Photo-like synthetic | 99.72% | 1.81 s | 1.92 s |
+| Two-column | 35.38% | 1.56 s | 1.64 s |
+| Mixed Ukrainian/English | 99.39% | 2.59 s | 2.70 s |
+| Low contrast | 99.61% | 1.40 s | 1.49 s |
+
+Accuracy is whitespace-normalized NFC Levenshtein character accuracy against original golden text. Two-column order interleaved lines from opposite columns despite 95% OCR confidence; PSM AUTO=3 did not improve it. This is a serious reading-order failure. Sampled whole process-tree RSS increment 192–211 MiB includes browser and runner, not exact worker memory. Single-run descriptive measurements only.
+
+One selected local LSTM SIMD engine, wrapper/worker and both already-compressed language files total 9.15 MB raw, 6.57 MB gzip / 6.23 MB Brotli (offline compression measurements, not live bandwidth; other Core variants not loaded). Current Plyn CSP blocked WASM; adding only wasm-unsafe-eval in the separate experiment allowed same-origin worker (no JavaScript unsafe-eval, no blob worker). In a separate asset-only test cache, both emulated browsers reinitialized offline and read a local synthetic Blob at 99.61% without caching document bytes. Explicit caller cancellation plus worker termination worked; not a production cancellation UI.
+
 ## Decision
+
+The download and clean single-column accuracy criteria pass this limited feasibility trial. Actual mid-range phone throughput and complete layout reliability remain unproven. **Do not ship general mobile OCR now.** The 0.40 local candidate implements only honest PDF failure feedback and preserves draft metadata; no OCR, WASM CSP change, model files or new dependencies. A future small explicit opt-in OCR experiment must measure real-device PDF rasterization + recognition, memory, cancellation/eviction and harder layout cases, show the results to the owner, then get separate approval. Do not infer mobile performance from these browser timings.
+
+## Local fallback candidate verification
+
+Integrated only the two reviewed local fallback checkpoints onto the exact released 0.39.0 merge, 9b38aa81825eb2b250ad1b050e6d821d7d9272ce (candidate functional tree identical before packaging). Existing package dependencies, data schema, backup schema and strict CSP unchanged; package and lock root versions only. Added an isolated test-helper readiness regression after 0.39 production WCAG exposed an asynchronous title-input setup race. The helper now waits for the existing editor or expand action, without altering app behavior or WCAG assertions.
+
+2026-12-31 local gates: lint, typecheck, 1541/1541 tests in 108 files, existing coverage thresholds (88.16% lines, 81.99% branches, 80.72% functions, 86.49% statements), build and size budgets passed. 86 browser tests passed (2 expected helper skips) across desktop Chromium/WebKit plus Pixel 7 and iPhone 14 browser profiles: PDF error/retry/draft metadata, existing file and contents import, about/privacy, backup, listening and quote behavior. The previously flaky swipe/reload and library text-spacing cases additionally passed 8/8 across all four profiles with no retries. The isolated delayed-library helper contract failed before the synchronization fix and passed afterward. Local validation uses Node 24.23.0; own hosted Node 22 CI and preview have not run yet. No physical device or OCR release claim.

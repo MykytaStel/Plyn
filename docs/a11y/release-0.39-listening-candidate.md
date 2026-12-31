@@ -1,6 +1,6 @@
 # Plyn 0.39 Listening III · candidate readiness
 
-Status: **0.39 candidate, not released** (2026-12-31). No production merge, tag or physical-device verification has been performed for 0.39. With the owner's approval, 0.38.0 PR #12 was merged into main at `0dd9814e054ddcfc6210fac21934622584414934`, deployed successfully and tagged `v0.38.0`. Its tree was verified identical to the reviewed head `a721fbd85f4bedab93ce83dc8200f9056986c98f`. The local 0.39 candidate `89b0711de57aaafdc1b23e30a49eb781c9ccf4a8` was reconciled by an ordinary merge (`ce40776a9b9cbfcd639c81863d6ff90c54e76391`); its tree remained identical. Open a separate 0.39 PR with its own hosted CI and preview; this checklist is not permission to deploy 0.39.
+Status: **0.39.0 released** (2026-12-31). Owner-approved PR #14 merged at `9b38aa81825eb2b250ad1b050e6d821d7d9272ce`, production workflow run [52922523794](https://github.com/MykytaStel/Plyn/actions/runs/52922523794) succeeded and remote tag v0.39.0 was verified. Production browser-profile smoke verified the candidate features (10/10), swipe/reload recovery (3/3), and WCAG library spacing (3/3 after correcting a test-helper readiness race; no product-code change). Physical-device verification remains open. The following section preserves the earlier local candidate record; it is not authorisation for any later release.
 
 ## Scope and acceptance
 
