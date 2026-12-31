@@ -178,7 +178,7 @@ describe('a single import generation protects every draft change', () => {
 
 describe('0.42 explicit link and continuation consent',()=>{
   const url='https://example.invalid/article';
-  const first={title:'Article',text:'First page',sourceUrl:url,author:'Author',publishedAt:'2026-12-01',pages:1,continuation:'available'};
+  const first={title:'Article',text:'First page',sourceUrl:url,author:'Author',publishedAt:'2026-12-01',pages:1,continuation:'available',firstPageDigest:'a'.repeat(64)};
   it('clipboard link opens a preview without network or replacing the draft',async()=>{
     vi.stubGlobal('navigator',{clipboard:{readText:async()=>url}});
     const {result}=renderHook(()=>useLibraryImport());
@@ -268,4 +268,46 @@ it('never offers a continuation when the successful response lacks a verified fi
   expect(result.current.canContinueArticle).toBe(false);
   await act(async()=>result.current.handleContinueArticle());
   expect(extractArticleFromUrl).toHaveBeenCalledTimes(1);
+});
+
+describe('reviewer exact first-page continuation binding',()=>{
+  const url='https://example.invalid/article',digest='a'.repeat(64);
+  const preview={title:'Original',text:'Original article',author:'Author',publishedAt:'2026-12-01',sourceUrl:url,pages:1,continuation:'available',firstPageDigest:digest};
+  it('keeps prior draft/title/metadata when the first page changed, even with valid later pages',async()=>{
+    extractArticleFromUrl.mockResolvedValueOnce(preview).mockResolvedValueOnce({...preview,title:'Changed',text:'Changed first page\n\nSecond page',pages:2,continuation:'complete',firstPageDigest:'b'.repeat(64)});
+    const {result}=renderHook(()=>useLibraryImport());
+    act(()=>result.current.setUrlInput(url));
+    await act(async()=>result.current.handleUrlExtract());
+    expect(result.current.canContinueArticle).toBe(true);
+    await act(async()=>result.current.handleContinueArticle());
+    expect(result.current.title).toBe('Original');
+    expect(result.current.text).toBe('Original article');
+    expect(result.current.importedBook).toMatchObject({author:'Author',publishedAt:'2026-12-01'});
+  });
+  it('keeps exact first page when no new page was retained by partial continuation',async()=>{
+    extractArticleFromUrl.mockResolvedValueOnce(preview).mockResolvedValueOnce({...preview,title:'Changed title',text:'Changed text',continuation:'partial',partialReason:'unavailable'});
+    const {result}=renderHook(()=>useLibraryImport());
+    act(()=>result.current.setUrlInput(url));
+    await act(async()=>result.current.handleUrlExtract());
+    await act(async()=>result.current.handleContinueArticle());
+    expect([result.current.title,result.current.text]).toEqual(['Original','Original article']);
+  });
+  it('preserves the explicit title of the initial shared article when continuation succeeds',async()=>{
+    extractArticleFromUrl.mockResolvedValueOnce(preview).mockResolvedValueOnce({...preview,text:'Original article\n\nSecond page',pages:2,continuation:'complete'});
+    window.history.replaceState({},'','/?title=My%20title&url='+encodeURIComponent(url));
+    const {result}=renderHook(()=>useLibraryImport());
+    await vi.waitFor(()=>expect(result.current.canContinueArticle).toBe(true));
+    expect(result.current.title).toBe('My title');
+    await act(async()=>result.current.handleContinueArticle());
+    expect(result.current.title).toBe('My title');
+    expect(result.current.text).toBe('Original article\n\nSecond page');
+  });
+});
+
+it('does not offer continuation without the server first-page fingerprint even when final URL is present',async()=>{
+  extractArticleFromUrl.mockResolvedValueOnce({title:'Article',text:'First page',sourceUrl:'https://example.invalid/story',continuation:'available'});
+  const {result}=renderHook(()=>useLibraryImport());
+  act(()=>result.current.setUrlInput('https://example.invalid/story'));
+  await act(async()=>result.current.handleUrlExtract());
+  expect(result.current.canContinueArticle).toBe(false);
 });

@@ -98,6 +98,7 @@ Double-tap any tricky word to hear it read aloud. You can also import .pdf, .epu
       articleLimit: 'Import limit reached. Pages kept: {pages}.',
       articleUnavailable: 'Next page unavailable. Pages kept: {pages}.',
       articleContinueFailed: 'Could not load the next pages. Your previous text is kept.',
+      articleChanged: 'First page changed. Your text is kept.',
       articleLoaded: 'Article “{title}” loaded.',
       articleTruncated: 'Article “{title}” was very long — loaded the first part.',
       sharedArticleFailed: 'Couldn’t get the page — check the link above.',

@@ -147,9 +147,10 @@ export function scanArticleMarkup(html: string, decode: Decode): MarkupResult {
     const a=attrs(html.slice(at+start[0].length,end),decode);
     const f=stack[stack.length-1];
     const head=f.head||tag==='head';
+    const hidden=f.hidden||hiddenBy(a),noise=noiseBy(a);
     if(tag==='body')bodySeen=true;
     // Only explicit metadata in the document head (or leading meta fragment).
-    if(tag==='meta'&&!f.hidden&&(head||(!bodySeen&&stack.length===1))){
+    if(tag==='meta'&&!f.excluded&&!hidden&&!noise&&(head||(!bodySeen&&stack.length===1))){
       const name=(a.get('property')??a.get('name')??a.get('itemprop')??'').toLowerCase();
       const value=a.get('content');
       if(value!==undefined){
@@ -158,9 +159,8 @@ export function scanArticleMarkup(html: string, decode: Decode): MarkupResult {
         if(['article:published_time','datepublished'].includes(name))dates.push(value);
       }
     }
-    const hidden=f.hidden||hiddenBy(a);
     // Explicit next relation only, never an arbitrary page-number link.
-    if(!hidden&&f.nextAllowed&&!noiseBy(a)&&(tag==='link'||tag==='a')&&a.get('rel')?.toLowerCase().split(/\s+/).includes('next')){
+    if(!hidden&&f.nextAllowed&&!noise&&(tag==='link'||tag==='a')&&a.get('rel')?.toLowerCase().split(/\s+/).includes('next')){
       const href=a.get('href')?.trim();
       if(!href||href.length>2048||nextHrefs.length>=MAX_LINKS)ambiguousNext=true;
       else nextHrefs.push(href);
@@ -171,7 +171,7 @@ export function scanArticleMarkup(html: string, decode: Decode): MarkupResult {
       const closeAt=closePattern.exec(html)?.index??-1;
       // Skip raw text to its closing tag; no markup in it can supply content.
       const closeEnd=closeAt<0?-1:tagEnd(html,closeAt+tag.length+2);
-      if(tag==='title'&&!f.hidden&&(head||(!bodySeen&&stack.length===1))&&closeAt>=0)titles.push(decode(html.slice(pos,closeAt)).replace(/\s+/g,' ').trim());
+      if(tag==='title'&&!f.excluded&&!hidden&&!noise&&(head||(!bodySeen&&stack.length===1))&&closeAt>=0)titles.push(decode(html.slice(pos,closeAt)).replace(/\s+/g,' ').trim());
       pos=closeEnd<0?html.length:closeEnd+1;
       continue;
     }
@@ -181,10 +181,10 @@ export function scanArticleMarkup(html: string, decode: Decode): MarkupResult {
     if(VOID.has(tag))continue;
     if(stack.length>=MAX_DEPTH)throw new ArticleMarkupLimit('depth');
     const parent=stack[stack.length-1];
-    const excluded=parent.excluded||hidden||EXCLUDED.has(tag)||noiseBy(a);
+    const excluded=parent.excluded||hidden||EXCLUDED.has(tag)||noise;
     stack.push({tag,excluded,hidden,head,main:!excluded&&(tag==='main'||a.get('role')==='main')?++nextScope:parent.main,
       article:!excluded&&tag==='article'?++nextScope:parent.article,semantic:parent.semantic||SEMANTIC.has(tag),
-      nextAllowed:parent.nextAllowed&&!hidden&&!noiseBy(a)&&(!EXCLUDED.has(tag)||tag==='nav')});
+      nextAllowed:parent.nextAllowed&&!hidden&&!noise&&(!EXCLUDED.has(tag)||tag==='nav')});
   }
   flush();
   const main=chooseScope(blocks,'main');

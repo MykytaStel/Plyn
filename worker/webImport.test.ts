@@ -138,7 +138,7 @@ describe('bounded continuation and difficult markup',()=>{
   });
   it('stops before extra fetch once wall deadline passes',async()=>{
     const clock=vi.spyOn(performance,'now');
-    let n=0;clock.mockImplementation(()=>n++<5?0:16_000);
+    let n=0;clock.mockImplementation(()=>n++<6?0:16_000);
     try{
       const fetch=mock({[root]:article(content,'<link rel="next" href="?page=2">')});
       const data=await (await handleExtract(post(root,true))).json();
@@ -196,4 +196,63 @@ it('fails dense markup cheaply and flags exceptionally long visible text as trun
   const result=await (await handleExtract(post())).json();
   expect(result).toMatchObject({truncated:true,pages:1});
   expect(result.text.length).toBeLessThanOrEqual(120000);expect(fetch).toHaveBeenCalledTimes(1);
+});
+
+describe('reviewer origin, first-page identity and restricted content',()=>{
+  it('pins the initial reread to the exact origin authorized for continuation',async()=>{
+    const alternate='https://different.invalid/article';
+    const pages={[root]:new Response(null,{status:302,headers:{location:alternate}}),[alternate]:article(content,'<link rel="next" href="?page=2">'),[alternate+'?page=2']:article(p('A genuinely different website could return its own article.'))};
+    const fetch=mock(pages);
+    const result=await handleExtract(post(root,true));
+    expect(result.status).toBe(400);expect(await result.json()).toMatchObject({code:'blocked_host'});
+    expect(fetch.mock.calls.map(([input])=>String(input))).toEqual([root]);
+    // Ordinary first import retains the pre-existing checked redirect contract.
+    const ordinary=mock(pages);
+    const normal=await (await handleExtract(post(root,false))).json();
+    expect(normal).toMatchObject({sourceUrl:alternate,continuation:'available'});
+    expect(ordinary.mock.calls.map(([input])=>String(input))).toEqual([root,alternate]);
+  });
+  it('never returns an article-shaped login or subscription wall even with no rel-next',async()=>{
+    const wall=article(p('Sign in to continue.')+p('Only subscribers may read the rest of this article after they activate their account.')+p(related));
+    for(const followed of [false,true]){
+      const fetch=mock({[root]:wall});
+      const result=await handleExtract(post(root,followed));
+      expect(result.status).toBe(422);expect(await result.json()).toEqual({code:'login_required'});
+      expect(fetch).toHaveBeenCalledTimes(1);
+    }
+  });
+  it('stops before appending later article-shaped subscription wall even if it declares no next page',async()=>{
+    const fetch=mock({[root]:article(content,'<link rel="next" href="?page=2">'),[root+'?page=2']:article(p('Subscribe to read this article.')+p(related))});
+    const result=await (await handleExtract(post(root,true))).json();
+    expect(result).toMatchObject({pages:1,continuation:'partial',partialReason:'unavailable',text:[first,second,third].join('\n\n')});
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+  it('returns identical SHA-256 first-page identity across valid continuation, changes on changed snapshot',async()=>{
+    const pages={[root]:article(p(first)+p(second),'<link rel="next" href="?page=2">'),[root+'?page=2']:article(p(third))};
+    mock(pages);
+    const initial=await (await handleExtract(post())).json();
+    const full=await (await handleExtract(post(root,true))).json();
+    expect(initial.firstPageDigest).toMatch(/^[a-f0-9]{64}$/);
+    expect(full.firstPageDigest).toBe(initial.firstPageDigest);
+    mock({[root]:article(p(second)+p(first),'<link rel="next" href="?page=2">'),[root+'?page=2']:article(p(third))});
+    expect((await (await handleExtract(post(root,true))).json()).firstPageDigest).not.toBe(initial.firstPageDigest);
+  });
+  it('head metadata ignores inert templates, hidden metas and hidden title',async()=>{
+    const html='<html><head><title hidden>Fake hidden title</title><title>Real title</title>'+
+      '<meta name="author" content="Real Author">'+
+      '<meta hidden name="author" content="Fake Author"><meta name="author" aria-hidden="true" content="Other Fake">'+
+      '<template><meta property="article:published_time" content="2026-07-01"><meta name="author" content="Bogus"><title>Fake template title</title></template>'+
+      '<meta property="article:published_time" content="2026-12-01"></head><body><article>'+content+'</article></body></html>';
+    mock({[root]:html});
+    expect(await (await handleExtract(post())).json()).toMatchObject({title:'Real title',author:'Real Author',publishedAt:'2026-12-01'});
+  });
+});
+
+it('first-page identity includes the explicit continuation relation, not just text',async()=>{
+  mock({[root]:article(content,'<link rel="next" href="?page=2">')});
+  const initial=await (await handleExtract(post())).json();
+  mock({[root]:article(content,'<link rel="next" href="/other-article">')});
+  const changed=await (await handleExtract(post())).json();
+  expect(initial.text).toBe(changed.text);
+  expect(initial.firstPageDigest).not.toBe(changed.firstPageDigest);
 });

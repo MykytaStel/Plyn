@@ -9,6 +9,7 @@ export interface ExtractedArticle {
   author?: string;
   publishedAt?: string;
   pages?: number;
+  firstPageDigest?: string;
   continuation?: 'available' | 'complete' | 'partial';
   partialReason?: string;
 }
@@ -80,9 +81,10 @@ export async function extractArticleFromUrl(
     });
   }
 
-  const { title,text,sourceUrl,truncated,author,publishedAt,pages,continuation,partialReason } = payload;
+  const { title,text,sourceUrl,truncated,author,publishedAt,pages,firstPageDigest,continuation,partialReason } = payload;
   const cleanAuthor=sanitizeArticleAuthor(author), cleanDate=sanitizePublishedAt(publishedAt);
   return {title,text,...(typeof sourceUrl==='string'?{sourceUrl}:{}),...(truncated===true?{truncated:true}:{}),...(cleanAuthor?{author:cleanAuthor}:{}),...(cleanDate?{publishedAt:cleanDate}:{}),
+    ...(typeof firstPageDigest==='string'&&/^[a-f0-9]{64}$/.test(firstPageDigest)?{firstPageDigest}:{}),
     ...(typeof pages==='number'&&Number.isInteger(pages)&&pages>=1&&pages<=3?{pages}:{}),
     ...(continuation==='available'||continuation==='complete'||continuation==='partial'?{continuation}:{}),
     ...(typeof partialReason==='string'&&['unsafe_next','cycle','limit','duplicate','unavailable'].includes(partialReason)?{partialReason}:{})};

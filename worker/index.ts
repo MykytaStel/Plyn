@@ -374,11 +374,14 @@ async function fetchPage(start:URL,b:Budget,origin?:string) {
     b.bytes+=bytes.byteLength;
     remaining(b);
     const html=decodeHtmlBytes(bytes,contentType);
-    const markup=scanArticleMarkup(html,decodeHtmlEntities);
     const failure=detectFailureReason(html);
-    if(markup.text.length<40 || (failure==='login_required'&&!markup.articleScope))fail(failure,422);
+    // A strong login/subscription marker is a hold even in an article-shaped
+    // wall. Never append its text or follow a link through that wall.
+    if(failure==='login_required')fail(failure,422);
+    const markup=scanArticleMarkup(html,decodeHtmlEntities);
+    if(markup.text.length<40)fail(failure,422);
     remaining(b);
-    return {...markup,title:markup.title||currentUrl.hostname,url:currentUrl,loginSignal:failure==='login_required'};
+    return {...markup,title:markup.title||currentUrl.hostname,url:currentUrl};
   }
   return fail('too_many_redirects',502);
 }
@@ -431,8 +434,16 @@ export async function handleExtract(request: Request, env?:Partial<Env>):Promise
       if(data.followPages!==undefined&&typeof data.followPages!=='boolean')fail('invalid_request',400);
       followPages=data.followPages===true;
     }catch {return errorResponse('invalid_request',400)}
-    const first=await fetchPage(checkedUrl(rawUrl),budget);
+    const start=checkedUrl(rawUrl);
+    // A new ordinary import can follow checked redirects. A continuation
+    // reread is already consent-bound to the previously returned final origin.
+    const first=await fetchPage(start,budget,followPages?start.origin:undefined);
     const origin=first.url.origin;
+    // Opaque public-source identity. Sent back to the client for comparison;
+    // no draft text or fingerprint is uploaded in a continuation request.
+    const snapshot=new TextEncoder().encode(JSON.stringify([first.url.href,first.title,first.text,first.author??'',first.publishedAt??'',first.nextHrefs,first.ambiguousNext,first.scanTruncated]));
+    const hash=await abortable(crypto.subtle.digest('SHA-256',snapshot),AbortSignal.timeout(remaining(budget)));
+    const firstPageDigest=Array.from(new Uint8Array(hash),byte=>byte.toString(16).padStart(2,'0')).join('');
     let page=first, pages=1;
     let text=first.text;
     let continuation:'available'|'complete'|'partial'|undefined;
@@ -444,7 +455,7 @@ export async function handleExtract(request: Request, env?:Partial<Env>):Promise
     while(true){
       const next=nextPage(page,origin);
       if(next.kind==='none'){if(pages>1)continuation='complete';else if(followPages){continuation='partial';partialReason='unavailable'}break}
-      if(next.kind==='unsafe'||page.loginSignal){continuation='partial';partialReason='unsafe_next';break}
+      if(next.kind==='unsafe'){continuation='partial';partialReason='unsafe_next';break}
       if(budget.visited.has(next.url.href)){continuation='partial';partialReason='cycle';break}
       if(page.scanTruncated||pages>=MAX_PAGES||budget.fetches>=MAX_TOTAL_FETCHES||budget.bytes>=MAX_RESPONSE_BYTES||text.length>=MAX_ARTICLE_CHARS||performance.now()>=budget.deadline){
         continuation='partial';partialReason='limit';break;
@@ -470,7 +481,7 @@ export async function handleExtract(request: Request, env?:Partial<Env>):Promise
     const trimmed=trimArticleText(text);
     if(first.scanTruncated||page.scanTruncated)trimmed.truncated=true;
     if(trimmed.truncated&&continuation){continuation='partial';partialReason='limit'}
-    return jsonResponse({title:first.title,text:trimmed.text,sourceUrl:first.url.href,pages,
+    return jsonResponse({title:first.title,text:trimmed.text,sourceUrl:first.url.href,pages,firstPageDigest,
       ...(first.author?{author:first.author}:{}),...(first.publishedAt?{publishedAt:first.publishedAt}:{}),
       ...(trimmed.truncated?{truncated:true}:{}),...(continuation?{continuation}:{}),...(partialReason?{partialReason}:{})});
   } catch(err){

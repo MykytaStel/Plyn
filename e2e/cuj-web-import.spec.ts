@@ -11,7 +11,7 @@ test('whole-link paste waits for consent, then continuation is explicit and meta
   const requests:unknown[]=[];
   await page.route('**/api/extract',route=>{
     const data=route.request().postDataJSON();requests.push(data);
-    return route.fulfill({json:{title,text:data.followPages?first+'\n\n'+second:first,sourceUrl:url,pages:data.followPages?2:1,continuation:data.followPages?'complete':'available',author,publishedAt}});
+    return route.fulfill({json:{title,text:data.followPages?first+'\n\n'+second:first,sourceUrl:url,pages:data.followPages?2:1,continuation:data.followPages?'complete':'available',author,publishedAt,firstPageDigest:'a'.repeat(64)}});
   });
   await page.goto('/');
   const text=page.getByLabel(uk.library.textLabel);
@@ -47,7 +47,7 @@ test.describe('partial continuation and manual edits',()=>{
     await page.route('**/api/extract',route=>{
       calls++;
       const data=route.request().postDataJSON();
-      return route.fulfill({json:{title,text:first,sourceUrl:url,pages:1,continuation:data.followPages?'partial':'available',...(data.followPages?{partialReason:'limit'}:{})}});
+      return route.fulfill({json:{title,text:first,sourceUrl:url,pages:1,continuation:data.followPages?'partial':'available',firstPageDigest:'a'.repeat(64),...(data.followPages?{partialReason:'limit'}:{})}});
     });
     await page.goto('/');
     const text=page.getByLabel(en.library.textLabel);
@@ -79,4 +79,35 @@ test('offline whole URL preview never sends a request and keeps the draft',async
   await page.getByRole('button',{name:uk.library.urlLoad}).click();
   await expect(text).toHaveValue('Моя чернетка.');
   expect(calls).toBe(0);
+});
+
+test('a changed first-page snapshot or zero valid extra pages cannot replace the visible draft',async({page})=>{
+  let mode:'changed'|'empty'='changed';
+  await page.route('**/api/extract',route=>{
+    const request=route.request().postDataJSON();
+    const data={title,text:first,sourceUrl:url,pages:1,continuation:'available',author,publishedAt,firstPageDigest:'a'.repeat(64)};
+    const result=!request.followPages?data:mode==='changed'
+      ?{...data,title:'Changed title',text:'Changed first page\n\n'+second,pages:2,continuation:'complete',firstPageDigest:'b'.repeat(64)}
+      :{...data,title:'Changed title',text:'Changed draft',continuation:'partial',partialReason:'unavailable'};
+    return route.fulfill({json:result});
+  });
+  await page.goto('/');
+  const text=page.getByLabel(uk.library.textLabel);
+  const loadFirst=async()=>{
+    await page.getByRole('button',{name:uk.library.fromUrl}).click();
+    await page.getByLabel(uk.library.urlLabel).fill(url);
+    await page.getByRole('button',{name:uk.library.urlLoad}).click();
+    await expect(page.getByRole('button',{name:uk.library.continueArticle})).toBeVisible();
+  };
+  await loadFirst();
+  await page.getByRole('button',{name:uk.library.continueArticle}).click();
+  await expect(page.getByRole('status').filter({hasText:uk.library.feedback.articleChanged})).toBeVisible();
+  await expect(text).toHaveValue(first);
+  await expect(page.getByLabel(uk.library.titleLabel)).toHaveValue(title);
+  mode='empty';
+  await loadFirst();
+  await page.getByRole('button',{name:uk.library.continueArticle}).click();
+  await expect(page.getByRole('status').filter({hasText:'Наступна сторінка недоступна'})).toBeVisible();
+  await expect(text).toHaveValue(first);
+  await expect(page.getByLabel(uk.library.titleLabel)).toHaveValue(title);
 });

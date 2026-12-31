@@ -28,7 +28,7 @@ export function useLibraryImport() {
   const [showUrlBar, setShowUrlBar] = useState(false);
   const [urlInput, setUrlInput] = useState('');
   const [isExtracting, setIsExtracting] = useState(false);
-  const [continuationUrl,setContinuationUrl]=useState<string>();
+  const [continuation,setContinuation]=useState<{url:string;digest:string}>();
   /**
    * Author and contents of the book just imported (0.23). Used only if the
    * text is still exactly what the parser returned: an edit moves offsets.
@@ -57,7 +57,7 @@ export function useLibraryImport() {
   const cancelPendingImport = () => {
     importGeneration.current++;
     setIsExtracting(false);
-    setContinuationUrl(undefined);
+    setContinuation(undefined);
     dismissFeedback();
   };
   const beginImport = () => {
@@ -80,11 +80,13 @@ export function useLibraryImport() {
     return true;
   };
   const applyArticle=useCallback((article:ExtractedArticle,locale:ReturnType<typeof currentI18n>,overrideTitle?:string,followed=false)=>{
-    setTitle(overrideTitle||article.title);setText(article.text);
+    setTitle(overrideTitle??article.title);setText(article.text);
     setImportedBook(article.author||article.publishedAt?{title:article.title,text:article.text,author:article.author,publishedAt:article.publishedAt}:null);
     setUrlInput('');setShowUrlBar(false);
-    const next=article.continuation==='available'&&!followed?wholeWebLink(article.sourceUrl??''):undefined;
-    setContinuationUrl(next);
+    const url=article.continuation==='available'&&!followed?wholeWebLink(article.sourceUrl??''):undefined;
+    const digest=article.firstPageDigest;
+    const next=url&&digest&&/^[a-f0-9]{64}$/.test(digest)?{url,digest}:undefined;
+    setContinuation(next);
     const f=locale.m.library.feedback;
     const partial=article.continuation==='partial'||(article.continuation==='available'&&!next);
     const partialMessage=article.partialReason==='limit'?f.articleLimit:article.partialReason==='unavailable'?f.articleUnavailable:f.articlePartial;
@@ -128,7 +130,7 @@ export function useLibraryImport() {
         shareParams.current=null;
         const article = await extractUrl(urlCandidate,false,()=>seq===importGeneration.current);
         if (!article || seq !== importGeneration.current) return;
-          applyArticle(article,mountI18n,sharedTitle);
+          applyArticle(article,mountI18n,sharedTitle||undefined);
         })
         .catch(() => {
           if (seq !== importGeneration.current) return;
@@ -257,22 +259,32 @@ export function useLibraryImport() {
     }
   };
 
-  const importUrl=async (url:string,followed=false)=>{
+  const importUrl=async (url:string,expectedDigest?:string)=>{
     if(!url.trim()||isExtracting)return;
+    const followed=expectedDigest!==undefined;
     const seq=beginImport();
     setIsExtracting(true);showFeedback(t.feedback.articleLoading);
     try {
       const article=await extractUrl(url,followed,()=>seq===importGeneration.current);
       if(!article||seq!==importGeneration.current)return;
-      applyArticle(article,i18n,undefined,followed);
+      if(followed){
+        if(article.firstPageDigest!==expectedDigest){
+          showFeedback(t.feedback.articleChanged,true);return;
+        }
+        if((article.pages??0)<2||!article.text.startsWith(text+'\n\n')){
+          const message=article.partialReason==='limit'?t.feedback.articleLimit:article.partialReason==='unavailable'?t.feedback.articleUnavailable:t.feedback.articleContinueFailed;
+          showFeedback(i18n.format(message,{pages:i18n.number(1)}),true);return;
+        }
+      }
+      applyArticle(article,i18n,followed?title:undefined,followed);
     }catch(err){
       if(seq!==importGeneration.current)return;
-      if(followed){setContinuationUrl(url);showFeedback(t.feedback.articleContinueFailed,true)}
+      if(expectedDigest){setContinuation({url,digest:expectedDigest});showFeedback(t.feedback.articleContinueFailed,true)}
       else showFeedback(errorMessage(err,i18n.m,i18n.m.errors.article_read));
     }finally{if(seq===importGeneration.current)setIsExtracting(false)}
   };
   const handleUrlExtract=()=>importUrl(urlInput);
-  const handleContinueArticle=async()=>{if(continuationUrl)await importUrl(continuationUrl,true)};
+  const handleContinueArticle=async()=>{if(continuation)await importUrl(continuation.url,continuation.digest)};
 
   const loadSample = () => {
     cancelPendingImport();setUrlInput('');setShowUrlBar(false);
@@ -309,7 +321,7 @@ export function useLibraryImport() {
     textAreaRef,
     handlePaste,
     offerPastedLink,
-    canContinueArticle:Boolean(continuationUrl),
+    canContinueArticle:Boolean(continuation),
     handleContinueArticle,
     handleFileImport,
     handleUrlExtract,
